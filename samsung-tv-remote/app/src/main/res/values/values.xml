@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF12151C</color>
+    <color name="dim">#FFA5AEBD</color>
+    <color name="ok">#FF5DD39E</color>
+
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:colorAccent">#FF6E9BFF</item>
+    </style>
+    <style name="Row">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+    <style name="Key">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">5dp</item>
+        <item name="android:layout_marginEnd">5dp</item>
+        <item name="android:background">@drawable/key</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="Key.Digit">
+        <item name="android:textSize">22sp</item>
+    </style>
+    <style name="Arrow">
+        <item name="android:layout_width">72dp</item>
+        <item name="android:layout_height">72dp</item>
+        <item name="android:background">@drawable/key_round</item>
+        <item name="android:scaleType">center</item>
+    </style>
+
+    <string name="app_name">TV Remote</string>
+    <string name="no_tv">Chưa chọn TV</string>
+    <string name="tap_to_find">Chạm để tìm TV</string>
+    <string name="scanning">Đang tìm TV trong mạng Wi-Fi…</string>
+    <string name="connecting">Đang kết nối…</string>
+    <string name="waiting">Chọn “Cho phép” (Allow) trên TV</string>
+    <string name="connected">Đã kết nối</string>
+    <string name="disconnected">Chưa kết nối. TV có thể đang tắt</string>
+    <string name="denied">TV từ chối. Kiểm tra Trình quản lý kết nối thiết bị trên TV</string>
+    <string name="cert_changed">Chứng chỉ TV đã đổi. Chạm vào tên TV rồi chọn Tìm TV khác để ghép lại</string>
+    <string name="not_connected">Chưa kết nối với TV</string>
+    <string name="waking">Đang bật TV…</string>
+    <string name="wake_failed">Không bật được TV qua mạng. Hãy bật bằng nút trên TV</string>
+    <string name="reconnect">Kết nối lại</string>
+    <string name="find_tv">Tìm TV khác</string>
+    <string name="enter_ip">Nhập địa chỉ IP</string>
+    <string name="rescan">Tìm lại</string>
+    <string name="pick_tv">Chọn TV</string>
+    <string name="none_title">Không tìm thấy TV</string>
+    <string name="none_message">Hãy bật TV, cho TV và điện thoại dùng chung mạng Wi-Fi rồi tìm lại. Địa chỉ IP nằm trong Cài đặt > Mạng > Trạng thái mạng trên TV.</string>
+    <string name="connect">Kết nối</string>
+    <string name="cancel">Hủy</string>
+    <string name="send">Gửi</string>
+    <string name="bad_ip">Địa chỉ IP chưa đúng</string>
+    <string name="ip_failed">Không thấy TV Samsung ở địa chỉ này</string>
+    <string name="text_title">Gõ chữ lên TV</string>
+    <string name="text_hint">Mở ô tìm kiếm trên TV trước</string>
+    <string name="app_missing">TV chưa cài ứng dụng này</string>
+    <string name="app_failed">Không gửi được lệnh mở ứng dụng</string>
+</resources>

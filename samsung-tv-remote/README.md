@@ -1,0 +1,24 @@
+# TV Remote cho Samsung
+
+Ứng dụng Android điều khiển TV Samsung (Tizen, từ 2016) qua Wi-Fi. Không quảng cáo, không tài khoản, chỉ giao tiếp trong mạng nội bộ.
+
+## Dùng
+
+1. Cho điện thoại và TV vào chung mạng Wi-Fi, bật TV.
+2. Mở ứng dụng, chọn TV trong danh sách.
+3. Chọn **Cho phép** (Allow) trên màn hình TV. Chỉ cần làm một lần.
+
+Chạm vào tên TV để kết nối lại, tìm TV khác hoặc nhập IP. Giữ phím mũi tên, âm lượng, kênh để lặp lại. Nút âm lượng của điện thoại cũng chỉnh âm lượng TV.
+
+Nếu TV báo từ chối: Cài đặt > Cài đặt chung > Trình quản lý thiết bị ngoài > Trình quản lý kết nối thiết bị, rồi cho phép "TV Remote".
+
+Để bật TV từ xa, bật tùy chọn "Bật nguồn bằng thiết bị di động" (Power On with Mobile) trong phần cài đặt mạng của TV. Một số đời TV không hỗ trợ khi đang dùng dây mạng.
+
+## Build
+
+Cần JDK 17 trở lên và Android SDK 35.
+
+```
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest    # chạy với TV giả lập, ảnh màn hình ở app/build/screens
+```
