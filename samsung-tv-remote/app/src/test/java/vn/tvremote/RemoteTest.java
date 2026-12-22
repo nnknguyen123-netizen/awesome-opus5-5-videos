@@ -9,6 +9,7 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.View;
 
 import org.json.JSONObject;
@@ -25,7 +26,10 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -177,14 +181,58 @@ public class RemoteTest {
         assertNull(TvNetwork.magicPacket("none"));
     }
 
+    @Test
+    public void touchpadTurnsGesturesIntoKeys() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).create().visible().get();
+        TouchpadView pad = activity.findViewById(R.id.touchpad);
+        List<String> keys = new ArrayList<>();
+        pad.setListener((key, repeat) -> keys.add(key + (repeat ? "*" : "")));
+        float dp = activity.getResources().getDisplayMetrics().density;
+
+        touch(pad, MotionEvent.ACTION_DOWN, 100 * dp, 100 * dp);
+        touch(pad, MotionEvent.ACTION_UP, 101 * dp, 100 * dp);
+        assertEquals(List.of("KEY_ENTER"), keys);
+
+        // Vuốt ngắn đi một ô
+        keys.clear();
+        touch(pad, MotionEvent.ACTION_DOWN, 100 * dp, 100 * dp);
+        touch(pad, MotionEvent.ACTION_MOVE, 100 * dp, 75 * dp);
+        touch(pad, MotionEvent.ACTION_UP, 100 * dp, 75 * dp);
+        assertEquals(List.of("KEY_UP"), keys);
+
+        // Vuốt dài đi nhiều ô, giữ yên thì lặp, nhấc tay thì dừng và không bấm OK
+        keys.clear();
+        touch(pad, MotionEvent.ACTION_DOWN, 50 * dp, 100 * dp);
+        touch(pad, MotionEvent.ACTION_MOVE, 135 * dp, 105 * dp);
+        assertEquals(List.of("KEY_RIGHT", "KEY_RIGHT"), keys);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(550));
+        touch(pad, MotionEvent.ACTION_UP, 135 * dp, 105 * dp);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals(List.of("KEY_RIGHT", "KEY_RIGHT", "KEY_RIGHT*"), keys);
+    }
+
+    private static void touch(View v, int action, float x, float y) {
+        MotionEvent e = MotionEvent.obtain(0, 0, action, x, y, 0);
+        v.dispatchTouchEvent(e);
+        e.recycle();
+    }
+
     /** Dựng màn hình thật và lưu ảnh vào app/build/screens. */
     @Test
     public void rendersScreens() throws Exception {
         MainActivity activity = Robolectric.buildActivity(MainActivity.class).create().visible().get();
-        shoot(activity, "remote.png");
+        shoot(activity, "touch.png");
+        activity.findViewById(R.id.toggle_nav).performClick();
+        assertEquals(View.GONE, activity.findViewById(R.id.touchpad).getVisibility());
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.dpad).getVisibility());
+        shoot(activity, "arrows.png");
         activity.findViewById(R.id.toggle_numbers).performClick();
         assertEquals(View.VISIBLE, activity.findViewById(R.id.numbers).getVisibility());
         shoot(activity, "numbers.png");
+
+        // Mở lại ứng dụng vẫn giữ kiểu đã chọn
+        MainActivity again = Robolectric.buildActivity(MainActivity.class).create().get();
+        assertEquals(View.VISIBLE, again.findViewById(R.id.dpad).getVisibility());
     }
 
     private static void shoot(MainActivity activity, String name) throws Exception {

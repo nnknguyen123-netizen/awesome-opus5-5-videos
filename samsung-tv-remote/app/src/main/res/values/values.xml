@@ -2,6 +2,7 @@
 <resources>
     <color name="bg">#FF12151C</color>
     <color name="dim">#FFA5AEBD</color>
+    <dimen name="touch_hint">15sp</dimen>
     <color name="ok">#FF5DD39E</color>
 
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
@@ -68,6 +69,9 @@
     <string name="ip_failed">Không thấy TV Samsung ở địa chỉ này</string>
     <string name="text_title">Gõ chữ lên TV</string>
     <string name="text_hint">Mở ô tìm kiếm trên TV trước</string>
+    <string name="touch_hint">Vuốt để di chuyển, chạm để chọn</string>
+    <string name="use_arrows">Chuyển sang phím mũi tên</string>
+    <string name="use_touch">Chuyển sang vùng cảm ứng</string>
     <string name="app_missing">TV chưa cài ứng dụng này</string>
     <string name="app_failed">Không gửi được lệnh mở ứng dụng</string>
 </resources>

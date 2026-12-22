@@ -18,11 +18,16 @@
         <LinearLayout style="@style/Row">
             <ImageButton style="@style/Key" android:contentDescription="Nguồn vào" android:src="@drawable/ic_source" android:tag="KEY_SOURCE" />
             <Button style="@style/Key" android:id="@+id/toggle_numbers" android:contentDescription="Bàn phím số" android:text="123" />
-            <Button style="@style/Key" android:id="@+id/text" android:text="Gõ chữ" />
+            <ImageButton style="@style/Key" android:id="@+id/text" android:contentDescription="Gõ chữ lên TV" android:src="@drawable/ic_keyboard" />
+            <ImageButton style="@style/Key" android:id="@+id/toggle_nav" />
             <ImageButton style="@style/Key" android:contentDescription="Menu cài đặt" android:src="@drawable/ic_menu" android:tag="KEY_MENU" />
         </LinearLayout>
 
-        <FrameLayout android:id="@+id/dpad" android:layout_width="244dp" android:layout_height="244dp" android:layout_gravity="center_horizontal" android:layout_marginTop="14dp" android:layout_marginBottom="4dp">
+        <vn.tvremote.TouchpadView android:id="@+id/touchpad" android:layout_width="match_parent" android:layout_height="244dp"
+            android:layout_marginStart="5dp" android:layout_marginTop="14dp" android:layout_marginEnd="5dp" android:layout_marginBottom="4dp"
+            android:background="@drawable/touchpad" android:contentDescription="Vùng cảm ứng, vuốt để di chuyển, chạm để chọn" />
+
+        <FrameLayout android:id="@+id/dpad" android:visibility="gone" android:layout_width="244dp" android:layout_height="244dp" android:layout_gravity="center_horizontal" android:layout_marginTop="14dp" android:layout_marginBottom="4dp">
             <ImageButton style="@style/Arrow" android:layout_gravity="top|center_horizontal" android:contentDescription="Lên" android:src="@drawable/ic_up" android:tag="KEY_UP*" />
             <ImageButton style="@style/Arrow" android:layout_gravity="start|center_vertical" android:contentDescription="Trái" android:src="@drawable/ic_left" android:tag="KEY_LEFT*" />
             <Button android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="center" android:background="@drawable/key_ok" android:stateListAnimator="@null" android:tag="KEY_ENTER" android:text="OK" android:textColor="#FFFFFFFF" android:textSize="20sp" />

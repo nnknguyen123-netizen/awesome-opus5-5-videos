@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -25,6 +26,7 @@ import okhttp3.OkHttpClient;
 
 public class MainActivity extends Activity {
     private static final int REPEAT_MS = 150;
+    private static final String PREF_TOUCH = "touchMode";
     private static final String[] YOUTUBE = {"111299001912"};
     private static final String[] NETFLIX = {"3201907018807", "11101200001"};
 
@@ -40,6 +42,8 @@ public class MainActivity extends Activity {
     private TextView nameView;
     private TextView statusView;
     private boolean started;
+    private boolean touchMode;
+    private boolean showNumbers;
     private boolean waking;
     private boolean scanning;
     /** Chỉ tự tìm lại IP một lần cho mỗi lần mất kết nối. */
@@ -67,14 +71,23 @@ public class MainActivity extends Activity {
         findViewById(R.id.text).setOnClickListener(v -> askText());
         findViewById(R.id.youtube).setOnClickListener(v -> launch(v, YOUTUBE));
         findViewById(R.id.netflix).setOnClickListener(v -> launch(v, NETFLIX));
-        View numbers = findViewById(R.id.numbers);
-        View dpad = findViewById(R.id.dpad);
-        findViewById(R.id.toggle_numbers).setOnClickListener(v -> {
-            boolean show = numbers.getVisibility() != View.VISIBLE;
-            numbers.setVisibility(show ? View.VISIBLE : View.GONE);
-            dpad.setVisibility(show ? View.GONE : View.VISIBLE);
-            v.setSelected(show);
+        TouchpadView touchpad = findViewById(R.id.touchpad);
+        touchpad.setListener((key, repeat) -> {
+            // Chỉ lặp khi đang kết nối, tránh mở kết nối mới liên tục
+            if (!repeat || connection.state() == TvConnection.State.CONNECTED) press(key);
         });
+        touchMode = getPreferences(MODE_PRIVATE).getBoolean(PREF_TOUCH, true);
+        findViewById(R.id.toggle_nav).setOnClickListener(v -> {
+            touchMode = !touchMode;
+            showNumbers = false;
+            getPreferences(MODE_PRIVATE).edit().putBoolean(PREF_TOUCH, touchMode).apply();
+            showNavigation();
+        });
+        findViewById(R.id.toggle_numbers).setOnClickListener(v -> {
+            showNumbers = !showNumbers;
+            showNavigation();
+        });
+        showNavigation();
         onState(TvConnection.State.DISCONNECTED);
     }
 
@@ -99,6 +112,16 @@ public class MainActivity extends Activity {
         io.shutdownNow();
         main.removeCallbacksAndMessages(null);
         super.onDestroy();
+    }
+
+    /** Vùng giữa hiện một trong ba: cảm ứng, mũi tên, phím số. */
+    private void showNavigation() {
+        findViewById(R.id.numbers).setVisibility(showNumbers ? View.VISIBLE : View.GONE);
+        findViewById(R.id.touchpad).setVisibility(!showNumbers && touchMode ? View.VISIBLE : View.GONE);
+        findViewById(R.id.dpad).setVisibility(!showNumbers && !touchMode ? View.VISIBLE : View.GONE);
+        ImageButton toggle = findViewById(R.id.toggle_nav);
+        toggle.setImageResource(touchMode ? R.drawable.ic_arrows : R.drawable.ic_touch);
+        toggle.setContentDescription(getString(touchMode ? R.string.use_arrows : R.string.use_touch));
     }
 
     // ---- Phím ----
