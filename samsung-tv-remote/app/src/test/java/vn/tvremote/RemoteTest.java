@@ -235,6 +235,17 @@ public class RemoteTest {
         assertEquals(View.VISIBLE, again.findViewById(R.id.dpad).getVisibility());
     }
 
+    /** Máy nhỏ, tên TV dài và chữ hệ thống phóng to. */
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 1.3f)
+    public void rendersOnSmallScreen() throws Exception {
+        store.select(new TvInfo("127.0.0.1", "", "[TV] Samsung Q70 Series (55) phòng khách", "", "", true, ""));
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).create().visible().get();
+        shoot(activity, "small.png");
+        activity.findViewById(R.id.toggle_numbers).performClick();
+        shoot(activity, "small-numbers.png");
+    }
+
     private static void shoot(MainActivity activity, String name) throws Exception {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         View v = activity.getWindow().getDecorView();

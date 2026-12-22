@@ -155,6 +155,10 @@ public final class TouchpadView extends View {
         paint.setColor(getContext().getColor(R.color.dim));
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(getResources().getDimension(R.dimen.touch_hint));
-        canvas.drawText(getContext().getString(R.string.touch_hint), getWidth() / 2f, getHeight() / 2f, paint);
+        String hint = getContext().getString(R.string.touch_hint);
+        // Thu nhỏ chữ nếu cỡ chữ hệ thống lớn làm nó chạm mép
+        float scale = (getWidth() - 48 * density) / paint.measureText(hint);
+        if (scale < 1) paint.setTextSize(paint.getTextSize() * scale);
+        canvas.drawText(hint, getWidth() / 2f, getHeight() / 2f, paint);
     }
 }

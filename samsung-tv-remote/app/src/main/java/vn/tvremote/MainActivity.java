@@ -2,6 +2,7 @@ package vn.tvremote;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -119,6 +120,7 @@ public class MainActivity extends Activity {
         findViewById(R.id.numbers).setVisibility(showNumbers ? View.VISIBLE : View.GONE);
         findViewById(R.id.touchpad).setVisibility(!showNumbers && touchMode ? View.VISIBLE : View.GONE);
         findViewById(R.id.dpad).setVisibility(!showNumbers && !touchMode ? View.VISIBLE : View.GONE);
+        findViewById(R.id.toggle_numbers).setSelected(showNumbers);
         ImageButton toggle = findViewById(R.id.toggle_nav);
         toggle.setImageResource(touchMode ? R.drawable.ic_arrows : R.drawable.ic_touch);
         toggle.setContentDescription(getString(touchMode ? R.string.use_arrows : R.string.use_touch));
@@ -402,7 +404,10 @@ public class MainActivity extends Activity {
             default: text = tv == null ? R.string.tap_to_find : R.string.disconnected;
         }
         statusView.setText(text);
-        statusView.setTextColor(getColor(s == TvConnection.State.CONNECTED ? R.color.ok : R.color.dim));
+        int color = R.color.off;
+        if (s == TvConnection.State.CONNECTED) color = R.color.ok;
+        else if (s != TvConnection.State.DISCONNECTED) color = R.color.wait;
+        findViewById(R.id.dot).setBackgroundTintList(ColorStateList.valueOf(getColor(color)));
         if (s == TvConnection.State.CONNECTED) relocated = false;
         // Gọi sau khi TvConnection xử lý xong, vì onState cũng chạy bên trong connect() và close()
         if (s == TvConnection.State.DISCONNECTED) main.post(this::relocate);

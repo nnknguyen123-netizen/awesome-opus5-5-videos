@@ -8,7 +8,7 @@
 2. Mở ứng dụng, chọn TV trong danh sách.
 3. Chọn **Cho phép** (Allow) trên màn hình TV. Chỉ cần làm một lần.
 
-Vùng giữa có hai kiểu điều khiển, chuyển bằng nút cạnh nút bàn phím (ứng dụng nhớ lựa chọn):
+Vùng giữa có hai kiểu điều khiển, chuyển bằng nút ngoài cùng bên phải ở hàng công cụ (ứng dụng nhớ lựa chọn):
 
 - **Cảm ứng** (mặc định): vuốt để di chuyển, chạm để chọn OK. Vuốt dài để đi nhiều ô, vuốt rồi giữ yên để đi tiếp.
 - **Mũi tên**: các phím lên, xuống, trái, phải và OK.
