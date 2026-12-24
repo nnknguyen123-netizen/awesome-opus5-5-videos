@@ -144,6 +144,25 @@ public final class TouchpadView extends View {
         super.onDetachedFromWindow();
     }
 
+    /** Bốn mũi tên mờ ở mép gợi ý hướng vuốt. */
+    private void drawArrows(Canvas canvas) {
+        paint.setColor(0x40FFFFFF);
+        paint.setStrokeWidth(2 * density);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        float cx = getWidth() / 2f;
+        float cy = getHeight() / 2f;
+        float w = 9 * density;
+        float h = 5 * density;
+        for (int i = 0; i < 4; i++) {
+            float edge = (i % 2 == 0 ? cy : cx) - 22 * density;
+            canvas.save();
+            canvas.rotate(90 * i, cx, cy);
+            canvas.drawLine(cx - w, cy - edge + h, cx, cy - edge, paint);
+            canvas.drawLine(cx, cy - edge, cx + w, cy - edge + h, paint);
+            canvas.restore();
+        }
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -152,12 +171,13 @@ public final class TouchpadView extends View {
             canvas.drawCircle(x, y, 36 * density, paint);
             return;
         }
+        drawArrows(canvas);
         paint.setColor(getContext().getColor(R.color.dim));
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(getResources().getDimension(R.dimen.touch_hint));
         String hint = getContext().getString(R.string.touch_hint);
         // Thu nhỏ chữ nếu cỡ chữ hệ thống lớn làm nó chạm mép
-        float scale = (getWidth() - 48 * density) / paint.measureText(hint);
+        float scale = (getWidth() - 88 * density) / paint.measureText(hint);
         if (scale < 1) paint.setTextSize(paint.getTextSize() * scale);
         canvas.drawText(hint, getWidth() / 2f, getHeight() / 2f, paint);
     }

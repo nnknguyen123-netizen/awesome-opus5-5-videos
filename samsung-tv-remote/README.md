@@ -13,6 +13,8 @@ Vùng giữa có hai kiểu điều khiển, chuyển bằng nút ngoài cùng b
 - **Cảm ứng** (mặc định): vuốt để di chuyển, chạm để chọn OK. Vuốt dài để đi nhiều ô, vuốt rồi giữ yên để đi tiếp.
 - **Mũi tên**: các phím lên, xuống, trái, phải và OK.
 
+Hàng ứng dụng ở cuối tùy chỉnh được. Bấm bút chì để chọn ứng dụng, nhấn giữ một ứng dụng để đổi vị trí hoặc bỏ. Với ứng dụng không có sẵn (ví dụ FPT Play, VieON), chọn **Thêm ứng dụng khác** rồi lấy danh sách từ TV hoặc nhập mã. Một số đời TV không gửi danh sách.
+
 Chạm vào tên TV để kết nối lại, tìm TV khác hoặc nhập IP. Giữ phím mũi tên, âm lượng, kênh để lặp lại. Nút âm lượng của điện thoại cũng chỉnh âm lượng TV.
 
 Nếu TV báo từ chối: Cài đặt > Cài đặt chung > Trình quản lý thiết bị ngoài > Trình quản lý kết nối thiết bị, rồi cho phép "TV Remote".

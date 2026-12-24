@@ -4,11 +4,14 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import javax.net.ssl.SSLContext;
@@ -27,6 +30,9 @@ final class TvConnection {
 
     interface Listener {
         void onState(State state);
+
+        default void onApps(List<AppShortcut> apps) {
+        }
     }
 
     // Độ dài chia hết cho 3 để base64 không có ký tự "=" trong URL
@@ -107,6 +113,12 @@ final class TvConnection {
         if (state == State.CONNECTED) send(base64(text), "base64", "SendInputString", false);
     }
 
+    /** Kết quả về qua Listener.onApps, một số đời TV không trả lời. */
+    boolean requestApps() {
+        return state == State.CONNECTED && socket.send(
+                "{\"method\":\"ms.channel.emit\",\"params\":{\"event\":\"ed.installedApp.get\",\"to\":\"host\"}}");
+    }
+
     private void send(String cmd, String data, String type, boolean option) {
         try {
             JSONObject params = new JSONObject().put("Cmd", cmd).put("DataOfCmd", data).put("TypeOfRemote", type);
@@ -171,6 +183,11 @@ final class TvConnection {
                         pendingKey = null;
                         sendKey(key);
                     }
+                    break;
+                case "ed.installedApp.get":
+                    JSONObject reply = msg.optJSONObject("data");
+                    JSONArray list = reply == null ? null : reply.optJSONArray("data");
+                    listener.onApps(list == null ? Collections.emptyList() : AppShortcut.fromTv(list));
                     break;
                 case "ms.channel.unauthorized":
                     // Token cũ không còn hiệu lực thì lần sau phải xin phép lại

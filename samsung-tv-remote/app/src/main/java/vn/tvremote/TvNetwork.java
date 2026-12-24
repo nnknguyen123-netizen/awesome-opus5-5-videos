@@ -46,7 +46,7 @@ final class TvNetwork {
     }
 
     /** Thử lần lượt các mã ứng dụng vì mã khác nhau giữa các đời TV. */
-    boolean launchApp(String ip, String[] appIds) throws IOException {
+    boolean launchApp(String ip, List<String> appIds) throws IOException {
         for (String id : appIds) {
             Request req = new Request.Builder()
                     .url("http://" + ip + ":" + PORT + "/api/v2/applications/" + id)

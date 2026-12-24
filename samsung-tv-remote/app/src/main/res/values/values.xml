@@ -3,7 +3,6 @@
     <color name="bg">#FF0F1218</color>
     <color name="dim">#FFA5AEBD</color>
     <dimen name="touch_hint">15sp</dimen>
-    <color name="surface">#FF1D222C</color>
     <color name="text">#FFF2F4F8</color>
     <color name="accent">#FF7FA6FF</color>
     <color name="wait">#FFF2B45A</color>
@@ -42,7 +41,7 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:padding">0dp</item>
         <item name="android:minWidth">0dp</item>
-        <item name="android:stateListAnimator">@null</item>
+        <item name="android:stateListAnimator">@animator/press</item>
     </style>
     <style name="Flat.Tool">
         <item name="android:tint">@color/tool</item>
@@ -56,6 +55,7 @@
         <item name="android:background">@drawable/key</item>
     </style>
     <style name="Arrow">
+        <item name="android:stateListAnimator">@animator/press</item>
         <item name="android:layout_width">76dp</item>
         <item name="android:layout_height">76dp</item>
         <item name="android:background">@drawable/key_flat</item>
@@ -94,4 +94,21 @@
     <string name="use_touch">Chuyển sang vùng cảm ứng</string>
     <string name="app_missing">TV chưa cài ứng dụng này</string>
     <string name="app_failed">Không gửi được lệnh mở ứng dụng</string>
+    <string name="edit_apps">Ứng dụng trên remote</string>
+    <string name="other_app">Thêm ứng dụng khác</string>
+    <string name="from_tv">Lấy danh sách từ TV</string>
+    <string name="enter_app_id">Nhập mã ứng dụng</string>
+    <string name="tv_apps">Ứng dụng đã cài trên TV</string>
+    <string name="tv_apps_loading">Đang hỏi TV…</string>
+    <string name="tv_apps_none_title">TV không gửi danh sách</string>
+    <string name="tv_apps_none">Một số đời TV không hỗ trợ việc này. Bạn vẫn có thể thêm ứng dụng nếu biết mã của nó.</string>
+    <string name="app_name_hint">Tên hiển thị</string>
+    <string name="app_id_hint">Mã, ví dụ 3201606009684</string>
+    <string name="bad_app_id">Hãy nhập tên và mã hợp lệ</string>
+    <string name="move_left">Chuyển sang trái</string>
+    <string name="move_right">Chuyển sang phải</string>
+    <string name="remove_app">Bỏ khỏi remote</string>
+    <string name="add">Thêm</string>
+    <string name="done">Xong</string>
+    <string name="close">Đóng</string>
 </resources>

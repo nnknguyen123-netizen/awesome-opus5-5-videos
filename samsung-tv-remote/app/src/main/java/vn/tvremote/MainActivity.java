@@ -28,8 +28,6 @@ import okhttp3.OkHttpClient;
 public class MainActivity extends Activity {
     private static final int REPEAT_MS = 150;
     private static final String PREF_TOUCH = "touchMode";
-    private static final String[] YOUTUBE = {"111299001912"};
-    private static final String[] NETFLIX = {"3201907018807", "11101200001"};
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -39,6 +37,7 @@ public class MainActivity extends Activity {
 
     private TvStore store;
     private TvConnection connection;
+    private AppsBar appsBar;
     private TvInfo tv;
     private TextView nameView;
     private TextView statusView;
@@ -57,7 +56,17 @@ public class MainActivity extends Activity {
         nameView = findViewById(R.id.tv_name);
         statusView = findViewById(R.id.tv_status);
         store = new TvStore(this);
-        connection = new TvConnection(http, store, this::onState);
+        connection = new TvConnection(http, store, new TvConnection.Listener() {
+            @Override
+            public void onState(TvConnection.State s) {
+                MainActivity.this.onState(s);
+            }
+
+            @Override
+            public void onApps(List<AppShortcut> apps) {
+                appsBar.onInstalled(apps);
+            }
+        });
         tv = store.load();
 
         bindKeys((ViewGroup) findViewById(R.id.root));
@@ -70,8 +79,17 @@ public class MainActivity extends Activity {
             power();
         });
         findViewById(R.id.text).setOnClickListener(v -> askText());
-        findViewById(R.id.youtube).setOnClickListener(v -> launch(v, YOUTUBE));
-        findViewById(R.id.netflix).setOnClickListener(v -> launch(v, NETFLIX));
+        appsBar = new AppsBar(this, new AppsBar.Host() {
+            @Override
+            public void launch(View button, AppShortcut app) {
+                MainActivity.this.launch(button, app.ids);
+            }
+
+            @Override
+            public boolean requestInstalled() {
+                return connection.requestApps();
+            }
+        });
         TouchpadView touchpad = findViewById(R.id.touchpad);
         touchpad.setListener((key, repeat) -> {
             // Chỉ lặp khi đang kết nối, tránh mở kết nối mới liên tục
@@ -262,7 +280,7 @@ public class MainActivity extends Activity {
 
     // ---- Ứng dụng và nhập chữ ----
 
-    private void launch(View v, String[] ids) {
+    private void launch(View v, List<String> ids) {
         haptic(v);
         if (connection.state() != TvConnection.State.CONNECTED) {
             toast(R.string.not_connected);

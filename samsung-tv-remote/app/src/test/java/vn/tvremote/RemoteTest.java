@@ -82,6 +82,12 @@ public class RemoteTest {
             @Override
             public void onMessage(WebSocket ws, String text) {
                 received.add(text);
+                if (text.contains("ed.installedApp.get")) {
+                    ws.send("{\"event\":\"ed.installedApp.get\",\"data\":{\"data\":["
+                            + "{\"appId\":\"3201999000001\",\"name\":\"FPT Play\"},"
+                            + "{\"appId\":\"../bad\",\"name\":\"Bad\"},"
+                            + "{\"appId\":\"11101200001\",\"name\":\"Netflix\"}]}}");
+                }
             }
         }));
     }
@@ -233,6 +239,69 @@ public class RemoteTest {
         // Mở lại ứng dụng vẫn giữ kiểu đã chọn
         MainActivity again = Robolectric.buildActivity(MainActivity.class).create().get();
         assertEquals(View.VISIBLE, again.findViewById(R.id.dpad).getVisibility());
+    }
+
+    @Test
+    public void readsInstalledAppsFromTv() throws Exception {
+        startTv(true);
+        tvReplies("{\"event\":\"ms.channel.connect\",\"data\":{}}");
+        List<AppShortcut> apps = new ArrayList<>();
+        connection = new TvConnection(new OkHttpClient(), store, new TvConnection.Listener() {
+            @Override
+            public void onState(TvConnection.State s) {
+            }
+
+            @Override
+            public void onApps(List<AppShortcut> list) {
+                apps.addAll(list);
+            }
+        }, server.getPort(), server.getPort());
+        assertFalse(connection.requestApps());
+        connection.connect(tv(true));
+        await(TvConnection.State.CONNECTED);
+        assertTrue(connection.requestApps());
+        long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (apps.isEmpty() && System.nanoTime() < end) {
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Thread.sleep(10);
+        }
+        // Mã có ký tự lạ bị loại, Netflix được nhận ra dù TV báo mã cũ
+        assertEquals(2, apps.size());
+        assertEquals("FPT Play", apps.get(0).name);
+        assertEquals(2, apps.get(1).ids.size());
+    }
+
+    @Test
+    public void customAppsAreOrderedAndRemembered() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).create().visible().get();
+        AppsBar.Host host = new AppsBar.Host() {
+            @Override
+            public void launch(View button, AppShortcut app) {
+            }
+
+            @Override
+            public boolean requestInstalled() {
+                return false;
+            }
+        };
+        AppsBar bar = new AppsBar(activity, host);
+        AppShortcut fpt = AppShortcut.of("FPT Play", "3201999000001");
+        bar.set(fpt, true);
+        bar.set(fpt, true);
+        bar.move(fpt, -1);
+        bar.move(fpt, -1);
+        bar.move(fpt, -1);
+        bar.move(fpt, -1);
+        bar.set(AppShortcut.of("x", "11101200001"), false);
+
+        new AppsBar(activity, host);
+        android.view.ViewGroup row = activity.findViewById(R.id.apps);
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < row.getChildCount(); i++) {
+            names.add(((android.widget.TextView) row.getChildAt(i)).getText().toString());
+        }
+        assertEquals(List.of("FPT Play", "YouTube", "Spotify"), names);
+        assertFalse(AppShortcut.validId("../x"));
     }
 
     /** Máy nhỏ, tên TV dài và chữ hệ thống phóng to. */

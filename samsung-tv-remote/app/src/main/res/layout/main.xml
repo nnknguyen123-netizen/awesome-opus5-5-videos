@@ -4,7 +4,7 @@
     android:fillViewport="true" android:fitsSystemWindows="true">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="16dp" android:paddingBottom="4dp">
+        android:orientation="vertical" android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="16dp" android:paddingBottom="12dp">
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
             <LinearLayout android:id="@+id/header" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="60dp" android:layout_weight="1"
@@ -15,7 +15,7 @@
                     <TextView android:id="@+id/tv_status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="2" android:textColor="@color/dim" android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
-            <ImageButton android:id="@+id/power" android:layout_width="52dp" android:layout_height="52dp" android:background="@drawable/key" android:contentDescription="Bật hoặc tắt TV" android:scaleType="center" android:src="@drawable/ic_power" android:tint="#FFFF6B6B" />
+            <ImageButton android:id="@+id/power" android:stateListAnimator="@animator/press" android:layout_width="52dp" android:layout_height="52dp" android:background="@drawable/key" android:contentDescription="Bật hoặc tắt TV" android:scaleType="center" android:src="@drawable/ic_power" android:tint="#FFFF6B6B" />
         </LinearLayout>
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:orientation="horizontal">
@@ -34,7 +34,7 @@
                 android:background="@drawable/ring" android:visibility="gone">
                 <ImageButton style="@style/Arrow" android:layout_gravity="top|center_horizontal" android:contentDescription="Lên" android:src="@drawable/ic_up" android:tag="KEY_UP*" />
                 <ImageButton style="@style/Arrow" android:layout_gravity="start|center_vertical" android:contentDescription="Trái" android:src="@drawable/ic_left" android:tag="KEY_LEFT*" />
-                <Button android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="center" android:background="@drawable/key_ok" android:stateListAnimator="@null" android:tag="KEY_ENTER" android:text="OK" android:textColor="@color/text" android:textSize="18sp" />
+                <Button android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="center" android:background="@drawable/key_ok" android:stateListAnimator="@animator/press" android:tag="KEY_ENTER" android:text="OK" android:textColor="@color/text" android:textSize="18sp" />
                 <ImageButton style="@style/Arrow" android:layout_gravity="end|center_vertical" android:contentDescription="Phải" android:src="@drawable/ic_right" android:tag="KEY_RIGHT*" />
                 <ImageButton style="@style/Arrow" android:layout_gravity="bottom|center_horizontal" android:contentDescription="Xuống" android:src="@drawable/ic_down" android:tag="KEY_DOWN*" />
             </FrameLayout>
@@ -95,9 +95,13 @@
             </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:orientation="horizontal">
-            <Button style="@style/Flat.Tool" android:id="@+id/youtube" android:text="YouTube" />
-            <Button style="@style/Flat.Tool" android:id="@+id/netflix" android:text="Netflix" />
+        <LinearLayout style="@style/Row">
+            <HorizontalScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:fadingEdgeLength="24dp" android:requiresFadingEdge="horizontal" android:scrollbars="none">
+                <LinearLayout android:id="@+id/apps" android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal" />
+            </HorizontalScrollView>
+            <ImageButton android:id="@+id/edit_apps" android:layout_width="48dp" android:layout_height="match_parent" android:layout_marginStart="6dp"
+                android:background="@drawable/key_flat" android:contentDescription="@string/edit_apps" android:scaleType="center" android:src="@drawable/ic_edit" android:tint="@color/dim" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
