@@ -26,7 +26,6 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:background">@drawable/group</item>
         <item name="android:orientation">horizontal</item>
     </style>
     <style name="Flat">
@@ -52,7 +51,6 @@
         <item name="android:fontFamily">sans-serif-light</item>
     </style>
     <style name="Key" parent="Flat">
-        <item name="android:background">@drawable/key</item>
     </style>
     <style name="Arrow">
         <item name="android:stateListAnimator">@animator/press</item>
@@ -111,4 +109,45 @@
     <string name="add">Thêm</string>
     <string name="done">Xong</string>
     <string name="close">Đóng</string>
+    <string name="look_title">Giao diện</string>
+    <string name="look_presets">Bộ có sẵn</string>
+    <string name="preset_night">Đêm</string>
+    <string name="preset_candy">Bong bóng kẹo</string>
+    <string name="preset_ocean">Đại dương</string>
+    <string name="preset_sunset">Hoàng hôn</string>
+    <string name="preset_glass">Kính hồng</string>
+    <string name="look_style">Kiểu nút</string>
+    <string name="style_raised">Nổi</string>
+    <string name="style_bubble">Bong bóng</string>
+    <string name="style_glass">Kính</string>
+    <string name="style_flat">Phẳng</string>
+    <string name="look_colors">Màu nút</string>
+    <string name="group_all">Tất cả</string>
+    <string name="group_power">Nguồn</string>
+    <string name="group_pad">Vùng giữa</string>
+    <string name="group_ok">OK</string>
+    <string name="group_nav">Quay lại, Trang chủ, Menu</string>
+    <string name="group_volume">Âm lượng</string>
+    <string name="group_channel">Kênh</string>
+    <string name="group_media">Tua, phát, dừng</string>
+    <string name="look_hue">Màu tự chọn</string>
+    <string name="look_light">Đậm nhạt</string>
+    <string name="look_backdrop">Nền</string>
+    <string name="backdrop_number">Nền %d</string>
+    <string name="pick_photo">Chọn ảnh</string>
+    <string name="match_photo">Tô nút theo màu ảnh</string>
+    <string name="look_dim">Làm tối ảnh</string>
+    <string name="photo_failed">Không mở được ảnh này</string>
+    <string name="look_layout">Bố cục</string>
+    <string name="size_small">Nút nhỏ</string>
+    <string name="size_medium">Nút vừa</string>
+    <string name="size_large">Nút lớn</string>
+    <string name="block_tools">Công cụ</string>
+    <string name="block_center">Vùng giữa (luôn hiện)</string>
+    <string name="block_volume">Âm lượng và kênh</string>
+    <string name="block_apps">Ứng dụng</string>
+    <string name="move_up">Chuyển %s lên</string>
+    <string name="move_down">Chuyển %s xuống</string>
+    <string name="reset">Mặc định</string>
+    <string name="reset_message">Đưa màu, nền và bố cục về mặc định?</string>
 </resources>

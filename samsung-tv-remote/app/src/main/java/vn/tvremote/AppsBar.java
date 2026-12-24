@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
@@ -34,16 +33,18 @@ final class AppsBar {
     private final Host host;
     private final SharedPreferences prefs;
     private final List<AppShortcut> apps;
+    private Look look = new Look();
     private boolean waitingForTv;
     private final Runnable noReply = this::showNoReply;
 
-    AppsBar(Activity activity, Host host) {
+    /** host = null khi chỉ dùng để xem trước. */
+    AppsBar(Activity activity, View root, Host host) {
         this.activity = activity;
         this.host = host;
-        row = activity.findViewById(R.id.apps);
+        row = root.findViewById(R.id.apps);
         prefs = activity.getSharedPreferences("apps", Context.MODE_PRIVATE);
         apps = load();
-        activity.findViewById(R.id.edit_apps).setOnClickListener(v -> edit());
+        root.findViewById(R.id.edit_apps).setOnClickListener(v -> edit());
         render();
     }
 
@@ -63,6 +64,11 @@ final class AppsBar {
         return new ArrayList<>(AppShortcut.CATALOG.subList(0, 3));
     }
 
+    void setLook(Look look) {
+        this.look = look;
+        render();
+    }
+
     private void changed() {
         prefs.edit().putString(PREF_APPS, AppShortcut.toJson(apps)).apply();
         render();
@@ -73,7 +79,7 @@ final class AppsBar {
         for (AppShortcut app : apps) {
             Button b = (Button) activity.getLayoutInflater().inflate(R.layout.app_button, row, false);
             b.setText(app.name);
-            b.setBackgroundTintList(ColorStateList.valueOf(app.color));
+            LookApplier.surface(b, look, app.color, 18, activity.getResources().getDisplayMetrics().density);
             b.setOnClickListener(v -> host.launch(v, app));
             b.setOnLongClickListener(v -> {
                 arrange(app);

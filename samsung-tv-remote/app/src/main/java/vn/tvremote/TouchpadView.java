@@ -28,6 +28,7 @@ public final class TouchpadView extends View {
     private final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
 
     private Listener listener;
+    private int ink = 0xFFFFFFFF;
     private float originX, originY, x, y;
     private boolean touching;
     private boolean cancelled;
@@ -44,6 +45,12 @@ public final class TouchpadView extends View {
     public TouchpadView(Context context, AttributeSet attrs) {
         super(context, attrs);
         setClickable(true);
+    }
+
+    /** Màu chữ gợi ý và mũi tên. */
+    void setInk(int color) {
+        ink = color;
+        invalidate();
     }
 
     void setListener(Listener listener) {
@@ -146,7 +153,7 @@ public final class TouchpadView extends View {
 
     /** Bốn mũi tên mờ ở mép gợi ý hướng vuốt. */
     private void drawArrows(Canvas canvas) {
-        paint.setColor(0x40FFFFFF);
+        paint.setColor((ink & 0x00FFFFFF) | 0x59000000);
         paint.setStrokeWidth(2 * density);
         paint.setStrokeCap(Paint.Cap.ROUND);
         float cx = getWidth() / 2f;
@@ -167,12 +174,12 @@ public final class TouchpadView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         if (touching) {
-            paint.setColor(0x552F6BFF);
+            paint.setColor((ink & 0x00FFFFFF) | 0x40000000);
             canvas.drawCircle(x, y, 36 * density, paint);
             return;
         }
         drawArrows(canvas);
-        paint.setColor(getContext().getColor(R.color.dim));
+        paint.setColor((ink & 0x00FFFFFF) | 0xB3000000);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setTextSize(getResources().getDimension(R.dimen.touch_hint));
         String hint = getContext().getString(R.string.touch_hint);

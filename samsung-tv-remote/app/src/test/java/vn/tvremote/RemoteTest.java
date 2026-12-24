@@ -284,7 +284,7 @@ public class RemoteTest {
                 return false;
             }
         };
-        AppsBar bar = new AppsBar(activity, host);
+        AppsBar bar = new AppsBar(activity, activity.findViewById(R.id.root), host);
         AppShortcut fpt = AppShortcut.of("FPT Play", "3201999000001");
         bar.set(fpt, true);
         bar.set(fpt, true);
@@ -294,7 +294,7 @@ public class RemoteTest {
         bar.move(fpt, -1);
         bar.set(AppShortcut.of("x", "11101200001"), false);
 
-        new AppsBar(activity, host);
+        new AppsBar(activity, activity.findViewById(R.id.root), host);
         android.view.ViewGroup row = activity.findViewById(R.id.apps);
         List<String> names = new ArrayList<>();
         for (int i = 0; i < row.getChildCount(); i++) {
@@ -302,6 +302,68 @@ public class RemoteTest {
         }
         assertEquals(List.of("FPT Play", "YouTube", "Spotify"), names);
         assertFalse(AppShortcut.validId("../x"));
+    }
+
+    @Test
+    public void lookSurvivesSaveAndBadData() {
+        Look look = new Look();
+        look.preset(1);
+        look.move(Look.Block.APPS, -1);
+        look.show(Look.Block.MEDIA, false);
+        look.show(Look.Block.CENTER, false);
+        assertFalse(look.hidden.contains(Look.Block.CENTER));
+        assertEquals(look.toJson(), Look.fromJson(look.toJson()).toJson());
+
+        assertEquals(new Look().toJson(), Look.fromJson("hỏng").toJson());
+        Look odd = Look.fromJson("{\"style\":\"?\",\"backdrop\":99,\"order\":[\"APPS\",\"APPS\",\"?\"],\"hidden\":[\"CENTER\"]}");
+        assertEquals(Look.Block.values().length, odd.order.size());
+        assertEquals(Look.Block.APPS, odd.order.get(0));
+        assertTrue(odd.hidden.isEmpty());
+    }
+
+    @Test
+    public void rendersCustomLooks() throws Exception {
+        for (int i = 1; i < Look.PRESETS; i++) {
+            Look look = new Look();
+            look.preset(i);
+            render(look, "look" + i + ".png");
+        }
+        // Ảnh nền, màu lấy theo ảnh, đổi chỗ và ẩn hàng
+        Bitmap photo = Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(photo);
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setShader(new android.graphics.LinearGradient(0, 0, 0, 400, new int[]{0xFF1B7FC4, 0xFFF7A65A, 0xFF1E6B4A},
+                null, android.graphics.Shader.TileMode.CLAMP));
+        c.drawPaint(p);
+        try (FileOutputStream out = new FileOutputStream(Look.photoFile(RuntimeEnvironment.getApplication()))) {
+            photo.compress(Bitmap.CompressFormat.JPEG, 90, out);
+        }
+        Look look = new Look();
+        look.style = Look.Style.BUBBLE;
+        look.photo = 1;
+        look.paintFrom(photo);
+        look.show(Look.Block.MEDIA, false);
+        look.order.remove(Look.Block.APPS);
+        look.order.add(0, Look.Block.APPS);
+        look.rowHeight = 66;
+        MainActivity activity = render(look, "photo.png");
+        android.view.ViewGroup content = activity.findViewById(R.id.content);
+        assertEquals(R.id.apps_row, content.getChildAt(1).getId());
+        assertEquals(View.GONE, activity.findViewById(R.id.media_row).getVisibility());
+
+        LookActivity settings = Robolectric.buildActivity(LookActivity.class).setup().get();
+        shoot(settings, "settings.png");
+        android.widget.ScrollView scroll = (android.widget.ScrollView) settings.findViewById(R.id.page).getParent();
+        scroll.scrollTo(0, 100000);
+        shoot(settings, "settings-end.png");
+    }
+
+    private static MainActivity render(Look look, String name) throws Exception {
+        look.save(RuntimeEnvironment.getApplication());
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).create().visible().get();
+        activity.findViewById(R.id.toggle_nav).performClick();
+        shoot(activity, name);
+        return activity;
     }
 
     /** Máy nhỏ, tên TV dài và chữ hệ thống phóng to. */
@@ -315,7 +377,7 @@ public class RemoteTest {
         shoot(activity, "small-numbers.png");
     }
 
-    private static void shoot(MainActivity activity, String name) throws Exception {
+    private static void shoot(android.app.Activity activity, String name) throws Exception {
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         View v = activity.getWindow().getDecorView();
         Bitmap bitmap = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888);

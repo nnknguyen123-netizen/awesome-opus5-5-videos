@@ -2,6 +2,7 @@ package vn.tvremote;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,6 +39,8 @@ public class MainActivity extends Activity {
     private TvStore store;
     private TvConnection connection;
     private AppsBar appsBar;
+    /** Giao diện đang hiển thị, để chỉ vẽ lại khi có thay đổi. */
+    private String appliedLook;
     private TvInfo tv;
     private TextView nameView;
     private TextView statusView;
@@ -79,7 +82,7 @@ public class MainActivity extends Activity {
             power();
         });
         findViewById(R.id.text).setOnClickListener(v -> askText());
-        appsBar = new AppsBar(this, new AppsBar.Host() {
+        appsBar = new AppsBar(this, findViewById(R.id.root), new AppsBar.Host() {
             @Override
             public void launch(View button, AppShortcut app) {
                 MainActivity.this.launch(button, app.ids);
@@ -90,6 +93,7 @@ public class MainActivity extends Activity {
                 return connection.requestApps();
             }
         });
+        findViewById(R.id.appearance).setOnClickListener(v -> startActivity(new Intent(this, LookActivity.class)));
         TouchpadView touchpad = findViewById(R.id.touchpad);
         touchpad.setListener((key, repeat) -> {
             // Chỉ lặp khi đang kết nối, tránh mở kết nối mới liên tục
@@ -107,6 +111,7 @@ public class MainActivity extends Activity {
             showNavigation();
         });
         showNavigation();
+        applyLook();
         onState(TvConnection.State.DISCONNECTED);
     }
 
@@ -114,6 +119,7 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         started = true;
+        applyLook();
         relocated = false;
         if (tv == null) scan();
         else connection.connect(tv);
@@ -131,6 +137,21 @@ public class MainActivity extends Activity {
         io.shutdownNow();
         main.removeCallbacksAndMessages(null);
         super.onDestroy();
+    }
+
+    private void applyLook() {
+        Look look = Look.load(this);
+        String json = look.toJson();
+        if (json.equals(appliedLook)) return;
+        appliedLook = json;
+        LookApplier.apply(findViewById(R.id.root), look);
+        appsBar.setLook(look);
+        getWindow().setBackgroundDrawable(new Backdrop(look, look.loadPhoto(this)));
+        if (look.hidden.contains(Look.Block.TOOLS) && showNumbers) {
+            // Nút đóng phím số nằm trong hàng công cụ vừa bị ẩn
+            showNumbers = false;
+            showNavigation();
+        }
     }
 
     /** Vùng giữa hiện một trong ba: cảm ứng, mũi tên, phím số. */

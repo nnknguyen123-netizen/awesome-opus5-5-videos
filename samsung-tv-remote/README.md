@@ -13,6 +13,8 @@ Vùng giữa có hai kiểu điều khiển, chuyển bằng nút ngoài cùng b
 - **Cảm ứng** (mặc định): vuốt để di chuyển, chạm để chọn OK. Vuốt dài để đi nhiều ô, vuốt rồi giữ yên để đi tiếp.
 - **Mũi tên**: các phím lên, xuống, trái, phải và OK.
 
+Nút bảng màu ở góc trên mở phần **Giao diện**: bộ có sẵn, kiểu nút (nổi, bong bóng, kính, phẳng), màu từng nhóm nút, nền hoặc ảnh của bạn, tô nút theo màu ảnh, cỡ nút, ẩn hiện và đổi chỗ các hàng. Ảnh nền chỉ lưu trên điện thoại.
+
 Hàng ứng dụng ở cuối tùy chỉnh được. Bấm bút chì để chọn ứng dụng, nhấn giữ một ứng dụng để đổi vị trí hoặc bỏ. Với ứng dụng không có sẵn (ví dụ FPT Play, VieON), chọn **Thêm ứng dụng khác** rồi lấy danh sách từ TV hoặc nhập mã. Một số đời TV không gửi danh sách.
 
 Chạm vào tên TV để kết nối lại, tìm TV khác hoặc nhập IP. Giữ phím mũi tên, âm lượng, kênh để lặp lại. Nút âm lượng của điện thoại cũng chỉnh âm lượng TV.

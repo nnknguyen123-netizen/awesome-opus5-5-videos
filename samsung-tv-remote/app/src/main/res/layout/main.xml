@@ -4,7 +4,7 @@
     android:fillViewport="true" android:fitsSystemWindows="true">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="16dp" android:paddingBottom="12dp">
+        android:id="@+id/content" android:orientation="vertical" android:paddingStart="16dp" android:paddingTop="8dp" android:paddingEnd="16dp" android:paddingBottom="12dp">
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
             <LinearLayout android:id="@+id/header" android:layout_width="0dp" android:layout_height="wrap_content" android:minHeight="60dp" android:layout_weight="1"
@@ -15,32 +15,30 @@
                     <TextView android:id="@+id/tv_status" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="2" android:textColor="@color/dim" android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
-            <ImageButton android:id="@+id/power" android:stateListAnimator="@animator/press" android:layout_width="52dp" android:layout_height="52dp" android:background="@drawable/key" android:contentDescription="Bật hoặc tắt TV" android:scaleType="center" android:src="@drawable/ic_power" android:tint="#FFFF6B6B" />
+            <ImageButton android:id="@+id/appearance" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="4dp" android:background="@drawable/key_flat" android:contentDescription="@string/look_title" android:scaleType="center" android:src="@drawable/ic_palette" android:tint="@color/dim" />
+            <ImageButton android:id="@+id/power" android:stateListAnimator="@animator/press" android:layout_width="52dp" android:layout_height="52dp" android:contentDescription="Bật hoặc tắt TV" android:scaleType="center" android:src="@drawable/ic_power" android:tint="#FFFF6B6B" />
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/tools" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:orientation="horizontal">
             <ImageButton style="@style/Flat.Tool" android:contentDescription="Nguồn vào" android:src="@drawable/ic_source" android:tag="KEY_SOURCE" />
             <Button style="@style/Flat.Tool" android:id="@+id/toggle_numbers" android:contentDescription="Bàn phím số" android:text="123" />
             <ImageButton style="@style/Flat.Tool" android:id="@+id/text" android:contentDescription="Gõ chữ lên TV" android:src="@drawable/ic_keyboard" />
-            <ImageButton style="@style/Flat.Tool" android:id="@+id/toggle_nav" android:contentDescription="@string/use_arrows" />
+            <ImageButton style="@style/Flat.Tool" android:id="@+id/toggle_nav" android:src="@drawable/ic_arrows" android:contentDescription="@string/use_arrows" />
         </LinearLayout>
 
         <!-- Vùng giữa giãn theo chiều cao màn hình -->
-        <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="4dp" android:layout_weight="1" android:minHeight="240dp">
-            <vn.tvremote.TouchpadView android:id="@+id/touchpad" android:layout_width="match_parent" android:layout_height="match_parent"
-                android:background="@drawable/touchpad" android:contentDescription="Vùng cảm ứng, vuốt để di chuyển, chạm để chọn" />
+        <FrameLayout android:id="@+id/center" android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="8dp" android:layout_weight="1" android:minHeight="240dp">
+            <vn.tvremote.TouchpadView android:id="@+id/touchpad" android:layout_width="match_parent" android:layout_height="match_parent" android:contentDescription="Vùng cảm ứng, vuốt để di chuyển, chạm để chọn" />
 
-            <FrameLayout android:id="@+id/dpad" android:layout_width="240dp" android:layout_height="240dp" android:layout_gravity="center"
-                android:background="@drawable/ring" android:visibility="gone">
+            <FrameLayout android:id="@+id/dpad" android:layout_width="240dp" android:layout_height="240dp" android:layout_gravity="center" android:visibility="gone">
                 <ImageButton style="@style/Arrow" android:layout_gravity="top|center_horizontal" android:contentDescription="Lên" android:src="@drawable/ic_up" android:tag="KEY_UP*" />
                 <ImageButton style="@style/Arrow" android:layout_gravity="start|center_vertical" android:contentDescription="Trái" android:src="@drawable/ic_left" android:tag="KEY_LEFT*" />
-                <Button android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="center" android:background="@drawable/key_ok" android:stateListAnimator="@animator/press" android:tag="KEY_ENTER" android:text="OK" android:textColor="@color/text" android:textSize="18sp" />
+                <Button android:layout_width="84dp" android:layout_height="84dp" android:layout_gravity="center" android:stateListAnimator="@animator/press" android:id="@+id/ok" android:tag="KEY_ENTER" android:text="OK" android:textColor="@color/text" android:textSize="18sp" />
                 <ImageButton style="@style/Arrow" android:layout_gravity="end|center_vertical" android:contentDescription="Phải" android:src="@drawable/ic_right" android:tag="KEY_RIGHT*" />
                 <ImageButton style="@style/Arrow" android:layout_gravity="bottom|center_horizontal" android:contentDescription="Xuống" android:src="@drawable/ic_down" android:tag="KEY_DOWN*" />
             </FrameLayout>
 
-            <LinearLayout android:id="@+id/numbers" android:layout_width="match_parent" android:layout_height="match_parent"
-                android:background="@drawable/touchpad" android:orientation="vertical" android:visibility="gone">
+            <LinearLayout android:id="@+id/numbers" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
                     <Button style="@style/Flat.Digit" android:tag="KEY_1" android:text="1" />
                     <Button style="@style/Flat.Digit" android:tag="KEY_2" android:text="2" />
@@ -64,7 +62,7 @@
             </LinearLayout>
         </FrameLayout>
 
-        <LinearLayout style="@style/Row">
+        <LinearLayout android:id="@+id/nav" style="@style/Row">
             <ImageButton style="@style/Key" android:contentDescription="Quay lại" android:src="@drawable/ic_back" android:tag="KEY_RETURN" />
             <Space android:layout_width="12dp" android:layout_height="match_parent" />
             <ImageButton style="@style/Key" android:contentDescription="Trang chủ" android:src="@drawable/ic_home" android:tag="KEY_HOME" />
@@ -72,22 +70,22 @@
             <ImageButton style="@style/Key" android:contentDescription="Menu cài đặt" android:src="@drawable/ic_menu" android:tag="KEY_MENU" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Row">
-            <LinearLayout style="@style/Group">
+        <LinearLayout android:id="@+id/volume_row" style="@style/Row">
+            <LinearLayout android:id="@+id/volume" style="@style/Group">
                 <ImageButton style="@style/Flat" android:contentDescription="Giảm âm lượng" android:src="@drawable/ic_minus" android:tag="KEY_VOLDOWN*" />
                 <ImageButton style="@style/Flat.Tool" android:contentDescription="Tắt tiếng" android:src="@drawable/ic_mute" android:tag="KEY_MUTE" />
                 <ImageButton style="@style/Flat" android:contentDescription="Tăng âm lượng" android:src="@drawable/ic_plus" android:tag="KEY_VOLUP*" />
             </LinearLayout>
             <Space android:layout_width="12dp" android:layout_height="match_parent" />
-            <LinearLayout style="@style/Group">
+            <LinearLayout android:id="@+id/channel" style="@style/Group">
                 <ImageButton style="@style/Flat" android:contentDescription="Lùi kênh" android:src="@drawable/ic_down" android:tag="KEY_CHDOWN*" />
                 <TextView android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:text="Kênh" android:textColor="@color/dim" android:textSize="14sp" />
                 <ImageButton style="@style/Flat" android:contentDescription="Tiến kênh" android:src="@drawable/ic_up" android:tag="KEY_CHUP*" />
             </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout style="@style/Row">
-            <LinearLayout style="@style/Group">
+        <LinearLayout android:id="@+id/media_row" style="@style/Row">
+            <LinearLayout android:id="@+id/media" style="@style/Group">
                 <ImageButton style="@style/Flat" android:contentDescription="Tua lùi" android:src="@drawable/ic_rewind" android:tag="KEY_REWIND" />
                 <ImageButton style="@style/Flat" android:contentDescription="Phát" android:src="@drawable/ic_play" android:tag="KEY_PLAY" />
                 <ImageButton style="@style/Flat" android:contentDescription="Tạm dừng" android:src="@drawable/ic_pause" android:tag="KEY_PAUSE" />
@@ -95,7 +93,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <LinearLayout style="@style/Row">
+        <LinearLayout android:id="@+id/apps_row" style="@style/Row">
             <HorizontalScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
                 android:fadingEdgeLength="24dp" android:requiresFadingEdge="horizontal" android:scrollbars="none">
                 <LinearLayout android:id="@+id/apps" android:layout_width="wrap_content" android:layout_height="match_parent" android:orientation="horizontal" />
