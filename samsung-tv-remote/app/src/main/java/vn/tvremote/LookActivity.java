@@ -106,7 +106,7 @@ public class LookActivity extends Activity {
         preview.setScaleY(PREVIEW_SCALE);
         preview.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         TvInfo tv = new TvStore(this).load();
-        ((TextView) preview.findViewById(R.id.tv_name)).setText(tv == null ? "Samsung TV" : tv.name);
+        ((TextView) preview.findViewById(R.id.tv_name)).setText(tv == null ? "Samsung TV" : tv.title());
         ((TextView) preview.findViewById(R.id.tv_status)).setText(R.string.connected);
         preview.findViewById(R.id.dot).setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.ok)));
         previewFrame.addView(preview, new FrameLayout.LayoutParams(px(PREVIEW_W), px(PREVIEW_H)));

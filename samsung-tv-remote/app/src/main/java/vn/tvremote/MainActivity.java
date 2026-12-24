@@ -31,7 +31,8 @@ public class MainActivity extends Activity {
     private static final String PREF_TOUCH = "touchMode";
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    /** Nhiều luồng để việc chờ TV này khởi động không chặn việc chuyển sang TV khác. */
+    private final ExecutorService io = Executors.newCachedThreadPool();
     private final OkHttpClient http = new OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS).readTimeout(3, TimeUnit.SECONDS).build();
     private final TvNetwork network = new TvNetwork(http);
@@ -51,6 +52,8 @@ public class MainActivity extends Activity {
     private boolean scanning;
     /** Chỉ tự tìm lại IP một lần cho mỗi lần mất kết nối. */
     private boolean relocated;
+    /** TV mới thêm, hỏi tên sau khi kết nối được để không che lời nhắc cho phép trên TV. */
+    private String askNameFor;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -75,7 +78,11 @@ public class MainActivity extends Activity {
         bindKeys((ViewGroup) findViewById(R.id.root));
         findViewById(R.id.header).setOnClickListener(v -> {
             if (tv == null) scan();
-            else showTvMenu();
+            else showTvs();
+        });
+        findViewById(R.id.header).setOnLongClickListener(v -> {
+            if (tv != null) askName();
+            return tv != null;
         });
         findViewById(R.id.power).setOnClickListener(v -> {
             haptic(v);
@@ -122,7 +129,7 @@ public class MainActivity extends Activity {
         applyLook();
         relocated = false;
         if (tv == null) scan();
-        else connection.connect(tv);
+        else connect();
     }
 
     @Override
@@ -207,7 +214,7 @@ public class MainActivity extends Activity {
             case DENIED:
                 if (waking) return;
                 relocated = false;
-                connection.connect(tv);
+                connect();
                 break;
             case CERT_CHANGED:
                 toast(R.string.cert_changed);
@@ -263,7 +270,7 @@ public class MainActivity extends Activity {
                         toast(R.string.wake_failed);
                         return;
                     }
-                    connection.connect(tv);
+                    connect();
                     if (needsKey) connection.sendKey("KEY_POWER");
                 });
             });
@@ -281,6 +288,8 @@ public class MainActivity extends Activity {
             while (System.nanoTime() < deadline) {
                 try {
                     TvInfo now = network.fetch(target.ip);
+                    // IP này có thể đã thuộc về TV khác
+                    if (!now.key().equals(target.key())) return null;
                     if (!now.isStandby()) return false;
                     if (++standbyCount >= 4) return true;
                 } catch (IOException e) {
@@ -336,18 +345,75 @@ public class MainActivity extends Activity {
 
     // ---- Chọn TV ----
 
-    private void showTvMenu() {
-        String[] items = {getString(R.string.reconnect), getString(R.string.find_tv), getString(R.string.enter_ip)};
-        new AlertDialog.Builder(this).setTitle(tv.name).setItems(items, (d, which) -> {
+    /** Danh sách TV đã lưu, chạm để chuyển. */
+    private void showTvs() {
+        List<TvInfo> tvs = store.all();
+        String[] items = new String[tvs.size()];
+        int current = -1;
+        for (int i = 0; i < items.length; i++) {
+            items[i] = tvs.get(i).title() + "\n" + describe(tvs.get(i));
+            if (tvs.get(i).key().equals(tv.key())) current = i;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.your_tvs)
+                .setSingleChoiceItems(items, current, (d, which) -> {
+                    d.dismiss();
+                    use(tvs.get(which));
+                })
+                .setPositiveButton(R.string.add_tv, (d, w) -> scan())
+                .setNeutralButton(R.string.edit_tv, (d, w) -> showTvOptions()).show();
+    }
+
+    private static String describe(TvInfo info) {
+        return info.model.isEmpty() ? info.ip : info.model + " · " + info.ip;
+    }
+
+    private void showTvOptions() {
+        String[] items = {getString(R.string.rename), getString(R.string.reconnect),
+                getString(R.string.pair_again), getString(R.string.remove_tv)};
+        new AlertDialog.Builder(this).setTitle(tv.title()).setItems(items, (d, which) -> {
             if (which == 0) {
-                relocated = false;
-                connection.connect(tv);
+                askName();
             } else if (which == 1) {
-                scan();
+                use(tv);
+            } else if (which == 2) {
+                store.setToken("");
+                store.setCertPin("");
+                use(tv);
             } else {
-                askIp();
+                confirmRemove();
             }
         }).show();
+    }
+
+    private void askName() {
+        TvInfo target = tv;
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setHint(R.string.name_hint);
+        input.setText(target.label);
+        input.setSelection(input.length());
+        dialog(R.string.name_title, input).setPositiveButton(R.string.save, (d, w) -> {
+            // Để trống thì quay về tên gốc của TV
+            store.rename(target, input.getText().toString().trim());
+            tv = store.load();
+            onState(connection.state());
+        }).setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void confirmRemove() {
+        TvInfo target = tv;
+        new AlertDialog.Builder(this).setMessage(getString(R.string.remove_message, target.title()))
+                .setPositiveButton(R.string.remove_tv, (d, w) -> {
+                    store.remove(target);
+                    TvInfo next = store.load();
+                    if (next != null) {
+                        use(next);
+                    } else {
+                        tv = null;
+                        connection.close();
+                        onState(connection.state());
+                    }
+                }).setNegativeButton(R.string.cancel, null).show();
     }
 
     private void scan() {
@@ -356,6 +422,7 @@ public class MainActivity extends Activity {
         statusView.setText(R.string.scanning);
         scanInBackground(found -> {
             onState(connection.state());
+            store.refresh(found);
             showFound(found);
         });
     }
@@ -389,7 +456,12 @@ public class MainActivity extends Activity {
         } else {
             String[] items = new String[found.size()];
             for (int i = 0; i < items.length; i++) {
-                items[i] = found.get(i).name + "\n" + found.get(i).model + " · " + found.get(i).ip;
+                TvInfo info = found.get(i);
+                String title = info.name;
+                for (TvInfo saved : store.all()) {
+                    if (saved.key().equals(info.key())) title = getString(R.string.saved_tv, saved.title());
+                }
+                items[i] = title + "\n" + describe(info);
             }
             b.setTitle(R.string.pick_tv).setItems(items, (d, which) -> select(found.get(which)));
         }
@@ -423,16 +495,46 @@ public class MainActivity extends Activity {
     }
 
     private void select(TvInfo info) {
+        if (!store.contains(info)) askNameFor = info.key();
+        use(info);
+    }
+
+    /** Chuyển sang TV này và kết nối. */
+    private void use(TvInfo info) {
         store.select(info);
-        tv = info;
+        tv = store.load();
+        waking = false;
         relocated = false;
-        if (started) connection.connect(tv);
+        if (started) connect();
+    }
+
+    private void connect() {
+        TvInfo target = tv;
+        connection.connect(target);
+        if (target.id.isEmpty()) return;
+        // Có nhiều TV thì IP cũ có thể đã chuyển sang TV khác, kiểm tra để không điều khiển nhầm
+        io.execute(() -> {
+            TvInfo result;
+            try {
+                result = network.fetch(target.ip);
+            } catch (IOException e) {
+                return;
+            }
+            post(() -> {
+                if (started && tv == target && !result.key().equals(target.key())) {
+                    relocated = false;
+                    connection.close();
+                    // Trường hợp kết nối đã tự ngắt trước đó
+                    main.post(this::relocate);
+                }
+            });
+        });
     }
 
     // ---- Trạng thái ----
 
     private void onState(TvConnection.State s) {
-        nameView.setText(tv == null ? getString(R.string.no_tv) : tv.name);
+        nameView.setText(tv == null ? getString(R.string.no_tv) : tv.title());
         int text;
         switch (s) {
             case CONNECTING: text = R.string.connecting; break;
@@ -447,7 +549,10 @@ public class MainActivity extends Activity {
         if (s == TvConnection.State.CONNECTED) color = R.color.ok;
         else if (s != TvConnection.State.DISCONNECTED) color = R.color.wait;
         findViewById(R.id.dot).setBackgroundTintList(ColorStateList.valueOf(getColor(color)));
-        if (s == TvConnection.State.CONNECTED) relocated = false;
+        if (s == TvConnection.State.CONNECTED && tv.key().equals(askNameFor)) {
+            askNameFor = null;
+            askName();
+        }
         // Gọi sau khi TvConnection xử lý xong, vì onState cũng chạy bên trong connect() và close()
         if (s == TvConnection.State.DISCONNECTED) main.post(this::relocate);
     }
@@ -459,12 +564,12 @@ public class MainActivity extends Activity {
         relocated = true;
         scanning = true;
         scanInBackground(found -> {
+            store.refresh(found);
             for (TvInfo info : found) {
-                if (info.id.equals(tv.id) && !info.ip.equals(tv.ip)
+                if (tv != null && info.id.equals(tv.id) && !info.ip.equals(tv.ip)
                         && connection.state() == TvConnection.State.DISCONNECTED) {
-                    tv = info;
-                    store.save(info);
-                    connection.connect(tv);
+                    tv = store.load();
+                    connect();
                 }
             }
         });

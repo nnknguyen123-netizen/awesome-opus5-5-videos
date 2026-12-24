@@ -17,7 +17,7 @@ Nút bảng màu ở góc trên mở phần **Giao diện**: bộ có sẵn, ki�
 
 Hàng ứng dụng ở cuối tùy chỉnh được. Bấm bút chì để chọn ứng dụng, nhấn giữ một ứng dụng để đổi vị trí hoặc bỏ. Với ứng dụng không có sẵn (ví dụ FPT Play, VieON), chọn **Thêm ứng dụng khác** rồi lấy danh sách từ TV hoặc nhập mã. Một số đời TV không gửi danh sách.
 
-Chạm vào tên TV để kết nối lại, tìm TV khác hoặc nhập IP. Giữ phím mũi tên, âm lượng, kênh để lặp lại. Nút âm lượng của điện thoại cũng chỉnh âm lượng TV.
+Chạm vào tên TV để chuyển giữa các TV đã lưu hoặc thêm TV mới. Nhấn giữ tên TV để đặt tên riêng, ví dụ "Phòng khách". Mỗi TV giữ ghép nối riêng nên chuyển qua lại không phải cho phép lại. Giữ phím mũi tên, âm lượng, kênh để lặp lại. Nút âm lượng của điện thoại cũng chỉnh âm lượng TV.
 
 Nếu TV báo từ chối: Cài đặt > Cài đặt chung > Trình quản lý thiết bị ngoài > Trình quản lý kết nối thiết bị, rồi cho phép "TV Remote".
 

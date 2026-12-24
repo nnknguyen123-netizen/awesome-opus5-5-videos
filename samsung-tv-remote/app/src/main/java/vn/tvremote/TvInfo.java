@@ -13,8 +13,15 @@ final class TvInfo {
     final boolean needsToken;
     /** "on", "standby", hoặc rỗng nếu đời TV này không báo. */
     final String power;
+    /** Tên người dùng tự đặt, rỗng nếu chưa đặt. */
+    final String label;
 
     TvInfo(String ip, String id, String name, String model, String mac, boolean needsToken, String power) {
+        this(ip, id, name, model, mac, needsToken, power, "");
+    }
+
+    TvInfo(String ip, String id, String name, String model, String mac, boolean needsToken, String power,
+           String label) {
         this.ip = ip;
         this.id = id;
         this.name = name;
@@ -22,6 +29,17 @@ final class TvInfo {
         this.mac = mac;
         this.needsToken = needsToken;
         this.power = power;
+        this.label = label;
+    }
+
+    /** Khóa nhận diện TV, không đổi khi router cấp IP mới. */
+    String key() {
+        return id.isEmpty() ? ip : id;
+    }
+
+    /** Tên hiển thị. */
+    String title() {
+        return label.isEmpty() ? name : label;
     }
 
     boolean isStandby() {

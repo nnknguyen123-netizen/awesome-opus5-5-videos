@@ -69,6 +69,7 @@ public class RemoteTest {
             server.useHttps(new HandshakeCertificates.Builder().heldCertificate(cert).build().sslSocketFactory(), false);
         }
         server.start();
+        store.select(tv(tls));
         connection = new TvConnection(new OkHttpClient(), store, s -> { }, server.getPort(), server.getPort());
     }
 
@@ -136,6 +137,83 @@ public class RemoteTest {
         await(TvConnection.State.CONNECTED);
         assertTrue(server.takeRequest().getPath().endsWith("&token=12345678"));
         assertEquals("12345678", store.token());
+    }
+
+    @Test
+    public void eachSavedTvKeepsItsNameAndPairing() {
+        TvInfo living = new TvInfo("192.168.1.5", "a", "[TV] Samsung", "UA55", "", true, "");
+        TvInfo bedroom = new TvInfo("192.168.1.6", "b", "[TV] Samsung", "UA43", "", true, "");
+        store.select(living);
+        store.setToken("token-a");
+        store.rename(living, "Phòng khách");
+        store.select(bedroom);
+        assertEquals("", store.token());
+        store.setToken("token-b");
+
+        // Router đổi IP: tên và ghép nối vẫn theo đúng TV
+        store.refresh(List.of(new TvInfo("192.168.1.9", "a", "[TV] Samsung", "UA55", "", true, "")));
+        assertEquals("token-b", store.token());
+        store.select(store.all().get(0));
+        assertEquals("Phòng khách", store.load().title());
+        assertEquals("192.168.1.9", store.load().ip);
+        assertEquals("token-a", store.token());
+
+        store.remove(living);
+        assertEquals("b", store.load().id);
+        assertEquals("token-b", store.token());
+        store.remove(bedroom);
+        assertNull(store.load());
+    }
+
+    @Test
+    public void keepsTvFromOlderVersion() {
+        android.content.Context app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("tv", 0).edit().putString("ip", "192.168.1.5").putString("id", "a")
+                .putString("name", "TV cũ").putString("token", "t").putString("certPin", "p").apply();
+        TvStore migrated = new TvStore(app);
+        assertEquals("TV cũ", migrated.load().title());
+        assertEquals("t", migrated.token());
+        assertEquals("p", migrated.certPin());
+        assertEquals(1, new TvStore(app).all().size());
+    }
+
+    @Test
+    public void switchesTvFromHeader() throws Exception {
+        store.select(new TvInfo("127.0.0.1", "a", "[TV] Samsung", "UA55", "", true, ""));
+        store.rename(store.load(), "Phòng khách");
+        store.select(new TvInfo("127.0.0.2", "b", "[TV] Samsung", "UA43", "", true, ""));
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).create().visible().get();
+        android.widget.TextView name = activity.findViewById(R.id.tv_name);
+        assertEquals("[TV] Samsung", name.getText().toString());
+
+        activity.findViewById(R.id.header).performClick();
+        android.app.AlertDialog dialog = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertEquals(2, dialog.getListView().getCount());
+        assertEquals(1, dialog.getListView().getCheckedItemPosition());
+        dialog.getListView().performItemClick(null, 0, 0);
+        activity.findViewById(R.id.header).performLongClick();
+        assertEquals("a", new TvStore(activity).load().id);
+        // Đổi tên cập nhật ngay trên tiêu đề
+        dialog = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        android.widget.EditText input = findInput(dialog.getWindow().getDecorView());
+        assertEquals("Phòng khách", input.getText().toString());
+        input.setText("Phòng ngủ");
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Phòng ngủ", name.getText().toString());
+        shoot(activity, "named.png");
+    }
+
+    private static android.widget.EditText findInput(View v) {
+        if (v instanceof android.widget.EditText) return (android.widget.EditText) v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.widget.EditText e = findInput(g.getChildAt(i));
+                if (e != null) return e;
+            }
+        }
+        return null;
     }
 
     @Test
