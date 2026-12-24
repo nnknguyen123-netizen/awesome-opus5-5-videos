@@ -346,11 +346,21 @@ public class RemoteTest {
         look.order.remove(Look.Block.APPS);
         look.order.add(0, Look.Block.APPS);
         look.rowHeight = 66;
+        look.padClear = 70;
         MainActivity activity = render(look, "photo.png");
         android.view.ViewGroup content = activity.findViewById(R.id.content);
         assertEquals(R.id.apps_row, content.getChildAt(1).getId());
         assertEquals(View.GONE, activity.findViewById(R.id.media_row).getVisibility());
 
+        for (int clear : new int[]{0, 70, 100}) {
+            look.padClear = clear;
+            look.save(RuntimeEnvironment.getApplication());
+            MainActivity remote = Robolectric.buildActivity(MainActivity.class).create().visible().get();
+            if (remote.findViewById(R.id.touchpad).getVisibility() != View.VISIBLE) {
+                remote.findViewById(R.id.toggle_nav).performClick();
+            }
+            shoot(remote, "clear" + clear + ".png");
+        }
         LookActivity settings = Robolectric.buildActivity(LookActivity.class).setup().get();
         shoot(settings, "settings.png");
         android.widget.ScrollView scroll = (android.widget.ScrollView) settings.findViewById(R.id.page).getParent();

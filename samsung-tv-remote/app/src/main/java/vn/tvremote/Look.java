@@ -44,6 +44,8 @@ final class Look {
     int photo = 0;
     /** Độ tối phủ lên ảnh, 0 tới 90 phần trăm. */
     int dim = 35;
+    /** Độ trong suốt của vùng giữa khi dùng ảnh nền, 0 tới 100 phần trăm. */
+    int padClear = 70;
     int rowHeight = 56;
     final List<Block> order = new ArrayList<>(Arrays.asList(Block.values()));
     final Set<Block> hidden = EnumSet.noneOf(Block.class);
@@ -114,6 +116,16 @@ final class Look {
     /** Màu chữ và biểu tượng dễ đọc trên nền màu c. */
     int ink(int c) {
         return style != Style.GLASS && Color.luminance(c) > 0.42f ? 0xFF14171E : 0xFFF7F8FB;
+    }
+
+    /** Vùng giữa chỉ trong suốt khi có ảnh để nhìn xuyên qua. */
+    int padClear() {
+        return photo == 0 ? 0 : padClear;
+    }
+
+    /** Vùng giữa đã trong thì chữ nằm trên ảnh phủ tối, nên dùng chữ sáng. */
+    int padInk() {
+        return padClear() >= 50 ? 0xFFF7F8FB : ink(color(Group.PAD));
     }
 
     /** Lấy các màu nổi bật của ảnh để tô nút. */
@@ -202,7 +214,7 @@ final class Look {
             JSONArray h = new JSONArray();
             for (Block b : hidden) h.put(b.name());
             return new JSONObject().put("style", style.name()).put("colors", c).put("backdrop", backdrop)
-                    .put("photo", photo).put("dim", dim).put("rowHeight", rowHeight)
+                    .put("photo", photo).put("dim", dim).put("padClear", padClear).put("rowHeight", rowHeight)
                     .put("order", o).put("hidden", h).toString();
         } catch (JSONException e) {
             throw new IllegalStateException(e);
@@ -226,6 +238,7 @@ final class Look {
         look.backdrop = Math.floorMod(o.optInt("backdrop"), BACKDROPS.length);
         look.photo = o.optInt("photo");
         look.dim = clamp(o.optInt("dim", look.dim), 0, 90);
+        look.padClear = clamp(o.optInt("padClear", look.padClear), 0, 100);
         look.rowHeight = clamp(o.optInt("rowHeight", look.rowHeight), 44, 72);
         List<Block> order = blocks(o.optJSONArray("order"));
         for (Block b : Block.values()) if (!order.contains(b)) order.add(b);

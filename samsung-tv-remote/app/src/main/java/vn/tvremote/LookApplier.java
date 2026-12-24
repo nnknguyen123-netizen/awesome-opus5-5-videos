@@ -21,10 +21,10 @@ final class LookApplier {
 
         int pad = look.color(Look.Group.PAD);
         for (int id : new int[]{R.id.touchpad, R.id.numbers}) {
-            panel(root.findViewById(id), look, pad, 32, dp);
+            pad(root.findViewById(id), look, pad, 32, dp);
         }
-        panel(root.findViewById(R.id.dpad), look, pad, 200, dp);
-        ((TouchpadView) root.findViewById(R.id.touchpad)).setInk(look.ink(pad));
+        pad(root.findViewById(R.id.dpad), look, pad, 200, dp);
+        ((TouchpadView) root.findViewById(R.id.touchpad)).setInk(look.padInk());
         surface(root.findViewById(R.id.ok), look, look.color(Look.Group.OK), 100, dp);
 
         ViewGroup nav = root.findViewById(R.id.nav);
@@ -84,8 +84,13 @@ final class LookApplier {
     /** Nền chung của một cụm, phím bên trong tự có hiệu ứng bấm. */
     private static void panel(View v, Look look, int color, int radius, float dp) {
         v.setBackground(new KeySurface(look.style, color, radius, dp));
-        // OK nằm trong vòng tròn nhưng có màu riêng, được tô sau
-        if (v instanceof ViewGroup) ink(v, look.ink(color));
+        ink(v, look.ink(color));
+    }
+
+    /** Vùng giữa có thể trong suốt. Nút OK bên trong có màu riêng, được tô sau. */
+    private static void pad(View v, Look look, int color, int radius, float dp) {
+        v.setBackground(new KeySurface(look.style, color, radius, dp).clear(look.padClear()));
+        ink(v, look.padInk());
     }
 
     private static void ink(View v, int color) {

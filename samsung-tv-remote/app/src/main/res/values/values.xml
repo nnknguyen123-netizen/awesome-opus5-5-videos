@@ -137,6 +137,7 @@
     <string name="pick_photo">Chọn ảnh</string>
     <string name="match_photo">Tô nút theo màu ảnh</string>
     <string name="look_dim">Làm tối ảnh</string>
+    <string name="look_pad_clear">Độ trong suốt của vùng cảm ứng</string>
     <string name="photo_failed">Không mở được ảnh này</string>
     <string name="look_layout">Bố cục</string>
     <string name="size_small">Nút nhỏ</string>

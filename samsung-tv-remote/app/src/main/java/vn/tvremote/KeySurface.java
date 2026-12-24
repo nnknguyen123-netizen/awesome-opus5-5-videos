@@ -29,6 +29,7 @@ final class KeySurface extends Drawable {
     private final RectF box = new RectF();
     private final RectF glossBox = new RectF();
     private float r;
+    private int opacity = 255;
 
     KeySurface(Look.Style style, int color, float radiusDp, float density) {
         this.style = style;
@@ -45,15 +46,22 @@ final class KeySurface extends Drawable {
                 new KeySurface(Look.Style.FLAT, Color.WHITE, radiusDp, density));
     }
 
+    /** Làm trong phần mặt, viền giữ nguyên để còn thấy ranh giới. */
+    KeySurface clear(int percent) {
+        opacity = 255 - 255 * percent / 100;
+        return this;
+    }
+
     @Override
     protected void onBoundsChange(Rect b) {
         rim.setStrokeWidth(style == Look.Style.BUBBLE ? 1.5f * dp : dp);
-        float inset = style == Look.Style.FLAT ? 0 : rim.getStrokeWidth() / 2;
+        float inset = !hasRim() ? 0 : rim.getStrokeWidth() / 2;
         box.set(b);
         box.inset(inset, inset);
         r = Math.min(radius, Math.min(box.width(), box.height()) / 2);
         fill.setShader(null);
         fill.setColor(color);
+        rim.setColor(0x40FFFFFF);
         switch (style) {
             case RAISED:
                 fill.setShader(vertical(box, mix(color, Color.WHITE, 0.1f), mix(color, Color.BLACK, 0.28f)));
@@ -85,6 +93,11 @@ final class KeySurface extends Drawable {
         }
     }
 
+    /** Kiểu phẳng chỉ cần viền khi mặt đã trong suốt. */
+    private boolean hasRim() {
+        return style != Look.Style.FLAT || opacity < 255;
+    }
+
     private boolean round() {
         return r > 0.45f * Math.max(box.width(), box.height());
     }
@@ -105,6 +118,7 @@ final class KeySurface extends Drawable {
 
     @Override
     public void draw(Canvas canvas) {
+        int layer = opacity == 255 ? -1 : canvas.saveLayerAlpha(box, opacity);
         canvas.drawRoundRect(box, r, r, fill);
         if (style == Look.Style.BUBBLE) {
             canvas.drawRoundRect(box, r, r, glow);
@@ -115,7 +129,8 @@ final class KeySurface extends Drawable {
                 canvas.drawRoundRect(glossBox, g, g, gloss);
             }
         }
-        if (style != Look.Style.FLAT) canvas.drawRoundRect(box, r, r, rim);
+        if (layer >= 0) canvas.restoreToCount(layer);
+        if (hasRim()) canvas.drawRoundRect(box, r, r, rim);
     }
 
     @Override

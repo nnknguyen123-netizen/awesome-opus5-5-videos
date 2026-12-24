@@ -212,12 +212,21 @@ public class LookActivity extends Activity {
             showPreview();
         });
         View dimLabel = page.getChildAt(first);
+        int second = page.getChildCount();
+        SeekBar clear = slider(R.string.look_pad_clear, 100, v -> {
+            look.padClear = v;
+            showPreview();
+        });
+        View clearLabel = page.getChildAt(second);
         refreshers.add(() -> {
             int visible = look.photo != 0 ? View.VISIBLE : View.GONE;
             match.setVisibility(visible);
             dim.setVisibility(visible);
             dimLabel.setVisibility(visible);
             dim.setProgress(look.dim);
+            clear.setVisibility(visible);
+            clearLabel.setVisibility(visible);
+            clear.setProgress(look.padClear);
         });
 
         section(R.string.look_layout);
