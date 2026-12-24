@@ -1,5 +1,7 @@
 package vn.tvremote;
 
+import android.content.Context;
+
 import org.json.JSONException;
 
 import java.io.IOException;
@@ -16,9 +18,12 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.security.cert.X509Certificate;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+
+import javax.net.ssl.SSLSocket;
 
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -28,10 +33,14 @@ import okhttp3.Response;
 /** Các thao tác mạng chặn luồng: tìm TV, đọc thông tin, mở ứng dụng, đánh thức. */
 final class TvNetwork {
     private static final int PORT = 8001;
+    static final int GOOGLE_REMOTE_PORT = 6466;
+    static final int GOOGLE_PAIRING_PORT = 6467;
 
     private final OkHttpClient http;
+    private final Context context;
 
-    TvNetwork(OkHttpClient http) {
+    TvNetwork(Context context, OkHttpClient http) {
+        this.context = context.getApplicationContext();
         this.http = http;
     }
 
@@ -42,6 +51,28 @@ final class TvNetwork {
             return TvInfo.parse(ip, res.body().string());
         } catch (JSONException e) {
             throw new IOException("Không phải TV Samsung", e);
+        }
+    }
+
+    /** Hỏi lại thiết bị ở IP này, theo đúng loại TV. */
+    TvInfo identify(TvInfo tv) throws IOException {
+        return tv.google ? fetchGoogle(tv.ip) : fetch(tv.ip);
+    }
+
+    TvInfo fetchAny(String ip) throws IOException {
+        try {
+            return fetch(ip);
+        } catch (IOException e) {
+            return fetchGoogle(ip);
+        }
+    }
+
+    /** Google TV ghi tên và địa chỉ MAC trong chứng chỉ của cổng ghép nối. */
+    TvInfo fetchGoogle(String ip) throws IOException {
+        PinnedTrust trust = new PinnedTrust("");
+        try (SSLSocket socket = ClientIdentity.get(context).open(ip, GOOGLE_PAIRING_PORT, trust)) {
+            X509Certificate cert = (X509Certificate) socket.getSession().getPeerCertificates()[0];
+            return GoogleName.parse(ip, cert.getSubjectX500Principal().getEncoded(), trust.seen());
         }
     }
 
@@ -61,23 +92,25 @@ final class TvNetwork {
     /** Quét dải /24 của mạng đang dùng. */
     List<TvInfo> scan() throws IOException, InterruptedException {
         List<TvInfo> found = Collections.synchronizedList(new ArrayList<>());
-        ExecutorService pool = Executors.newFixedThreadPool(64);
+        ExecutorService pool = Executors.newFixedThreadPool(128);
         try {
             for (String prefix : localPrefixes()) {
                 for (int i = 1; i < 255; i++) {
                     String ip = prefix + i;
-                    pool.execute(() -> {
-                        try (Socket s = new Socket()) {
-                            s.connect(new InetSocketAddress(ip, PORT), 800);
-                        } catch (IOException e) {
-                            return;
-                        }
-                        try {
-                            found.add(fetch(ip));
-                        } catch (IOException ignored) {
-                            // Thiết bị khác cũng mở cổng 8001
-                        }
-                    });
+                    for (int port : new int[]{PORT, GOOGLE_REMOTE_PORT}) {
+                        pool.execute(() -> {
+                            try (Socket s = new Socket()) {
+                                s.connect(new InetSocketAddress(ip, port), 800);
+                            } catch (IOException e) {
+                                return;
+                            }
+                            try {
+                                found.add(port == PORT ? fetch(ip) : fetchGoogle(ip));
+                            } catch (IOException ignored) {
+                                // Thiết bị khác cũng mở cổng này
+                            }
+                        });
+                    }
                 }
             }
             pool.shutdown();

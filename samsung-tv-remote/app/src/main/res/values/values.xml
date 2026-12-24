@@ -84,6 +84,13 @@
     <string name="saved_tv">%s (đã lưu)</string>
     <string name="name_title">Đặt tên cho TV</string>
     <string name="name_hint">Ví dụ: Phòng khách</string>
+    <string name="pairing">Đang yêu cầu mã ghép nối…</string>
+    <string name="needs_pairing">Cần ghép nối. Bấm một phím bất kỳ để lấy mã</string>
+    <string name="code_title">Nhập mã đang hiện trên TV</string>
+    <string name="code_hint">6 ký tự, gồm số và chữ A tới F</string>
+    <string name="wrong_code">Mã chưa đúng, hãy xem lại trên TV</string>
+    <string name="pairing_failed">Ghép nối không thành công. Bấm một phím để thử lại</string>
+    <string name="package_hint">Tên gói hoặc link Play Store</string>
     <string name="save">Lưu</string>
     <string name="enter_ip">Nhập địa chỉ IP</string>
     <string name="rescan">Tìm lại</string>
@@ -94,7 +101,7 @@
     <string name="cancel">Hủy</string>
     <string name="send">Gửi</string>
     <string name="bad_ip">Địa chỉ IP chưa đúng</string>
-    <string name="ip_failed">Không thấy TV Samsung ở địa chỉ này</string>
+    <string name="ip_failed">Không thấy TV Samsung hoặc Google TV ở địa chỉ này</string>
     <string name="text_title">Gõ chữ lên TV</string>
     <string name="text_hint">Mở ô tìm kiếm trên TV trước</string>
     <string name="touch_hint">Vuốt để di chuyển, chạm để chọn</string>

@@ -116,6 +116,7 @@ public class LookActivity extends Activity {
         shield.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         previewFrame.addView(shield, new FrameLayout.LayoutParams(-1, -1));
         previewApps = new AppsBar(this, preview, null);
+        previewApps.setGoogle(tv != null && tv.google);
     }
 
     private void changed() {

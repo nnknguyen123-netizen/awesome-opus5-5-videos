@@ -7,6 +7,7 @@ import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputFilter;
 import android.text.InputType;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
@@ -35,10 +36,15 @@ public class MainActivity extends Activity {
     private final ExecutorService io = Executors.newCachedThreadPool();
     private final OkHttpClient http = new OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS).readTimeout(3, TimeUnit.SECONDS).build();
-    private final TvNetwork network = new TvNetwork(http);
+    private TvNetwork network;
 
     private TvStore store;
-    private TvConnection connection;
+    private RemoteLink samsung;
+    private GoogleConnection google;
+    /** Kênh đang dùng, là một trong hai kênh trên. */
+    private RemoteLink connection;
+    private GooglePairing pairing;
+    private AlertDialog codeDialog;
     private AppsBar appsBar;
     /** Giao diện đang hiển thị, để chỉ vẽ lại khi có thay đổi. */
     private String appliedLook;
@@ -62,18 +68,25 @@ public class MainActivity extends Activity {
         nameView = findViewById(R.id.tv_name);
         statusView = findViewById(R.id.tv_status);
         store = new TvStore(this);
-        connection = new TvConnection(http, store, new TvConnection.Listener() {
+        network = new TvNetwork(this, http);
+        TvConnection.Listener events = new TvConnection.Listener() {
             @Override
             public void onState(TvConnection.State s) {
                 MainActivity.this.onState(s);
+                // Chỉ làm khi trạng thái vừa đổi, không làm mỗi lần vẽ lại tiêu đề
+                if (s == TvConnection.State.CERT_CHANGED && tv.google) checkIdentity();
+                if (s == TvConnection.State.NEEDS_PAIRING && pairing == null) startPairing();
             }
 
             @Override
             public void onApps(List<AppShortcut> apps) {
                 appsBar.onInstalled(apps);
             }
-        });
+        };
+        samsung = new TvConnection(http, store, events);
+        google = new GoogleConnection(this, store, events, TvNetwork.GOOGLE_REMOTE_PORT);
         tv = store.load();
+        connection = tv != null && tv.google ? google : samsung;
 
         bindKeys((ViewGroup) findViewById(R.id.root));
         findViewById(R.id.header).setOnClickListener(v -> {
@@ -135,6 +148,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         started = false;
+        stopPairing();
         connection.close();
         super.onStop();
     }
@@ -212,6 +226,7 @@ public class MainActivity extends Activity {
         switch (connection.state()) {
             case DISCONNECTED:
             case DENIED:
+            case NEEDS_PAIRING:
                 if (waking) return;
                 relocated = false;
                 connect();
@@ -255,6 +270,9 @@ public class MainActivity extends Activity {
             scan();
         } else if (connection.state() == TvConnection.State.CONNECTED) {
             connection.sendKey("KEY_POWER");
+        } else if (tv.google) {
+            // Google TV đang ngủ vẫn nhận kết nối, phím nguồn được gửi ngay khi nối xong
+            press("KEY_POWER");
         } else if (!waking) {
             waking = true;
             connection.close();
@@ -314,6 +332,10 @@ public class MainActivity extends Activity {
         haptic(v);
         if (connection.state() != TvConnection.State.CONNECTED) {
             toast(R.string.not_connected);
+            return;
+        }
+        if (tv.google) {
+            google.openApp(ids.get(0));
             return;
         }
         String ip = tv.ip;
@@ -379,6 +401,8 @@ public class MainActivity extends Activity {
                 store.setToken("");
                 store.setCertPin("");
                 use(tv);
+                // Box có thể vẫn nhớ điện thoại này, nhưng người dùng muốn làm lại từ đầu
+                if (tv.google) startPairing();
             } else {
                 confirmRemove();
             }
@@ -481,7 +505,7 @@ public class MainActivity extends Activity {
             io.execute(() -> {
                 TvInfo result;
                 try {
-                    result = network.fetch(ip);
+                    result = network.fetchAny(ip);
                 } catch (IOException e) {
                     result = null;
                 }
@@ -509,14 +533,26 @@ public class MainActivity extends Activity {
     }
 
     private void connect() {
+        stopPairing();
+        RemoteLink next = tv.google ? google : samsung;
+        if (connection != next) {
+            RemoteLink old = connection;
+            connection = next;
+            old.close();
+        }
+        connection.connect(tv);
+        // Google TV có chứng chỉ để nhận diện, chỉ cần kiểm tra khi chứng chỉ không khớp
+        if (!tv.google) checkIdentity();
+    }
+
+    /** Có nhiều TV thì IP cũ có thể đã chuyển sang TV khác, kiểm tra để không điều khiển nhầm. */
+    private void checkIdentity() {
         TvInfo target = tv;
-        connection.connect(target);
         if (target.id.isEmpty()) return;
-        // Có nhiều TV thì IP cũ có thể đã chuyển sang TV khác, kiểm tra để không điều khiển nhầm
         io.execute(() -> {
             TvInfo result;
             try {
-                result = network.fetch(target.ip);
+                result = network.identify(target);
             } catch (IOException e) {
                 return;
             }
@@ -531,9 +567,70 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ---- Ghép nối Google TV ----
+
+    private void startPairing() {
+        stopPairing();
+        if (!started || tv == null) return;
+        statusView.setText(R.string.pairing);
+        pairing = new GooglePairing(this, tv.ip, TvNetwork.GOOGLE_PAIRING_PORT, new GooglePairing.Listener() {
+            @Override
+            public void onCodeShown() {
+                askCode();
+            }
+
+            @Override
+            public void onWrongCode() {
+                toast(R.string.wrong_code);
+            }
+
+            @Override
+            public void onPaired() {
+                store.setToken("paired");
+                connect();
+            }
+
+            @Override
+            public void onFailed() {
+                cancelPairing();
+                toast(R.string.pairing_failed);
+            }
+        });
+        pairing.start();
+    }
+
+    private void stopPairing() {
+        if (pairing != null) pairing.close();
+        pairing = null;
+        if (codeDialog != null) codeDialog.dismiss();
+        codeDialog = null;
+    }
+
+    private void cancelPairing() {
+        stopPairing();
+        onState(connection.state());
+    }
+
+    private void askCode() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        input.setHint(R.string.code_hint);
+        codeDialog = dialog(R.string.code_title, input).setPositiveButton(R.string.connect, null)
+                .setNegativeButton(R.string.cancel, (d, w) -> cancelPairing())
+                .setOnCancelListener(d -> cancelPairing()).show();
+        // Gõ sai thì hộp thoại vẫn mở để sửa, nên không dùng nút tự đóng
+        codeDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (pairing != null) pairing.submit(input.getText().toString().trim());
+        });
+        input.requestFocus();
+    }
+
     // ---- Trạng thái ----
 
     private void onState(TvConnection.State s) {
+        appsBar.setGoogle(tv != null && tv.google);
         nameView.setText(tv == null ? getString(R.string.no_tv) : tv.title());
         int text;
         switch (s) {
@@ -542,6 +639,7 @@ public class MainActivity extends Activity {
             case CONNECTED: text = R.string.connected; break;
             case DENIED: text = R.string.denied; break;
             case CERT_CHANGED: text = R.string.cert_changed; break;
+            case NEEDS_PAIRING: text = R.string.needs_pairing; break;
             default: text = tv == null ? R.string.tap_to_find : R.string.disconnected;
         }
         statusView.setText(text);

@@ -161,6 +161,7 @@ final class TvStore {
         put(o, "model", tv.model);
         put(o, "mac", tv.mac);
         put(o, "needsToken", tv.needsToken);
+        put(o, "google", tv.google);
     }
 
     private static void put(JSONObject o, String field, Object value) {
@@ -173,6 +174,7 @@ final class TvStore {
 
     private static TvInfo toTv(JSONObject o) {
         return new TvInfo(o.optString("ip"), o.optString("id"), o.optString("name"), o.optString("model"),
-                o.optString("mac"), o.optBoolean("needsToken", true), "", o.optString("label"));
+                o.optString("mac"), o.optBoolean("needsToken", true), "", o.optString("label"),
+                o.optBoolean("google"));
     }
 }

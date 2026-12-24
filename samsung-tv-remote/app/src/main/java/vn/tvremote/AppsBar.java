@@ -26,13 +26,16 @@ final class AppsBar {
     }
 
     private static final String PREF_APPS = "apps";
+    private static final String PREF_GOOGLE = "apps_google";
     private static final int TV_REPLY_MS = 6000;
 
     private final Activity activity;
     private final LinearLayout row;
     private final Host host;
     private final SharedPreferences prefs;
-    private final List<AppShortcut> apps;
+    private List<AppShortcut> apps;
+    /** Google TV dùng danh sách riêng vì mã ứng dụng khác hẳn. */
+    private boolean google;
     private Look look = new Look();
     private boolean waitingForTv;
     private final Runnable noReply = this::showNoReply;
@@ -52,8 +55,25 @@ final class AppsBar {
         return !activity.isFinishing() && !activity.isDestroyed();
     }
 
+    void setGoogle(boolean google) {
+        if (this.google == google) return;
+        this.google = google;
+        waitingForTv = false;
+        row.removeCallbacks(noReply);
+        apps = load();
+        render();
+    }
+
+    private String prefKey() {
+        return google ? PREF_GOOGLE : PREF_APPS;
+    }
+
+    private List<AppShortcut> catalog() {
+        return google ? AppShortcut.GOOGLE : AppShortcut.CATALOG;
+    }
+
     private List<AppShortcut> load() {
-        String json = prefs.getString(PREF_APPS, null);
+        String json = prefs.getString(prefKey(), null);
         if (json != null) {
             try {
                 return AppShortcut.fromJson(json);
@@ -61,7 +81,7 @@ final class AppsBar {
                 // Dữ liệu hỏng thì về mặc định
             }
         }
-        return new ArrayList<>(AppShortcut.CATALOG.subList(0, 3));
+        return new ArrayList<>(catalog().subList(0, 3));
     }
 
     void setLook(Look look) {
@@ -70,7 +90,7 @@ final class AppsBar {
     }
 
     private void changed() {
-        prefs.edit().putString(PREF_APPS, AppShortcut.toJson(apps)).apply();
+        prefs.edit().putString(prefKey(), AppShortcut.toJson(apps)).apply();
         render();
     }
 
@@ -125,7 +145,7 @@ final class AppsBar {
 
     private void edit() {
         List<AppShortcut> all = new ArrayList<>(apps);
-        for (AppShortcut a : AppShortcut.CATALOG) {
+        for (AppShortcut a : catalog()) {
             if (indexOf(a) < 0) all.add(a);
         }
         checklist(R.string.edit_apps, all).setNeutralButton(R.string.other_app, (d, w) -> addOther()).show();
@@ -144,6 +164,11 @@ final class AppsBar {
     }
 
     private void addOther() {
+        if (google) {
+            // Google TV không cho hỏi danh sách đã cài
+            askId();
+            return;
+        }
         String[] items = {activity.getString(R.string.from_tv), activity.getString(R.string.enter_app_id)};
         new AlertDialog.Builder(activity).setTitle(R.string.other_app).setItems(items, (d, which) -> {
             if (which == 1) {
@@ -188,13 +213,13 @@ final class AppsBar {
         int pad = (int) (20 * activity.getResources().getDisplayMetrics().density);
         box.setPadding(pad, pad / 2, pad, 0);
         EditText name = field(R.string.app_name_hint);
-        EditText id = field(R.string.app_id_hint);
+        EditText id = field(google ? R.string.package_hint : R.string.app_id_hint);
         box.addView(name);
         box.addView(id);
         new AlertDialog.Builder(activity).setTitle(R.string.enter_app_id).setView(box)
                 .setPositiveButton(R.string.add, (d, w) -> {
                     String n = name.getText().toString().trim();
-                    String i = id.getText().toString().trim();
+                    String i = AppShortcut.fromPlayLink(id.getText().toString().trim());
                     if (n.isEmpty() || !AppShortcut.validId(i)) toast(R.string.bad_app_id);
                     else set(AppShortcut.of(n, i), true);
                 }).setNegativeButton(R.string.cancel, null).show();

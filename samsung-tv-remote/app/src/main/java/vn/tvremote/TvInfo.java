@@ -15,13 +15,15 @@ final class TvInfo {
     final String power;
     /** Tên người dùng tự đặt, rỗng nếu chưa đặt. */
     final String label;
+    /** true là Google TV hoặc Android TV, false là TV Samsung. */
+    final boolean google;
 
     TvInfo(String ip, String id, String name, String model, String mac, boolean needsToken, String power) {
-        this(ip, id, name, model, mac, needsToken, power, "");
+        this(ip, id, name, model, mac, needsToken, power, "", false);
     }
 
     TvInfo(String ip, String id, String name, String model, String mac, boolean needsToken, String power,
-           String label) {
+           String label, boolean google) {
         this.ip = ip;
         this.id = id;
         this.name = name;
@@ -30,6 +32,11 @@ final class TvInfo {
         this.needsToken = needsToken;
         this.power = power;
         this.label = label;
+        this.google = google;
+    }
+
+    static TvInfo google(String ip, String id, String name) {
+        return new TvInfo(ip, id, name, "Google TV", "", true, "", "", true);
     }
 
     /** Khóa nhận diện TV, không đổi khi router cấp IP mới. */

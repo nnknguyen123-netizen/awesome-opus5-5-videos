@@ -25,8 +25,8 @@ import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 
 /** Kênh WebSocket samsung.remote.control. Mọi hàm gọi và callback đều ở main thread. */
-final class TvConnection {
-    enum State { DISCONNECTED, CONNECTING, WAITING_APPROVAL, CONNECTED, DENIED, CERT_CHANGED }
+final class TvConnection implements RemoteLink {
+    enum State { DISCONNECTED, CONNECTING, WAITING_APPROVAL, CONNECTED, DENIED, CERT_CHANGED, NEEDS_PAIRING }
 
     interface Listener {
         void onState(State state);
@@ -61,11 +61,13 @@ final class TvConnection {
         this.tlsPort = tlsPort;
     }
 
-    State state() {
+    @Override
+    public State state() {
         return state;
     }
 
-    void connect(TvInfo tv) {
+    @Override
+    public void connect(TvInfo tv) {
         close();
         setState(State.CONNECTING);
         HttpUrl.Builder url = new HttpUrl.Builder()
@@ -91,7 +93,8 @@ final class TvConnection {
         socket = client.build().newWebSocket(new Request.Builder().url(url.build()).build(), new Events(trust));
     }
 
-    void close() {
+    @Override
+    public void close() {
         WebSocket old = socket;
         socket = null;
         pendingKey = null;
@@ -100,7 +103,8 @@ final class TvConnection {
     }
 
     /** Gửi phím ngay, hoặc ngay sau khi kết nối xong. */
-    void sendKey(String key) {
+    @Override
+    public void sendKey(String key) {
         if (state != State.CONNECTED) {
             pendingKey = key;
             return;
@@ -109,12 +113,14 @@ final class TvConnection {
     }
 
     /** Điền chữ vào ô nhập đang mở trên TV. */
-    void sendText(String text) {
+    @Override
+    public void sendText(String text) {
         if (state == State.CONNECTED) send(base64(text), "base64", "SendInputString", false);
     }
 
     /** Kết quả về qua Listener.onApps, một số đời TV không trả lời. */
-    boolean requestApps() {
+    @Override
+    public boolean requestApps() {
         return state == State.CONNECTED && socket.send(
                 "{\"method\":\"ms.channel.emit\",\"params\":{\"event\":\"ed.installedApp.get\",\"to\":\"host\"}}");
     }
