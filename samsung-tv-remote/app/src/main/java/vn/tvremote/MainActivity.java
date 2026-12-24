@@ -1,12 +1,16 @@
 package vn.tvremote;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.speech.RecognizerIntent;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.HapticFeedbackConstants;
@@ -16,6 +20,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -29,6 +34,8 @@ import okhttp3.OkHttpClient;
 
 public class MainActivity extends Activity {
     private static final int REPEAT_MS = 150;
+    private static final int REQUEST_MIC = 1;
+    static final int REQUEST_SPEECH = 2;
     private static final String PREF_TOUCH = "touchMode";
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -45,6 +52,10 @@ public class MainActivity extends Activity {
     private RemoteLink connection;
     private GooglePairing pairing;
     private AlertDialog codeDialog;
+    private AlertDialog voiceDialog;
+    private VoiceRecorder recorder;
+    /** Đang mở màn hình nhận giọng nói của điện thoại, giữ kết nối để ô chữ trên TV không đóng. */
+    private boolean dictating;
     private AppsBar appsBar;
     /** Giao diện đang hiển thị, để chỉ vẽ lại khi có thay đổi. */
     private String appliedLook;
@@ -102,6 +113,10 @@ public class MainActivity extends Activity {
             power();
         });
         findViewById(R.id.text).setOnClickListener(v -> askText());
+        findViewById(R.id.voice).setOnClickListener(v -> {
+            haptic(v);
+            voice();
+        });
         appsBar = new AppsBar(this, findViewById(R.id.root), new AppsBar.Host() {
             @Override
             public void launch(View button, AppShortcut app) {
@@ -141,20 +156,29 @@ public class MainActivity extends Activity {
         started = true;
         applyLook();
         relocated = false;
+        main.removeCallbacks(closeIfAway);
         if (tv == null) scan();
-        else connect();
+        else if (!dictating || connection.state() != TvConnection.State.CONNECTED) connect();
     }
 
     @Override
     protected void onStop() {
         started = false;
         stopPairing();
-        connection.close();
+        stopVoice();
+        if (dictating) main.postDelayed(closeIfAway, 60000);
+        else connection.close();
         super.onStop();
     }
 
+    /** Người dùng bỏ đi luôn từ màn hình nhận giọng nói. */
+    private final Runnable closeIfAway = () -> {
+        if (!started) connection.close();
+    };
+
     @Override
     protected void onDestroy() {
+        connection.close();
         io.shutdownNow();
         main.removeCallbacksAndMessages(null);
         super.onDestroy();
@@ -356,13 +380,140 @@ public class MainActivity extends Activity {
             toast(R.string.not_connected);
             return;
         }
+        showText("");
+    }
+
+    private void showText(String text) {
         EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
         input.setHint(R.string.text_hint);
-        dialog(R.string.text_title, input)
-                .setPositiveButton(R.string.send, (d, w) -> connection.sendText(input.getText().toString()))
+        input.setText(text);
+        input.setSelection(input.length());
+        dialog(text.isEmpty() ? R.string.text_title : R.string.heard_title, input)
+                .setPositiveButton(R.string.send, (d, w) -> {
+                    if (connection.state() == TvConnection.State.CONNECTED) {
+                        connection.sendText(input.getText().toString());
+                    } else {
+                        toast(R.string.not_connected);
+                    }
+                })
                 .setNegativeButton(R.string.cancel, null).show();
         input.requestFocus();
+    }
+
+    // ---- Giọng nói ----
+
+    /** Google TV nghe trực tiếp qua micro điện thoại. TV khác thì điện thoại đổi lời nói thành chữ. */
+    private void voice() {
+        // Lượt trước đang gửi nốt mẩu cuối
+        if (recorder != null) return;
+        if (connection.state() != TvConnection.State.CONNECTED) {
+            toast(R.string.not_connected);
+        } else if (!tv.google || !google.supportsVoice()) {
+            dictate();
+        } else if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_MIC);
+        } else {
+            talk();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        // Kết quả rỗng là hộp thoại bị ngắt, không phải từ chối
+        if (request != REQUEST_MIC || results.length == 0) return;
+        if (results[0] == PackageManager.PERMISSION_GRANTED) voice();
+        else toast(R.string.mic_denied);
+    }
+
+    private void talk() {
+        stopVoice();
+        ProgressBar level = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        level.setIndeterminate(true);
+        int pad = (int) (24 * getResources().getDisplayMetrics().density);
+        level.setPadding(pad, pad, pad, 0);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.voice_opening).setView(level)
+                .setPositiveButton(R.string.voice_done, (d, w) -> stopVoice())
+                .setOnCancelListener(d -> stopVoice()).show();
+        voiceDialog = dialog;
+        google.startVoice(new GoogleConnection.VoiceListener() {
+            @Override
+            public void onReady() {
+                dialog.setTitle(R.string.voice_listening);
+                level.setIndeterminate(false);
+                record(level);
+            }
+
+            @Override
+            public void onUnavailable() {
+                stopVoice();
+                toast(R.string.voice_unavailable);
+                dictate();
+            }
+
+            @Override
+            public void onStop() {
+                stopVoice();
+            }
+        });
+    }
+
+    private void record(ProgressBar level) {
+        VoiceRecorder current = new VoiceRecorder();
+        recorder = current;
+        current.start(new VoiceRecorder.Sink() {
+            @Override
+            public void onAudio(byte[] chunk) {
+                google.sendVoice(chunk);
+            }
+
+            @Override
+            public void onLevel(int value) {
+                post(() -> level.setProgress(value));
+            }
+
+            @Override
+            public void onEnd(boolean ok) {
+                // Vào hàng đợi sau mẩu cuối nên TV nhận đủ câu nói
+                main.post(() -> {
+                    if (recorder != current) return;
+                    recorder = null;
+                    stopVoice();
+                    if (!ok && started) toast(R.string.mic_failed);
+                });
+            }
+        });
+    }
+
+    /** Nếu đang thu thì chờ mẩu âm thanh cuối gửi đi rồi mới báo kết thúc cho TV. */
+    private void stopVoice() {
+        if (voiceDialog != null) voiceDialog.dismiss();
+        voiceDialog = null;
+        if (recorder != null) recorder.stop();
+        else google.endVoice();
+    }
+
+    void dictate() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt));
+        try {
+            dictating = true;
+            startActivityForResult(intent, REQUEST_SPEECH);
+        } catch (ActivityNotFoundException e) {
+            dictating = false;
+            toast(R.string.no_speech);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != REQUEST_SPEECH) return;
+        dictating = false;
+        List<String> heard = result == RESULT_OK && data != null
+                ? data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
+        // Cho xem lại vì tên phim, tên bài hát hay bị nghe nhầm
+        if (heard != null && !heard.isEmpty()) showText(heard.get(0));
     }
 
     // ---- Chọn TV ----

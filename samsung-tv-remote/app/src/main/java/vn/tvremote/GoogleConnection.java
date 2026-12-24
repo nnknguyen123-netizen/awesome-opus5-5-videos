@@ -18,8 +18,23 @@ import javax.net.ssl.SSLSocket;
 
 /** Giao thức Android TV Remote v2 (cổng 6466) của Google TV và Android TV. */
 final class GoogleConnection implements RemoteLink {
-    // Tính năng: ping, phím, nhập chữ, nguồn, âm lượng, mở ứng dụng
-    private static final int FEATURES = 1 | 2 | 4 | 32 | 64 | 512;
+    /** Giọng nói. Callback ở main thread. */
+    interface VoiceListener {
+        /** TV đã mở micro, bắt đầu thu âm. */
+        void onReady();
+
+        /** TV không mở micro. */
+        void onUnavailable();
+
+        /** TV đã nghe đủ hoặc mất kết nối. */
+        void onStop();
+    }
+
+    private static final int VOICE = 8;
+    // Tính năng: ping, phím, nhập chữ, giọng nói, nguồn, âm lượng, mở ứng dụng
+    private static final int FEATURES = 1 | 2 | 4 | VOICE | 32 | 64 | 512;
+    private static final int KEYCODE_SEARCH = 84;
+    private static final int VOICE_WAIT_MS = 3000;
     /** TV gửi ping mỗi 5 giây, lỡ ba lần thì coi như mất kết nối. */
     private static final int IDLE_MS = 16000;
     private static final int SHORT_PRESS = 3;
@@ -42,9 +57,17 @@ final class GoogleConnection implements RemoteLink {
     private final int port;
     private final Handler main = new Handler(Looper.getMainLooper());
 
-    private Session session;
+    private volatile Session session;
     private TvConnection.State state = TvConnection.State.DISCONNECTED;
     private String pendingKey;
+    private VoiceListener voice;
+    /** Lượt nói TV đã mở, null khi còn đang chờ. */
+    private volatile Long voiceId;
+    private final Runnable voiceTimeout = () -> {
+        VoiceListener l = voice;
+        voice = null;
+        if (l != null) l.onUnavailable();
+    };
 
     GoogleConnection(Context context, TvStore store, TvConnection.Listener listener, int port) {
         this.context = context.getApplicationContext();
@@ -72,6 +95,7 @@ final class GoogleConnection implements RemoteLink {
         session = null;
         pendingKey = null;
         if (old != null) old.stop();
+        dropVoice();
         if (state != TvConnection.State.DISCONNECTED) setState(TvConnection.State.DISCONNECTED);
     }
 
@@ -106,6 +130,43 @@ final class GoogleConnection implements RemoteLink {
         session.send(new Proto().msg(90, new Proto().str(1, id.contains("://") ? id : "market://launch?id=" + id)));
     }
 
+    /** Box có nhận giọng nói từ điện thoại không. */
+    boolean supportsVoice() {
+        return state == TvConnection.State.CONNECTED && (session.features & VOICE) != 0;
+    }
+
+    /** Phím tìm kiếm làm TV mở micro, TV trả về mã lượt nói rồi mới nhận âm thanh. */
+    void startVoice(VoiceListener l) {
+        endVoice();
+        voice = l;
+        session.send(new Proto().msg(10, new Proto().num(1, KEYCODE_SEARCH).num(2, SHORT_PRESS)));
+        main.postDelayed(voiceTimeout, VOICE_WAIT_MS);
+    }
+
+    /** Gọi được từ luồng thu âm. */
+    void sendVoice(byte[] audio) {
+        Session s = session;
+        Long id = voiceId;
+        if (s != null && id != null) s.send(new Proto().msg(31, new Proto().num(1, id).raw(2, audio)));
+    }
+
+    /** Báo đã nói xong để TV tìm. */
+    void endVoice() {
+        main.removeCallbacks(voiceTimeout);
+        Long id = voiceId;
+        voiceId = null;
+        voice = null;
+        if (session != null && id != null) session.send(new Proto().msg(32, new Proto().num(1, id)));
+    }
+
+    private void dropVoice() {
+        main.removeCallbacks(voiceTimeout);
+        VoiceListener l = voice;
+        voiceId = null;
+        voice = null;
+        if (l != null) l.onStop();
+    }
+
     private void setState(TvConnection.State s) {
         state = s;
         listener.onState(s);
@@ -119,7 +180,7 @@ final class GoogleConnection implements RemoteLink {
         private volatile SSLSocket socket;
         private volatile boolean stopped;
         private boolean ready;
-        private long features = FEATURES;
+        private volatile long features = FEATURES;
         /** Bộ đếm ô nhập chữ, TV bỏ qua chữ nếu gửi kèm số cũ. */
         private volatile long imeCounter;
         private volatile long fieldCounter;
@@ -152,6 +213,7 @@ final class GoogleConnection implements RemoteLink {
                 if (session != this) return;
                 session = null;
                 pendingKey = null;
+                dropVoice();
                 setState(result);
             });
         }
@@ -187,10 +249,27 @@ final class GoogleConnection implements RemoteLink {
             } else if (m.has(21)) {
                 if (imeCounter == 0) imeCounter = m.msg(21).num(1);
                 if (fieldCounter == 0) fieldCounter = m.msg(21).num(2);
+            } else if (m.has(30)) {
+                long id = m.msg(30).num(1);
+                main.post(() -> onVoiceBegin(id));
+            } else if (m.has(32)) {
+                long id = m.msg(32).num(1);
+                main.post(() -> {
+                    if (session == this && voiceId != null && voiceId == id) dropVoice();
+                });
             } else if (m.has(40) && !ready) {
                 ready = true;
                 main.post(this::onReady);
             }
+        }
+
+        private void onVoiceBegin(long id) {
+            // Bỏ qua nếu không phải do mình yêu cầu
+            if (session != this || voice == null || voiceId != null) return;
+            main.removeCallbacks(voiceTimeout);
+            voiceId = id;
+            send(new Proto().msg(30, new Proto().num(1, id)));
+            voice.onReady();
         }
 
         private void onReady() {

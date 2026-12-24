@@ -104,6 +104,16 @@
     <string name="ip_failed">Không thấy TV Samsung hoặc Google TV ở địa chỉ này</string>
     <string name="text_title">Gõ chữ lên TV</string>
     <string name="text_hint">Mở ô tìm kiếm trên TV trước</string>
+    <string name="voice">Tìm bằng giọng nói</string>
+    <string name="voice_opening">Đang mở micro trên TV…</string>
+    <string name="voice_listening">Đang nghe, bạn nói đi</string>
+    <string name="voice_done">Nói xong</string>
+    <string name="voice_prompt">Nói nội dung cần tìm</string>
+    <string name="voice_unavailable">TV không mở micro. Điện thoại sẽ nghe thay</string>
+    <string name="heard_title">Gửi nội dung này lên TV?</string>
+    <string name="mic_denied">Hãy cho phép dùng micro để nói với TV</string>
+    <string name="mic_failed">Không thu âm được. Ứng dụng khác có thể đang dùng micro</string>
+    <string name="no_speech">Điện thoại chưa có dịch vụ nhận giọng nói</string>
     <string name="touch_hint">Vuốt để di chuyển, chạm để chọn</string>
     <string name="use_arrows">Chuyển sang phím mũi tên</string>
     <string name="use_touch">Chuyển sang vùng cảm ứng</string>

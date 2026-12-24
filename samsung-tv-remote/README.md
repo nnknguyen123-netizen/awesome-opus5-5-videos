@@ -1,6 +1,6 @@
 # TV Remote cho Samsung và Google TV
 
-Ứng dụng Android điều khiển TV Samsung (Tizen, từ 2016) và Google TV, Android TV qua Wi-Fi. Không quảng cáo, không tài khoản, chỉ giao tiếp trong mạng nội bộ.
+Ứng dụng Android điều khiển TV Samsung (Tizen, từ 2016) và Google TV, Android TV qua Wi-Fi. Không quảng cáo, không tài khoản, ứng dụng chỉ giao tiếp trong mạng nội bộ.
 
 ## Dùng
 
@@ -16,6 +16,8 @@ Vùng giữa có hai kiểu điều khiển, chuyển bằng nút ngoài cùng b
 Nút bảng màu ở góc trên mở phần **Giao diện**: bộ có sẵn, kiểu nút (nổi, bong bóng, kính, phẳng), màu từng nhóm nút, nền hoặc ảnh của bạn, tô nút theo màu ảnh, độ trong suốt của vùng cảm ứng khi có ảnh nền, cỡ nút, ẩn hiện và đổi chỗ các hàng. Ảnh nền chỉ lưu trên điện thoại.
 
 Hàng ứng dụng ở cuối tùy chỉnh được. Bấm bút chì để chọn ứng dụng, nhấn giữ một ứng dụng để đổi vị trí hoặc bỏ. Với ứng dụng không có sẵn (ví dụ FPT Play, VieON), chọn **Thêm ứng dụng khác** rồi lấy danh sách từ TV hoặc nhập mã. Một số đời TV không gửi danh sách. Google TV có hàng ứng dụng riêng, thêm bằng tên gói hoặc link Play Store.
+
+Nút micro để tìm bằng giọng nói. Với Google TV, lời nói được gửi thẳng cho TV qua micro điện thoại và tự dừng khi nói xong. Với TV Samsung, mở ô tìm kiếm trên TV trước, dịch vụ giọng nói của điện thoại đổi lời nói thành chữ để bạn xem lại rồi gửi.
 
 Chạm vào tên TV để chuyển giữa các TV đã lưu hoặc thêm TV mới. Nhấn giữ tên TV để đặt tên riêng, ví dụ "Phòng khách". Mỗi TV giữ ghép nối riêng nên chuyển qua lại không phải cho phép lại. Giữ phím mũi tên, âm lượng, kênh để lặp lại. Nút âm lượng của điện thoại cũng chỉnh âm lượng TV.
 

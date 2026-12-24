@@ -454,6 +454,21 @@ public class RemoteTest {
         return activity;
     }
 
+    @Test
+    public void showsDictatedTextBeforeSending() {
+        MainActivity activity = Robolectric.buildActivity(MainActivity.class).create().visible().get();
+        activity.dictate();
+        android.content.Intent asked = Shadows.shadowOf(activity).getNextStartedActivityForResult().intent;
+        assertEquals(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH, asked.getAction());
+        activity.onActivityResult(MainActivity.REQUEST_SPEECH, android.app.Activity.RESULT_OK,
+                new android.content.Intent().putStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS,
+                        new ArrayList<>(Arrays.asList("nhạc Trịnh", "nhạc chính"))));
+        android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        ArrayList<View> found = new ArrayList<>();
+        dialog.getWindow().getDecorView().findViewsWithText(found, "nhạc Trịnh", View.FIND_VIEWS_WITH_TEXT);
+        assertEquals(1, found.size());
+    }
+
     /** Máy nhỏ, tên TV dài và chữ hệ thống phóng to. */
     @Test
     @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 1.3f)

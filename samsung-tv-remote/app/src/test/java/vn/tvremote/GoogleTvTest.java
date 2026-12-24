@@ -151,9 +151,9 @@ public class GoogleTvTest {
         });
         connection.connect(tv);
         connection.sendKey("KEY_ENTER");
-        assertEquals("0a1c08e704121718012201312a0961747672656d6f74653205312e302e30",
+        assertEquals("0a1c08ef04121718012201312a0961747672656d6f74653205312e302e30",
                 received.poll(15, TimeUnit.SECONDS));
-        assertEquals("120308e704", received.poll(5, TimeUnit.SECONDS));
+        assertEquals("120308ef04", received.poll(5, TimeUnit.SECONDS));
         waitFor(() -> connection.state() == TvConnection.State.CONNECTED);
         assertEquals("520408171003", received.poll(5, TimeUnit.SECONDS));
         assertEquals("4a020819", received.poll(5, TimeUnit.SECONDS));
@@ -166,6 +166,140 @@ public class GoogleTvTest {
                 received.poll(5, TimeUnit.SECONDS));
         assertFalse(store.certPin().isEmpty());
         assertEquals("paired", store.token());
+    }
+
+    private final class Voice implements GoogleConnection.VoiceListener {
+        @Override
+        public void onReady() {
+            events.add("ready");
+        }
+
+        @Override
+        public void onUnavailable() {
+            events.add("unavailable");
+        }
+
+        @Override
+        public void onStop() {
+            events.add("stop");
+        }
+    }
+
+    private void waitForEvent(String expected) throws Exception {
+        waitFor(() -> !events.isEmpty());
+        assertEquals(expected, events.poll());
+    }
+
+    @Test
+    public void streamsVoice() throws Exception {
+        TvInfo tv = startTv(s -> {
+            sendHex(s, "0a0508ff041200");
+            readHex(s);
+            sendHex(s, "c202020801");
+            received.add(readHex(s));
+            sendHex(s, "f2010308ac02");
+            received.add(readHex(s));
+            received.add(readHex(s));
+            received.add(readHex(s));
+            // Lượt sau TV tự kết thúc
+            received.add(readHex(s));
+            sendHex(s, "f2010308ac02");
+            received.add(readHex(s));
+            sendHex(s, "82020308ac02");
+            // Lượt cuối TV không trả lời
+            received.add(readHex(s));
+            s.getInputStream().read();
+        });
+        connection.connect(tv);
+        waitFor(() -> connection.state() == TvConnection.State.CONNECTED);
+        assertTrue(connection.supportsVoice());
+        connection.sendVoice(new byte[]{9});
+        connection.startVoice(new Voice());
+        waitForEvent("ready");
+        connection.sendVoice(new byte[]{1, 2});
+        connection.endVoice();
+        assertEquals("520408541003", received.poll(5, TimeUnit.SECONDS));
+        assertEquals("f2010308ac02", received.poll(5, TimeUnit.SECONDS));
+        assertEquals("fa010708ac0212020102", received.poll(5, TimeUnit.SECONDS));
+        assertEquals("82020308ac02", received.poll(5, TimeUnit.SECONDS));
+
+        connection.startVoice(new Voice());
+        waitForEvent("ready");
+        waitForEvent("stop");
+
+        connection.startVoice(new Voice());
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(4));
+        waitForEvent("unavailable");
+    }
+
+    @Test
+    public void knowsWhenTvCannotHear() throws Exception {
+        TvInfo tv = startTv(s -> {
+            sendHex(s, "0a0508e7041200");
+            readHex(s);
+            sendHex(s, "c202020801");
+            s.getInputStream().read();
+        });
+        connection.connect(tv);
+        waitFor(() -> connection.state() == TvConnection.State.CONNECTED);
+        assertFalse(connection.supportsVoice());
+    }
+
+    private static int framesUntilStop(int... volumes) {
+        VoiceRecorder.SpeechEnd end = new VoiceRecorder.SpeechEnd();
+        for (int i = 0; ; i++) if (end.add(volumes[Math.min(i, volumes.length - 1)])) return i + 1;
+    }
+
+    @Test
+    public void stopsWhenSpeechEnds() {
+        int[] speech = new int[40];
+        java.util.Arrays.fill(speech, 100);
+        // Nói từ khung 10 đến 30, có một chỗ ngắt nghỉ
+        java.util.Arrays.fill(speech, 10, 18, 2000);
+        java.util.Arrays.fill(speech, 25, 30, 1500);
+        assertEquals(45, framesUntilStop(speech));
+        assertEquals(60, framesUntilStop(80));
+        assertEquals("phòng ồn đều không phải lời nói", 60, framesUntilStop(900));
+        int[] endless = new int[400];
+        for (int i = 0; i < 400; i++) endless[i] = i % 4 == 0 ? 100 : 2000;
+        assertEquals(150, framesUntilStop(endless));
+    }
+
+    @Test
+    public void recordsWholeChunks() throws Exception {
+        java.util.concurrent.atomic.AtomicInteger frames = new java.util.concurrent.atomic.AtomicInteger();
+        org.robolectric.shadows.ShadowAudioRecord.setSourceProvider(r ->
+                new org.robolectric.shadows.ShadowAudioRecord.AudioRecordSource() {
+                    @Override
+                    public int readInByteArray(byte[] data, int offset, int size, boolean blocking) {
+                        int frame = frames.getAndIncrement();
+                        boolean loud = frame >= 2 && frame < 10;
+                        for (int i = 0; i < size; i += 2) {
+                            data[offset + i] = 0;
+                            data[offset + i + 1] = (byte) (loud ? (i % 4 == 0 ? 8 : -8) : 0);
+                        }
+                        return size;
+                    }
+                });
+        BlockingQueue<Integer> sizes = new LinkedBlockingQueue<>();
+        new VoiceRecorder().start(new VoiceRecorder.Sink() {
+            @Override
+            public void onAudio(byte[] chunk) {
+                sizes.add(chunk.length);
+            }
+
+            @Override
+            public void onLevel(int level) {
+            }
+
+            @Override
+            public void onEnd(boolean ok) {
+                events.add("end " + ok);
+            }
+        });
+        assertEquals("end true", events.poll(10, TimeUnit.SECONDS));
+        // 25 khung, mỗi khung 1600 byte
+        assertEquals(java.util.Collections.nCopies(5, VoiceRecorder.CHUNK), new java.util.ArrayList<>(sizes));
     }
 
     @Test

@@ -23,6 +23,7 @@
             <ImageButton style="@style/Flat.Tool" android:contentDescription="Nguồn vào" android:src="@drawable/ic_source" android:tag="KEY_SOURCE" />
             <Button style="@style/Flat.Tool" android:id="@+id/toggle_numbers" android:contentDescription="Bàn phím số" android:text="123" />
             <ImageButton style="@style/Flat.Tool" android:id="@+id/text" android:contentDescription="Gõ chữ lên TV" android:src="@drawable/ic_keyboard" />
+            <ImageButton style="@style/Flat.Tool" android:id="@+id/voice" android:contentDescription="@string/voice" android:src="@drawable/ic_mic" />
             <ImageButton style="@style/Flat.Tool" android:id="@+id/toggle_nav" android:src="@drawable/ic_arrows" android:contentDescription="@string/use_arrows" />
         </LinearLayout>
 
