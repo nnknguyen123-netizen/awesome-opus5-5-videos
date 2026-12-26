@@ -1,6 +1,7 @@
 import { T, add } from './kit.js'
 import * as H from './heroes.js'
 import * as Mo from './monsters.js'
+import { wing, FLAP } from './wings.js'
 export const PITCH = 48 * Math.PI / 180
 const gl = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
 gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.25; gl.setClearColor(0, 0)
@@ -14,7 +15,7 @@ export function scene(rim = 1) {
   const r = new T.DirectionalLight('#86aaff', 4.2 * rim); r.position.set(3.5, 3, -4.5); const r2 = new T.DirectionalLight('#ff9a5a', 1.6 * rim); r2.position.set(-4, 1.5, -3)
   s.add(key, r, r2, new T.HemisphereLight('#8d9ab8', '#2a1c14', 0.8)); return s
 }
-export const MAKE = { hero0: () => H.knight(), hero1: () => H.archer(), hero2: () => H.smith(), hero3: () => H.priest(), hero4: () => H.assassin(), ...Object.fromEntries([H.knight, H.archer, H.smith, H.priest, H.assassin].flatMap((f, i) => [['hero' + i + 'b', () => f(1)], ['hero' + i + 'c', () => f(2)]])), mon0: Mo.ghoul, mon1: Mo.hound, mon2: Mo.warlock, mon3: Mo.demon, mon4: Mo.brute }
+export const MAKE = { hero0: () => H.knight(), hero1: () => H.archer(), hero2: () => H.smith(), hero3: () => H.priest(), hero4: () => H.assassin(), hero5: () => H.mage(), ...Object.fromEntries([H.knight, H.archer, H.smith, H.priest, H.assassin, H.mage].flatMap((f, i) => [['hero' + i + 'b', () => f(1)], ['hero' + i + 'c', () => f(2)]])), mon0: Mo.ghoul, mon1: Mo.hound, mon2: Mo.warlock, mon3: Mo.demon, mon4: Mo.brute }
 export function cam(w, h, pitch = PITCH, ty = 0) { const c = new T.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 40); c.position.set(0, ty + Math.sin(pitch) * 12, Math.cos(pitch) * 12); c.lookAt(0, ty, 0); return c }
 const black = new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide })
 export function shot(s, c, W, Hh, ss = 2, bloom = 5) { gl.setSize(W * ss, Hh * ss, false); gl.render(s, c); const o = document.createElement('canvas'); o.width = W; o.height = Hh; const g = o.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.filter = 'contrast(1.12) saturate(1.12)'; g.drawImage(gl.domElement, 0, 0, W, Hh)
@@ -43,6 +44,15 @@ window.sheet = name => {
   if (hero) go('down', 0, 3); else for (let q = 0; q < 4; q++) for (let i = 0; i < 6; i++) go('die', (i + 1) / 6, (q + 0.5) * D / 4)
   return [P.done(0.77), { D, s: 42 / px, walk, F: 4 + walk + 8 + (hero ? 8 : 0) + 1, fr }]
 }
+// Cánh: bên phải rồi bên trái, mỗi bên 12 hướng x 7 nhịp vỗ. Cùng gốc tọa độ với nhân vật nên chỉ việc vẽ chồng lên
+window.wings = kind => {
+  const D = 12, px = 66, n = Math.round(4.2 * px), P = packer(2048, 4096), fr = [], c = cam(n / px, n / px, PITCH, 0.6)
+  for (const sd of [1, -1]) { const s = scene(), m = wing(kind, sd); s.add(m.root); m.root.rotation.order = 'YXZ'; for (let d = 0; d < D; d++) for (let i = 0; i < FLAP; i++) { m.pose(i / (FLAP - 1)); m.root.rotation.y = Math.PI / 2 - d / D * Math.PI * 2; const o = shot(s, c, n, n, 2, px / 26), f = P.put(o, crop(o)); f[5] += Math.round(0.6 * Math.cos(PITCH) * px); fr.push(f) } }
+  return [P.done(0.77), { D, s: 42 / px, F: FLAP, fr }]
+}
+window.tryWing = (hero, kinds, size = 420) => { const o = document.createElement('canvas'), A = [0.5, 3.6, 1.9]; o.width = size * kinds.length; o.height = size * A.length; const g = o.getContext('2d'); g.fillStyle = '#4a4744'; g.fillRect(0, 0, o.width, o.height)
+  kinds.forEach((k, i) => A.forEach((a, r) => { const s = scene(), m = MAKE[hero](); m.pose('idle', 0); s.add(m.j.root); for (const sd of [1, -1]) { const w = wing(k, sd); w.pose(r / 2); m.j.root.add(w.root) } m.j.root.rotation.y = a; g.drawImage(shot(s, cam(3.6, 3.6, PITCH, 0.9), size, size), i * size, r * size) })); return o.toDataURL('image/png') }
+window.icons = () => { const o = document.createElement('canvas'); o.width = 6 * 200; o.height = 150; const g = o.getContext('2d'); for (let k = 0; k < 6; k++) { const s = scene(1.1); for (const sd of [1, -1]) { const w = wing(k, sd); w.pose(0.25); s.add(w.root) } g.drawImage(shot(s, cam(3, 2.25, 0.08, 1.55), 200, 150, 3, 4), k * 200, 0) } return o.toDataURL('image/webp', 0.85) }
 window.strip = (name, a, n, dir = 1, size = 260) => { const o = document.createElement('canvas'); o.width = size * n; o.height = size; const g = o.getContext('2d'), s = scene(), m = MAKE[name](); g.fillStyle = '#4a4744'; g.fillRect(0, 0, o.width, size); s.add(m.j.root); m.j.root.rotation.order = 'YXZ'; for (let i = 0; i < n; i++) { m.pose(a, a === 'walk' || a === 'idle' ? i / n : a === 'die' ? (i + 1) / n : 0.08 + i / n * 0.88); m.j.root.rotation.y = Math.PI / 2 - dir / 8 * Math.PI * 2; g.drawImage(shot(s, cam(3, 3, PITCH, 0.9), size, size, 1), i * size, 0) } return o.toDataURL('image/png') }
 window.props = () => { const P = packer(1024, 4096), out = {}, px = 84; for (const k in PROPS) { const s = scene(0.8), g = PROPS[k](); s.add(g); const n = 520, c = cam(n / px, n / px), dirs = /^(ballista|cannon)/.test(k) ? 16 : 1; for (let d = 0; d < dirs; d++) { if (dirs > 1) g.rotation.y = Math.PI / 2 - d / 16 * Math.PI * 2; const o = shot(s, c, n, n, 2, 3); out[dirs > 1 ? k + '_' + d : k] = P.put(o, crop(o)) } } return [P.done(0.88), { s: 42 / px, fr: out }] }
 window.ground = (k, n) => groundTile(k, n).toDataURL('image/webp', 0.82)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>5 Anh Em Giữ Lửa</title>
-<meta name="claude:search" content="A dark fantasy co-op action RPG and base defence game in Vietnamese, seen from an angled top-down view. The player picks one of five armoured heroes, each with three weapons and its own skill tree, buys gear in a shop, gathers wood and stone by day, builds walls and towers, and defends a campfire from undead hordes over forty waves with a boss every fifth wave. Pre-rendered 3D sprites with firelight, playable with mouse and keyboard or touch.">
+<meta name="claude:search" content="A dark fantasy co-op action RPG and base defence game in Vietnamese, seen from an angled top-down view. The player picks one of six heroes, each with three weapons and its own skill tree, buys gear in a shop, gathers wood and stone by day, builds walls and towers, and defends a campfire from undead hordes over forty waves with a boss every fifth wave. Pre-rendered 3D sprites with firelight, playable with mouse and keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b10">
 <link rel="stylesheet" href="style.css">
@@ -30,6 +30,7 @@
     <div id="roles"></div>
     <div id="arms" class="pick" aria-label="Vũ khí"></div>
     <p id="roleNote"></p>
+    <div id="wings" aria-label="Cánh đã có" hidden></div>
     <div class="row"><div id="hard" class="pick" aria-label="Độ khó"></div><button id="see">Cây kỹ năng</button></div>
     <div class="row"><button id="leave">Rời phòng</button><button id="start" class="main">Bắt đầu</button></div>
     <p id="wait"></p>
@@ -50,10 +51,12 @@
   <div id="bar">
     <button data-b="0"></button><button data-b="1"></button><button data-b="2"></button>
     <button id="growBtn">Nâng cấp<small>trụ, tường</small></button>
-    <button id="feed"><span>Thêm củi</span><small></small></button><button id="ups">Cửa hàng<small></small></button>
+    <button id="ups">Cửa hàng<small></small></button>
   </div>
   <div id="me"><div id="orb"><i></i><b></b></div><div id="grow"><span id="lv"></span><div id="xp"><i></i></div><button id="treeBtn">Kỹ năng<i></i></button></div></div>
   <div id="touch"><button data-s="0"><span></span><b></b><kbd>Q</kbd></button><button data-s="1"><span></span><b></b><kbd>E</kbd></button><button data-s="2"><span></span><b></b><kbd>R</kbd></button><button id="hit">Đánh</button><button id="pot" aria-label="Uống bình máu"></button></div>
+  <div id="prize" hidden><i></i><span><em></em><b></b><small></small></span></div>
+  <button id="feed" hidden><i></i><span><b></b><small></small></span><kbd>F</kbd></button>
   <div id="stick"><i></i></div>
   <div id="boss" hidden></div>
 </div>

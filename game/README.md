@@ -45,14 +45,14 @@ Gửi link `trycloudflare.com` hiện ra cho cả nhóm. Máy đó phải mở s
 | | Máy tính | Điện thoại |
 |---|---|---|
 | Đi | WASD hoặc phím mũi tên | Kéo nửa trái màn hình |
-| Đánh, chặt cây, đào đá | Chuột trái, hoặc giữ Space để tự ngắm | Giữ nút Đánh |
-| Dùng chiêu | Q E R | 3 nút tròn quanh nút Đánh |
+| Đánh, chặt cây, đào đá | Chuột trái, hoặc giữ Space để tự ngắm | Giữ nút Đánh để tự ngắm, kéo nút ra để đánh theo hướng kéo |
+| Dùng chiêu | Giữ Q E R để hiện hướng theo chuột, thả ra là tung, chuột phải để hủy | Bấm nhanh để tự ngắm. Giữ rồi kéo để chọn hướng, thả ra là tung, kéo về giữa nút để hủy |
 | Cây kỹ năng | K | Nút Kỹ năng |
 | Uống bình máu | H | Nút bình đỏ |
-| Xây | 1 2 3 rồi bấm chuột, giữ chuột kéo để xây cả dãy, Esc để thôi | Chọn công trình rồi giữ nút Đặt |
+| Xây | Kéo nút từ thanh dưới thả ra đất, hoặc 1 2 3 rồi bấm chuột, giữ chuột kéo để xây cả dãy, Esc để thôi | Kéo nút từ thanh dưới thả ra đất, hoặc chọn rồi chạm vào chỗ muốn đặt |
 | Xoay tường ngang, dọc | X hoặc bấm 1 lần nữa | Bấm nút Tường lần nữa |
-| Nâng cấp trụ, tường | 4 rồi bấm vào công trình | Nút Nâng cấp rồi bấm Đặt |
-| Thêm củi, dùng đồ vật | F | Nút Thêm củi (tự đổi tên khi đứng gần đồ vật) |
+| Nâng cấp trụ, tường | Kéo nút Nâng cấp thả lên công trình, hoặc 4 rồi bấm vào | Kéo nút Nâng cấp thả lên công trình |
+| Thêm củi, dùng đồ vật | F | Nút riêng hiện ra khi đứng gần lửa hoặc đồ vật |
 | Cửa hàng | B | Nút Cửa hàng |
 | Nhìn cao, thấp | Lăn chuột, phím + và - | Nút + và − |
 
@@ -65,9 +65,22 @@ Gửi link `trycloudflare.com` hiện ra cho cả nhóm. Máy đó phải mở s
 
 ## Vai, vũ khí và cây kỹ năng
 
-Hiệp Sĩ (đỡ đòn), Cung Thủ (đánh xa), Thợ Rèn (xây dựng), Tư Tế (hồi máu), Sát Thủ (trinh sát). Mỗi vai có 3 vũ khí, mỗi vũ khí có 3 chiêu riêng cùng điểm mạnh và điểm yếu, tổng cộng 45 chiêu. Vũ khí đầu chọn miễn phí ở sảnh, hai món còn lại mua bằng vàng rồi đổi qua lại thoải mái.
+Hiệp Sĩ (đỡ đòn), Cung Thủ (đánh xa), Thợ Rèn (xây dựng), Tư Tế (hồi máu), Sát Thủ (trinh sát), Pháp Sư (phép thuật). Mỗi vai có 3 vũ khí, mỗi vũ khí có 3 chiêu riêng cùng điểm mạnh và điểm yếu, tổng cộng 54 chiêu, không chiêu nào trùng cơ chế. Vũ khí đầu chọn miễn phí ở sảnh, hai món còn lại mua bằng vàng rồi đổi qua lại thoải mái.
 
 Mỗi vai có một cây kỹ năng 3 nhánh, 12 ô, dùng chung cho cả 3 vũ khí. Mỗi cấp được 1 điểm.
+
+## Cánh
+
+Phần thưởng hạ trùm, cả nhóm cùng nhận. Hạ lại cùng loại trùm thì cánh lên bậc, tối đa 3. Mỗi lúc đeo một bộ, đổi trong Cửa hàng, mục Cánh. Bộ đã có được nhớ trên trình duyệt đó, ván sau chọn một bộ để đeo từ đầu ở bậc 1.
+
+| Cánh | Cách có | Chỉ số bậc 1 |
+|---|---|---|
+| Tro Tàn | Hạ Chúa Tro | +10% sát thương, +4% chí mạng |
+| Xương Máu | Hạ Đồ Tể Vương | +14% máu, +2% hút máu |
+| Sói Đêm | Hạ Khuyển Chúa | +6% tốc chạy, +8% tốc đánh |
+| Pha Lê | Hạ Đại Tà Sư | +8% hồi chiêu, +6% sát thương |
+| Thánh | Qua đợt trùm mà không ai gục | +6% giáp, hồi máu dần |
+| Ma Vương | Thắng ván | +10% sát thương, +10% máu, +4% tốc chạy |
 
 ## Cửa hàng
 
@@ -90,7 +103,7 @@ Trụ có 4 cấp: Trụ đá, Trụ thép, Trụ lửa, Trụ quỷ. Tường c
 
 ## Chiêu thức
 
-Mở cây kỹ năng rồi bấm vào một chiêu để xem sát thương, tầm, thời gian hồi và mức tăng ở cấp sau. Chiêu E và R lên cấp 3 có thêm một đặc điểm riêng, ví dụ Tên Băng bắn 3 mũi, Lốc Kiếm hút quái lại gần. Các con số nằm ở hàm `calc` trong `public/skills.js`, luật chơi và bảng mô tả cùng đọc từ đó.
+Mở cây kỹ năng rồi bấm vào một chiêu để xem sát thương, tầm, thời gian hồi và mức tăng ở cấp sau. Chiêu E và R lên cấp 3 có thêm một đặc điểm riêng, ví dụ Tên Băng bắn 3 mũi, Xoáy Máu hút quái lại gần. Các con số nằm ở hàm `calc` trong `public/skills.js`, luật chơi và bảng mô tả cùng đọc từ đó.
 
 Nếu máy bị giật: mở Menu, bấm nút Hình ảnh để chuyển sang chế độ nhẹ.
 
