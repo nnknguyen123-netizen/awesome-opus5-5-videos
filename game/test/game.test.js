@@ -125,6 +125,11 @@ test('vào phòng khi trận đang chạy: chọn nhân vật xong mới vào tr
   for (let i = 0; i < 4; i++) r.tick(); assert.ok(got.some(d => d.t === 's')); r.leave('b'); r.join('b', 'B', f); assert.equal(m.pick, false, 'rớt mạng vào lại thì vào thẳng')
   r.join('c', 'C', f); g.over = 2; r.onMsg('a', { t: 'again' }); assert.equal(r.members.get('c').pick, false)
 })
+test('hạ Ma Vương bằng chiêu, giữa hai nhịp máy chủ: người chơi vẫn nhận đủ cảnh trùm chết và kết quả', () => {
+  const r = new Room('ABCD', 1), got = []; r.join('a', 'A', d => { got.push(d); return true }); r.onMsg('a', { t: 'start' }); for (let i = 0; i < 7; i++) r.tick(); got.length = 0
+  const g = r.game, m = g.spawn(10, 700, 700); m.hp = 1; g.hurtMon(m, 1e6, 1); assert.equal(g.over, 1); r.tick()
+  const s = got.filter(d => d.t === 's'); assert.equal(s.length, 1); assert.equal(s[0].o, 1); assert.ok(s[0].E.some(e => e[0] === 'die' && e[3] === 10)); for (let i = 0; i < 20; i++) r.tick(); assert.ok(got.filter(d => d.t === 's').length < 4, 'hết ván thì gửi thưa')
+})
 test('5 người chơi chung qua WebSocket', async t => {
   process.env.PORT = '0'; const { server, wss } = await import('../server.js')
   if (!server.listening) await new Promise(r => server.once('listening', r))

@@ -50,7 +50,7 @@ export class Room {
     if (d.t === 'hard' && !this.game && m.id === this.host && [0, 1, 2].includes(d.v)) { this.hard = d.v; return this.lobby() }
     if (d.t === 'start' && !this.game && m.id === this.host) {
       for (const [k, x] of this.members) if (!x.send) this.members.delete(k)
-      this.game = new Game(this.seed = (this.seed * 1103515245 + 12345) >>> 0, this.hard)
+      this.told = 0; this.game = new Game(this.seed = (this.seed * 1103515245 + 12345) >>> 0, this.hard)
       for (const x of this.members.values()) { this.enter(x) }
       return this.lobby()
     }
@@ -62,10 +62,10 @@ export class Room {
   // Gọi 30 lần mỗi giây, gửi trạng thái 15 lần mỗi giây (chơi một mình thì 30)
   tick() {
     const g = this.game; if (!g || !this.online.length) return
-    const was = g.over; g.step()
+    const was = this.told; g.step() // told: kết quả đã báo cho người chơi. Đòn kết liễu có thể tới giữa hai nhịp nên không so với g.over trước đó
     if (++this.tickN % this.every && was === g.over) return
     if (g.over && was && this.tickN % 30) { g.flush(); for (const m of this.online) if (m.full && !m.pick) { m.send(g.snap(true)); m.full = false } return }
-    let part, full
+    this.told = g.over; let part, full
     for (const m of this.online) {
       if (m.pick) continue
       if (m.full) { m.full = m.send(full ??= g.snap(true)) === false } else if (m.send(part ??= g.snap(false)) === false) m.full = true
