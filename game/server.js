@@ -1,6 +1,7 @@
 import http from 'node:http'
 import { randomInt } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { deflateRawSync } from 'node:zlib'
 import { WebSocketServer } from 'ws'
 import { Room } from './public/room.js'
 
@@ -21,15 +22,18 @@ const rooms = new Map()
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ'
 const newCode = () => { let c; do c = Array.from({ length: 4 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(c)); return c }
 
-let memo = [] // 5 người nhận cùng một gói thì chỉ đóng gói một lần
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048, perMessageDeflate: { threshold: 600, zlibDeflateOptions: { level: 1, memLevel: 7 }, serverNoContextTakeover: true, clientNoContextTakeover: true } })
+// 5 người nhận cùng một gói thì chỉ đóng gói và nén một lần. Máy chủ miễn phí rất ít CPU, nén riêng từng người sẽ làm ping tăng vọt
+let memo = []
+const pack = o => { if (memo[0] !== o) memo = [o, JSON.stringify(o), null]; return memo[1] }
+const zip = o => { const s = pack(o); return memo[2] ??= s.length > 500 ? deflateRawSync(s, { level: 1, memLevel: 8 }) : s }
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048, perMessageDeflate: false })
 wss.on('connection', ws => {
-  let room = null, token = null, count = 0
+  let room = null, token = null, count = 0, z = false // z: máy này tự giải nén được
   ws.live = true
   ws.on('pong', () => { ws.live = true })
   const rate = setInterval(() => { count = 0 }, 1000)
   // Trả về false khi đường truyền đang nghẽn, phòng sẽ gửi lại toàn bộ trạng thái sau
-  const send = o => { if (ws.readyState !== 1) return false; if (o.t === 's' && ws.bufferedAmount > 200e3) return false; if (memo[0] !== o) memo = [o, JSON.stringify(o)]; ws.send(memo[1]); return true }
+  const send = o => { if (ws.readyState !== 1) return false; if (o.t === 's' && ws.bufferedAmount > 200e3) return false; ws.send(z ? zip(o) : pack(o)); return true }
   const drop = forever => { if (room?.members.get(token)?.send === send) room.leave(token, forever); room = null }
   ws.on('message', raw => {
     if (++count > 150) return
@@ -37,7 +41,7 @@ wss.on('connection', ws => {
     if (!d || typeof d !== 'object') return
     if (d.t === 'create' || d.t === 'join') {
       if (typeof d.token !== 'string' || d.token.length < 16 || d.token.length > 64) return
-      drop(true)
+      drop(true); z = d.z === 1
       let r = rooms.get(String(d.code || '').toUpperCase())
       if (d.t === 'create') {
         if (rooms.size >= MAX_ROOMS) return send({ t: 'err', m: 'Máy chủ đang đầy, thử lại sau' })
@@ -55,14 +59,17 @@ wss.on('connection', ws => {
 })
 
 let last = performance.now(), acc = 0
-const loop = setInterval(() => {
+let loop
+const beat = () => {
   const now = performance.now(); acc = Math.min(acc + now - last, 300); last = now
   while (acc >= 1000 / 30) { acc -= 1000 / 30; for (const r of rooms.values()) try { r.tick() } catch (e) { console.error(r.code, e) } }
-}, 10)
+  loop = setTimeout(beat, Math.max(1, 1000 / 30 - acc)) // ngủ đúng tới nhịp kế tiếp
+}
+beat()
 const sweep = setInterval(() => {
   for (const [c, r] of rooms) { if (r.online.length) r.idleAt = 0; else if (!r.idleAt) r.idleAt = Date.now(); else if (Date.now() - r.idleAt > KEEP) rooms.delete(c) }
   for (const ws of wss.clients) { if (!ws.live) ws.terminate(); else { ws.live = false; ws.ping() } }
 }, 15e3)
-server.on('close', () => { clearInterval(loop); clearInterval(sweep) })
+server.on('close', () => { clearTimeout(loop); clearInterval(sweep) })
 server.listen(PORT, () => console.log(`Mở http://localhost:${server.address().port}`))
 export { server, wss }

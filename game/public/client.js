@@ -32,13 +32,20 @@ const input = { keys: new Set(), mx: 0, my: 0, mouse: [0, 0], down: false, hit: 
 let token = store.get('sessionStorage', 'token')
 if (!token) { token = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); store.set('sessionStorage', 'token', token) }
 
+const UNZIP = typeof DecompressionStream === 'function' && (() => { try { return !!new DecompressionStream('deflate-raw') } catch { return false } })()
+const unzip = b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()
 function online(first) {
   let ws, dead = false, tries = 0, heard = 0, timer
   const open = msg => {
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws')
-    const mine = ws
-    ws.onopen = () => { heard = performance.now(); ws.send(JSON.stringify({ ...msg, token, name: myName() })) }
-    ws.onmessage = e => { heard = performance.now(); const d = JSON.parse(e.data); if (d.t === 'you') { tries = 0; $('lost').hidden = true } onMsg(d) }
+    const mine = ws; ws.binaryType = 'arraybuffer'; let line = Promise.resolve(), wait = 0 // gói nén giải xong mới tới lượt gói sau, để không đảo thứ tự
+    ws.onopen = () => { heard = performance.now(); ws.send(JSON.stringify({ ...msg, token, name: myName(), z: UNZIP ? 1 : 0 })) }
+    const got = s => { if (mine !== ws || dead) return; const d = JSON.parse(s); if (d.t === 'you') { tries = 0; $('lost').hidden = true } onMsg(d) }
+    ws.onmessage = e => {
+      heard = performance.now(); const s = e.data
+      if (typeof s === 'string' && (!wait || s.startsWith('{"t":"pong"'))) return got(s)
+      wait++; const job = typeof s === 'string' ? s : unzip(s); line = line.then(() => job).then(got).catch(er => { console.error(er); if (mine === ws) ws.close() }).finally(() => { wait-- })
+    }
     ws.onclose = () => {
       if (dead || mine !== ws) return
       if (!code) { dead = true; clearInterval(timer); conn = null; return say('Không kết nối được máy chủ. Thử lại nhé.') }

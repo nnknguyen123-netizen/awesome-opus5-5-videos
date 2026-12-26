@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import WebSocket from 'ws'
+import { inflateRawSync } from 'node:zlib'
 import { Game, C, FIRE_MAX, WAVES, BOSS, MONS, MAX_MON, TOWER, BARREL, WELL, GATE, MORTAR, moveBody, buildCost, HARD, inside } from '../public/sim.js'
 import { ROLES, TREES, ITEMS, WEAPON_COST, arms, itemCost, statsOf, WORN } from '../public/skills.js'
 import { Room } from '../public/room.js'
@@ -122,14 +123,14 @@ test('5 người chơi chung qua WebSocket', async t => {
   t.after(() => { for (const c of wss.clients) c.terminate(); server.close() })
   const base = `localhost:${server.address().port}`
   assert.equal((await fetch(`http://${base}/../server.js`)).status, 404)
-  const mk = msg => new Promise(res => { const ws = new WebSocket(`ws://${base}/ws`), o = { ws, last: {}, count: 0 }; ws.on('open', () => ws.send(JSON.stringify(msg))); ws.on('message', d => { d = JSON.parse(d); o.last[d.t] = d; if (d.t === 's') o.count++; if (d.t === 'lobby') res(o) }) })
+  const mk = msg => new Promise(res => { const ws = new WebSocket(`ws://${base}/ws`), o = { ws, last: {}, count: 0 }; ws.on('open', () => ws.send(JSON.stringify(msg))); ws.on('message', (d, bin) => { if (bin) o.zip = 1; d = JSON.parse(bin ? inflateRawSync(d) : d); o.last[d.t] = d; if (d.t === 's') o.count++; if (d.t === 'lobby') res(o) }) })
   const tok = i => 'token-token-token-' + i, host = await mk({ t: 'create', token: tok(0), name: 'A' }), code = host.last.you.code, all = [host]
-  for (let i = 1; i < 5; i++) all.push(await mk({ t: 'join', code, token: tok(i), name: 'N' + i }))
+  for (let i = 1; i < 5; i++) all.push(await mk({ t: 'join', code, token: tok(i), name: 'N' + i, z: i > 1 ? 1 : 0 }))
   host.ws.send('{"t":"start"}'); host.ws.send('rác'); host.ws.send('null')
   await new Promise(r => setTimeout(r, 300)); const x0 = host.last.s.P[1][1]
   for (let s = 1; s <= 30; s++) { all[1].ws.send(JSON.stringify({ t: 'i', s, x: 1, y: 0, a: 0, k: 1 })); await new Promise(r => setTimeout(r, 33)) }
   await new Promise(r => setTimeout(r, 200))
-  for (const c of all) { assert.ok(c.count > 14); assert.equal(c.last.s.P.length, 5) }
+  for (const c of all) { assert.equal(!!c.zip, all.indexOf(c) > 1, 'chỉ máy tự giải nén được mới nhận gói nén'); assert.ok(c.count > 14); assert.equal(c.last.s.P.length, 5) }
   assert.ok(host.last.s.P[1][1] > x0 + 60, 'người khác thấy mình di chuyển')
 })
 
