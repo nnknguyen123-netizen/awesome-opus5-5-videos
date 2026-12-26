@@ -58,10 +58,11 @@ wss.on('connection', ws => {
   ws.on('error', () => {})
 })
 
-let last = performance.now(), acc = 0
+let last = performance.now(), acc = 0, lagAt = 0
 let loop
 const beat = () => {
-  const now = performance.now(); acc = Math.min(acc + now - last, 300); last = now
+  const now = performance.now(), late = Math.round(now - last - 36); if (late >= Room.lag) { Room.lag = Math.max(0, late); lagAt = now } else if (now - lagAt > 3000) Room.lag = 0
+  acc = Math.min(acc + now - last, 300); last = now
   while (acc >= 1000 / 30) { acc -= 1000 / 30; for (const r of rooms.values()) try { r.tick() } catch (e) { console.error(r.code, e) } }
   loop = setTimeout(beat, Math.max(1, 1000 / 30 - acc)) // ngủ đúng tới nhịp kế tiếp
 }

@@ -110,7 +110,7 @@ body:not(.touch) [data-s]{bottom:calc(18px + var(--b))}body:not(.touch) [data-s=
 @media(max-height:560px){#panel.tree>div{padding:8px 12px;gap:6px}#panel.tree h2{font-size:22px}.tw{grid-template-columns:110px 1fr}.side{display:grid}.side img{display:none}.node{width:42px;height:42px;padding:7px;min-height:0}.col{gap:9px;padding:4px 2px 8px}.col h3{font-size:17px}.node+.node:before{height:7px}.info{min-height:50px;padding-top:6px}#panel.tree #acts button{min-height:34px;padding:3px}}
 #lost{position:fixed;left:50%;top:45%;transform:translateX(-50%);background:#15110e;border:1px solid var(--gold);padding:12px 18px;font-weight:800;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-#fps{font-size:13px;font-weight:800;color:var(--dim);text-shadow:0 1px 3px #000}
+#fps{max-width:92px;text-align:right;font-size:13px;font-weight:800;color:var(--dim);text-shadow:0 1px 3px #000}
 @media(max-height:480px){#fps{position:fixed;top:calc(108px + var(--t));right:calc(40px + var(--r))}}
 .node.pop svg{animation:pop .3s ease-out}@keyframes pop{0%{scale:1.7;filter:brightness(3)}}
 .facts{display:flex;flex-wrap:wrap;gap:5px 6px;margin-top:5px}.facts span{display:grid;border:1px solid #3a3027;background:#120f11;padding:2px 9px 3px}.facts small{font-size:12px;color:var(--dim)}.facts b,.info .facts b{font-size:16px;color:#f3e6cb}.facts .more{border-color:#8a6a32}.info .facts .more b{color:#ffd879}
@@ -166,3 +166,15 @@ body:not(.touch) #feed{left:50%;transform:translateX(-50%);bottom:calc(84px + va
 @media(max-width:620px){#ult{top:calc(210px + var(--t));padding:5px 12px 9px}#ult b{font-size:20px}#ult span{font-size:16px}}
 @media(max-height:480px){#ult{top:calc(122px + var(--t));padding:3px 12px 7px}#ult b{font-size:17px;display:inline;margin-right:8px}#ult span{font-size:15px}}
 body:has(#ult:not([hidden])) #toast{opacity:0;transition:none}
+/* Cảm ứng: ô máu và nút Kỹ năng nằm góc trên, để trống góc trái dưới cho ngón cái di chuyển. Chừa mép dưới cho thanh điều hướng của máy */
+body.touch{--b:max(env(safe-area-inset-bottom,0px),14px)}
+body.touch #me{top:calc(8px + var(--t));bottom:auto;left:calc(8px + var(--l));width:140px;display:grid;grid-template-columns:54px 1fr;gap:4px 8px;align-items:center}
+body.touch #orb{width:54px;height:54px;border-width:2px;pointer-events:none}body.touch #orb b{font-size:12px}
+body.touch #grow{width:auto;display:contents}body.touch #lv{font-size:14px;align-self:center}
+body.touch #xp{position:absolute;left:62px;right:0;top:40px}
+body.touch #treeBtn{grid-column:1/-1;min-height:38px;width:100%}body.touch #treeBtn i{right:-4px;top:-6px}
+body.touch #team{top:calc(114px + var(--t));pointer-events:none}
+@media(max-width:620px){body.touch #me{width:92px;grid-template-columns:46px 1fr;gap:4px}body.touch #orb{width:46px;height:46px}body.touch #orb b{font-size:11px}body.touch #lv{font-size:13px}body.touch #xp{left:52px;top:36px}body.touch #team{top:calc(104px + var(--t))}}
+@media(max-width:940px){body.touch #ult{max-width:calc(100vw - 316px)}body.touch #boss{width:min(460px,calc(100vw - 316px))}}
+@media(max-width:620px){body.touch #boss,body.touch #ult{left:106px;right:74px;width:auto;max-width:none;transform:none;min-width:0;box-sizing:border-box}body.touch #ult{padding:3px 6px 8px}body.touch #ult b{font-size:18px}body.touch #ult span{font-size:14px;line-height:1.15;white-space:normal}}
+@media(max-width:620px){body.touch #sys>div{display:grid}}

@@ -5,6 +5,7 @@ export const MAX_PLAYERS = 5
 export const cleanName = s => (String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, 14) || 'Người chơi')
 
 export class Room {
+  static lag = 0 // máy chủ trễ nhịp bao nhiêu ms, để máy chơi biết ping cao là do đâu
   constructor(code, seed, every = 2) { this.every = every; this.hard = 1; this.code = code; this.seed = seed; this.members = new Map(); this.game = null; this.tickN = 0; this.nextId = 1; this.idleAt = 0 }
   get online() { return [...this.members.values()].filter(m => m.send) }
   get host() { return this.online[0]?.id }
@@ -39,7 +40,7 @@ export class Room {
   }
   onMsg(token, d) {
     const m = this.members.get(token); if (!m || !d || typeof d !== 'object') return
-    if (d.t === 'ping') return m.send?.({ t: 'pong', n: d.n })
+    if (d.t === 'ping') return m.send?.({ t: 'pong', n: d.n, l: Room.lag })
     if (d.t === 'role' && !this.game) { if (Number.isInteger(d.r) && ROLES[d.r] && m.role !== d.r) { m.w = 0; m.role = d.r } if ([0, 1, 2].includes(d.w)) m.w = d.w; if (d.wing === 0 || Number.isInteger(d.wing) && WINGS[d.wing - 1]) m.wing = d.wing; return this.lobby() }
     if (d.t === 'hard' && !this.game && m.id === this.host && [0, 1, 2].includes(d.v)) { this.hard = d.v; return this.lobby() }
     if (d.t === 'start' && !this.game && m.id === this.host) {

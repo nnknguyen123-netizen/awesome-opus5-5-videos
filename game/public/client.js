@@ -24,7 +24,8 @@ const SWING = [['blade', 'heavy', 'thrust'], ['bow', 'xbow', 'gun'], ['heavy', '
 const heroName = (role, w) => 'hero' + role + ['', 'b', 'c'][w || 0], look = ty => MONS[ty].look || [ty, 1, 0]
 
 // ---------- Trạng thái ----------
-let conn = null, solo = false, meId = 0, lobby = null, code = null, G = null, loaded = false, paused = false, ping = 0
+let conn = null, solo = false, meId = 0, lobby = null, code = null, G = null, loaded = false, paused = false, ping = 0, srvLag = 0
+const pings = []
 const newWorld = () => ({ nodes: [], near: null, nk: 0, bosses: {}, builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], pets: {}, fx: [], zones: [], decals: [], blood: [], mon: {}, hero: {}, tree: {}, learn: [], stats: null, showAim: -1, cd: 0, castAt: [0, 0, 0], over: 0, shake: 0 })
 const input = { keys: new Set(), mx: 0, my: 0, mouse: [0, 0], down: false, hit: false, stick: null, aim: 0, build: -1, rot: 0, paint: null, tap: 0, cast: null, drag: null, face: null }
 
@@ -44,7 +45,7 @@ function online(first) {
     ws.onmessage = e => {
       heard = performance.now(); const s = e.data
       if (typeof s === 'string' && (!wait || s.startsWith('{"t":"pong"'))) return got(s)
-      wait++; const job = typeof s === 'string' ? s : unzip(s); line = line.then(() => job).then(got).catch(er => { console.error(er); if (mine === ws) ws.close() }).finally(() => { wait-- })
+      wait++; const job = typeof s === 'string' ? s : unzip(s); line = line.then(() => job).catch(er => { console.error(er); if (mine === ws) ws.close() }).then(s => s && got(s)).catch(console.error).finally(() => { wait-- })
     }
     ws.onclose = () => {
       if (dead || mine !== ws) return
@@ -70,7 +71,7 @@ function leave() { conn?.close(); conn = null; code = null; lobby = null; G = nu
 function onMsg(d) {
   if (d.t === 'you') { meId = d.id; code = d.code; store.set('sessionStorage', 'code', d.code || null); say(''); if (G) { G.snaps = []; G.off = null; G.pend = [] } }
   if (d.t === 'err') { say(d.m); if (d.gone) { conn?.close(); conn = null; code = null; lobby = null; G = null; store.set('sessionStorage', 'code', null); show() } }
-  if (d.t === 'pong') ping = Math.round(performance.now() - d.n)
+  if (d.t === 'pong') { pings.push(performance.now() - d.n); if (pings.length > 5) pings.shift(); ping = Math.round([...pings].sort((a, b) => a - b)[pings.length >> 1]); srvLag = d.l || 0 }
   if (d.t === 'lobby') {
     lobby = d; const pick = +store.get('localStorage', 'wing') || 0, m0 = d.list.find(q => q.id === meId); if (!d.playing && conn && pick && kept.includes(pick - 1) && m0 && !m0.wing && conn.wore !== meId) { conn.wore = meId; conn.send({ t: 'role', wing: pick }) } // ván mới tự đeo lại bộ đã chọn lần trước
     if (loaded) { const q = d.list.find(q => q.id === meId); A.want(heroName(q?.role ?? 0, q?.w)); for (const q of d.list) A.want(heroName(q.role, q.w)) }
@@ -115,7 +116,16 @@ function snap(d) {
   if (now - lastHud > 90) { lastHud = now; hud() }
 }
 let lastHud = 0
-const fx = o => { if (G.fx.length < (lite ? 160 : 320)) G.fx.push({ t: 0, ...o }) }
+// Đầy chỗ thì hạt vụn (máu, tia lửa, khói) nhường cho chiêu, để lúc đông quái vẫn thấy chiêu của cả nhóm
+const TINY = new Set(['dot', 'spark', 'smoke', 'shard', 'rock', 'txt']); let vip = 0, evict = 0
+const fx = o => {
+  const L = G.fx, cap = lite ? 160 : 320, tiny = TINY.has(o.k) && !(vip && o.k === 'txt'), f = { t: 0, ...o }; if (vip) f.vip = 1
+  if (L.length < (tiny && !vip ? cap * 0.75 : cap)) return L.push(f)
+  if (tiny && !vip) return
+  for (let i = 0; i < L.length; i++) { evict = (evict + 1) % L.length; const q = L[evict]; if (!q.vip && (TINY.has(q.k) || q.k === 'corpse' && q.life < 3 && q.t > 0.5)) return L[evict] = f }
+  if (!tiny && L.length < cap * 1.4) L.push(f)
+}
+const major = f => (...a) => { vip++; try { f(...a) } finally { vip-- } }
 // col dạng "r,g,b" là đốm sáng, dạng "#..." là mảnh vụn đặc. y tính theo mặt đất
 const burst = (x, y, col, n = 6, h = 14, pow = 1) => { if (!calm) for (let i = 0; i < (lite ? n * 0.6 : n); i++) { const a = Math.random() * 6.3, v = (40 + Math.random() * 100) * pow; fx({ k: 'dot', x, y: y * A.PY - h, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 60, life: 0.35 + Math.random() * 0.35, col, solid: col[0] === '#' }) } }
 const text = (x, y, s, col, size) => fx({ k: 'txt', x: x + (Math.random() - 0.5) * 14, y: y * A.PY - 44, vx: 0, vy: -38, life: 0.8, s, col, size })
@@ -135,7 +145,7 @@ const smoky = (x, y, n, col, r, h = 10) => { for (let i = 0; i < (lite ? n / 2 :
 const sparks = (x, y, h, n, v, col) => { if (!calm) for (let i = 0; i < (lite ? n / 2 : n); i++) { const a = rnd(0, 6.3), q = rnd(0.4, 1) * v; fx({ k: 'spark', x, y: y * A.PY - h, vx: Math.cos(a) * q, vy: Math.sin(a) * q * 0.7 - v * 0.35, life: rnd(0.25, 0.6), col }) } }
 const wave = (x, y, r, col, life = 0.6) => fx({ k: 'ring', x, y, vx: 0, vy: 0, life, r, col })
 const allies = (x, y, r) => [...G.last.pm.values()].filter(p => p[6] !== 2 && hyp(p[1] - x, p[2] - y) < r)
-function cast(pid, id, x, y, a) { // mỗi chiêu một bộ hiệu ứng riêng, chọn theo cách hoạt động của chiêu
+const cast = major((pid, id, x, y, a) => { // mỗi chiêu một bộ hiệu ứng riêng, chọn theo cách hoạt động của chiêu
   const role = id / 9 | 0, w = (id / 3 | 0) % 3, T = G.tree[pid], s = statsOf(role, T?.ranks || emptyTree(), T?.bag, w), S = arms(role, w).skills[id % 3], c = calc(role, id % 3, s, 1), op = S.op, col = c.curse || role === 3 && w === 2 || role === 5 && w === 2 ? '#b46bff' : role === 5 && !w && op !== 'nova' ? '#ff9a4a' : SKILL_COL[role], r = c.r || 100, H = heroOf(pid); H.at = 0; H.face = a; H.faceT = performance.now() + 380
   fx({ k: 'flare', x, y: y * A.PY - 30, vx: 0, vy: 0, life: 0.28, r: 58, col }); const icon = (i, q, h = 84, ix = x, iy = y, cl = col) => fx({ k: 'icon', i, x: ix, y: iy * A.PY - h, vx: 0, vy: -24, life: 1.1, r: q, col: cl })
   au({ taunt: 'shout', rage: 'shout', slam: 'heavy', line: 'heavy', whirl: 'heavy', charge: 'dash', dash: 'dash', rain: 'rain', shots: SWING[role][w], bomb: 'fuse', frenzy: 'ward', repair: 'forge', overcharge: 'zap', turret: 'forge', firewall: 'flame', heal: c.ward ? 'ward' : 'heal', holy: c.curse ? 'ghost' : 'ward', bolts: 'holy', hide: 'ghost', starstorm: 'star', blink: 'warp', bounce: 'metal', hook: 'metal', leap: 'shout', rescue: 'holy', homing: 'bow', vault: 'xbow', snare: 'fuse', mark: 'warn', snipe: 'fuse', trail: 'flame', oil: 'gas', ball: 'zap', wave: 'holy', orbit: 'ward', drain: 'dark', raise: 'groan', decoy: 'ghost', combo: 'blade', reap: 'heavy', nova: 'ice', meteor: 'fuse', gust: 'dash', twister: 'dash', storm: 'thunder', roots: 'dark', hole: 'warp', ray: 'dark' }[op], x, y, 1.1)
@@ -166,8 +176,9 @@ function cast(pid, id, x, y, a) { // mỗi chiêu một bộ hiệu ứng riêng
   if (op === 'storm' || op === 'ray' || op === 'meteor') { wave(x, y, 100, col, 0.5); fx({ k: 'beam', x, y, vx: 0, vy: 0, life: 0.6, w: 70, h: 260, col, pid }); sparks(x, y, 40, 14, 260, col) }
   if (op === 'bolts') { wave(x, y, 130, col, 0.5); fx({ k: 'beam', x, y, vx: 0, vy: 0, life: 0.5, w: 60, h: 320, col }); sparks(x, y, 40, 14, 260, col) }
   if (op === 'hide') { smoky(x, y, 14, '#2c2038', 26, 26); burst(x, y, '150,80,230', 16, 26); icon('hood', 24, 80) }
-}
-function blast(kind, x, y, r) { // khoảnh khắc chiêu nổ
+  if (pid !== meId) { wave(x, y, 46, A.COL[role], 0.55); fx({ k: 'txt', x, y: y * A.PY - 104, vx: 0, vy: -16, life: 1.3, s: S.name, col: A.COL[role], size: 17 }) } // đồng đội tung chiêu thì hiện tên chiêu trên đầu
+})
+const blast = major((kind, x, y, r) => { // khoảnh khắc chiêu nổ
   if (kind === 'slam') {
     decal({ k: 'crack', x, y, r: r * 1.05, life: 5, col: '#6fb4ff' }); wave(x, y, r, '#a9d0ff', 0.45); wave(x, y, r * 0.7, '#fff', 0.3); smoky(x, y, 12, '#75695c', r * 0.6, 4)
     for (let i = 0; i < 12; i++) { const a = i * 0.524 + rnd(-0.2, 0.2), d = r * rnd(0.35, 0.9); fx({ k: 'rock', x: x + Math.cos(a) * d, y: (y + Math.sin(a) * d) * A.PY, vx: Math.cos(a) * 50, vy: rnd(-260, -140), life: rnd(0.55, 0.9), r: rnd(3, 7), rot: rnd(0, 6), col: i % 2 ? '#6b625a' : '#4b443f' }) }
@@ -189,7 +200,7 @@ function blast(kind, x, y, r) { // khoảnh khắc chiêu nổ
     fx({ k: 'boom', x, y, r, vx: 0, vy: 0, life: 0.55, col: '255,110,30' }); fx({ k: 'flare', x, y: y * A.PY - 16, vx: 0, vy: 0, life: 0.22, r: r * 1.6, col: '#ffe0a0' })
   }
   if (kind !== 'slam') au('boom', x, y); G.shake = Math.max(G.shake, 0.8)
-}
+})
 const thud = (m, x, y, v) => au(MONS[m?.ty]?.hard || m?.ty === 10 ? 'metal' : look(m?.ty || 0)[0] ? 'flesh' : Math.random() < 0.5 ? 'bone' : 'flesh', x, y, v)
 function impact(m) { m.hit = 1; if (G.me) knock(m, G.me); m.pre = performance.now(); burst(m.x, m.y, '#7a0f0c', 6, 26); burst(m.x, m.y, '255,210,140', 3, 28); G.shake = Math.max(G.shake, 0.25); thud(m, m.x, m.y) } // phản hồi tức thì, số máu thật do máy chủ báo sau
 function onEvent(e) {
@@ -791,7 +802,7 @@ let toastT
 function toast(s, small) { const e = $('toast'); e.textContent = s; e.className = small ? 'on small' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => { e.className = small ? 'small' : '' }, 2300) }
 const teamEls = new Map() // khung máu đồng đội
 function hud() {
-  set($('fps'), `${Math.round(fps)} fps`)
+  set($('fps'), `${Math.round(fps)} fps${!solo && srvLag > 120 ? `, máy chủ chậm ${srvLag}ms` : ''}`)
   const L = G?.last, p = mine(); if (!L || !p) return
   const kd = S.kindOf(L.n), left = L.q + L.M.filter(m => !MONS[m[1]].boss).length
   set($('phase'), L.ph ? `Đợt ${L.n}/${S.WAVES}` : L.n ? 'Nghỉ' : 'Chuẩn bị')
