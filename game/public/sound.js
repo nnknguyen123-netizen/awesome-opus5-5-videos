@@ -78,7 +78,7 @@ const WET = { boom: 0.6, thunder: 0.7, roar: 0.8, wave: 0.9, day: 0.8, slam: 0.5
 let bank = null, at0 = 0, idx = {}, busy = 0
 async function load() {
   try {
-    const get = f => fetch(`snd/${f}?v=9`).then(r => { if (!r.ok) throw r.status; return f.endsWith('json') ? r.json() : r.arrayBuffer() }), [i, b] = await Promise.all([get('fx.json'), get('fx.mp3')])
+    const get = f => fetch(`snd/${f}?v=10`).then(r => { if (!r.ok) throw r.status; return f.endsWith('json') ? r.json() : r.arrayBuffer() }), [i, b] = await Promise.all([get('fx.json'), get('fx.mp3')])
     const buf = await new Promise((ok, no) => ac.decodeAudioData(b, ok, no)), d = buf.getChannelData(0); let k = 0; while (k < buf.sampleRate * 0.4 && Math.abs(d[k]) < 0.3) k++ // dò tiếng tách đầu tệp
     at0 = k / buf.sampleRate; idx = i; bank = buf; camp()
   } catch (e) { console.warn('Không tải được kho tiếng, dùng tiếng tổng hợp', e) }

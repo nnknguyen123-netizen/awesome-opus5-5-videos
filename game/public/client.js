@@ -90,10 +90,10 @@ function onMsg(d) {
   if (d.t === 'err') { say(d.m); if (d.gone) { conn?.close(); conn = null; code = null; lobby = null; G = null; store.set('sessionStorage', 'code', null); show() } }
   if (d.t === 'pong') { pings.push(performance.now() - d.n); if (pings.length > 5) pings.shift(); ping = Math.round([...pings].sort((a, b) => a - b)[pings.length >> 1]); srvLag = d.l || 0 }
   if (d.t === 'lobby') {
-    lobby = d; const pick = +store.get('localStorage', 'wing') || 0, m0 = d.list.find(q => q.id === meId); if (!d.playing && conn && pick && kept.includes(pick - 1) && m0 && !m0.wing && conn.wore !== meId) { conn.wore = meId; conn.send({ t: 'role', wing: pick }) } // ván mới tự đeo lại bộ đã chọn lần trước
+    lobby = d; const pick = +store.get('localStorage', 'wing') || 0, m0 = d.list.find(q => q.id === meId); const inGame = d.playing && !m0?.pick; if (!inGame && conn && pick && kept.includes(pick - 1) && m0 && !m0.wing && conn.wore !== meId) { conn.wore = meId; conn.send({ t: 'role', wing: pick }) } // ván mới tự đeo lại bộ đã chọn lần trước
     if (loaded) { const q = d.list.find(q => q.id === meId); A.want(heroName(q?.role ?? 0, q?.w)); for (const q of d.list) A.want(heroName(q.role, q.w)) }
-    if (d.playing && !G) { G = newWorld(); if (A.R?.slow) setTimeout(() => toast('Trình duyệt đang tắt tăng tốc phần cứng nên game sẽ giật. Hãy bật trong Cài đặt, mục Hệ thống', 1), 4000); if (!store.get('localStorage', 'seen')) { store.set('localStorage', 'seen', '1'); help() } }
-    if (!d.playing && G) { G = null; closePanel() }
+    if (inGame && !G) { G = newWorld(); if (A.R?.slow) setTimeout(() => toast('Trình duyệt đang tắt tăng tốc phần cứng nên game sẽ giật. Hãy bật trong Cài đặt, mục Hệ thống', 1), 4000); if (!store.get('localStorage', 'seen')) { store.set('localStorage', 'seen', '1'); help() } }
+    if (!inGame && G) { G = null; closePanel() }
     show()
   }
   if (d.t === 's' && G) snap(d)
@@ -981,12 +981,12 @@ function show() {
   cards.forEach(([b, s], i) => { b.setAttribute('aria-pressed', me?.role === i); set(s, solo ? '' : lobby.list.filter(p => p.role === i).map(p => p.name).join(', ')) })
   if (me) { const W = arms(me.role, me.w); armBtns.forEach(([b, n, s], w) => { const q = arms(me.role, w); b.setAttribute('aria-pressed', me.w === w); b.style.setProperty('--c', A.COL[me.role]); set(n, q.name); set(s, q.pro) }); set($('roleNote'), `Điểm yếu: ${W.con.toLowerCase()}. Chiêu: ${W.skills.map(k => k.name).join(', ')}.`) }
   $('wings').hidden = !kept.length; wingBtns.forEach((b, k) => { b.hidden = k > 0 && !kept.includes(k - 1); b.classList.toggle('on', (me?.wing || 0) === k) })
-  hardBtns.forEach((b, i) => { b.setAttribute('aria-pressed', lobby.hard === i); b.disabled = !host && lobby.hard !== i })
-  $('start').hidden = !host; set($('wait'), host ? '' : 'Chờ chủ phòng bắt đầu.')
+  hardBtns.forEach((b, i) => { b.setAttribute('aria-pressed', lobby.hard === i); b.disabled = (!host || me?.pick) && lobby.hard !== i })
+  const late = me?.pick; $('start').hidden = !host && !late; set($('start'), late ? 'Vào trận' : 'Bắt đầu'); set($('wait'), late ? `Trận đang ở đợt ${lobby.wave || 1}. Chọn nhân vật và vũ khí rồi bấm Vào trận.` : host ? '' : 'Chờ chủ phòng bắt đầu.')
 }
 $('create').onclick = () => connect({ t: 'create' }); $('solo').onclick = () => connect(null)
 $('joinForm').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (c.length !== 4) return say('Mã phòng gồm 4 chữ cái'); connect({ t: 'join', code: c }) }
-$('start').onclick = () => conn?.send({ t: 'start' }); $('leave').onclick = leave
+$('start').onclick = () => conn?.send({ t: lobby?.list.find(p => p.id === meId)?.pick ? 'go' : 'start' }); $('leave').onclick = leave
 $('copy').onclick = async () => { const u = `${location.origin}/?p=${lobby.code}`; try { await navigator.clipboard.writeText(u); set($('copy'), 'Đã chép') } catch { set($('copy'), u) } setTimeout(() => set($('copy'), 'Chép link mời'), 4000) }
 
 $('name').value = store.get('localStorage', 'name') || ''

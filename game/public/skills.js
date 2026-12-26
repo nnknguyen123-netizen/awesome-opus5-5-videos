@@ -83,6 +83,9 @@ export const ROLES = [
       K('Hố Đen', 'hole', 'hole', 13, 'Mở hố đen hút cả bầy vào giữa rồi sụp nổ', { m: 0.35, bm: 3, every: 0.3, r: 150, t: 2, pull: 205 }, 'Hố đen rộng hơn 25%', { r: 188 }, 360),
       K('Tia Hư Không', 'ray', 'ray', 16, 'Phóng tia tối thiêu mọi thứ trên đường, xoay theo hướng ngắm', { m: 0.9, every: 0.15, r: 430, wide: 26, t: 2.6 }, 'Tia to gấp rưỡi', { wide: 39 })] }] }
 ]
+// Hệ số sức mạnh chung của mọi vũ khí và chiêu. Muốn cả nhóm đánh đau hơn thì tăng số này
+const MIGHT = 1.15
+for (const R of ROLES) for (const W of R.weapons) for (const k of ['dmg', 'pow']) if (W[k]) W[k] = Math.round(W[k] * MIGHT * 10) / 10
 export const arms = (role, w = 0) => ROLES[role].weapons[w] || ROLES[role].weapons[0]
 // Món đồ trong cửa hàng, mỗi người tự mua bằng vàng của mình. Giá cấp kế tiếp: cost x (cấp + 1)
 export const ITEMS = [

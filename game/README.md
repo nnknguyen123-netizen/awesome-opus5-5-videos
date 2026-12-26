@@ -58,7 +58,8 @@ Gửi link `trycloudflare.com` hiện ra cho cả nhóm. Máy đó phải mở s
 
 ## Các đợt quái
 
-- Chủ phòng chọn độ khó Thường, Khó hoặc Ác Mộng ở sảnh
+- Chủ phòng chọn độ khó Thường (mặc định), Khó hoặc Ác Mộng ở sảnh
+- Vào phòng khi trận đang chạy thì vẫn chọn nhân vật và vũ khí trước, rồi vào trận với cấp bằng người thấp nhất trong nhóm
 - Mỗi vòng 5 đợt: đợt thường, Bầy Khuyển, Thủy Triều (đông gần gấp đôi, tràn ra từ mọi hướng), Tinh Nhuệ, rồi tới trùm
 - Đợt sau tới ngay khi hết giờ, dù quái cũ vẫn còn. Hạ trùm xong được nghỉ 42 giây
 - Có 6 loại trùm, về sau kéo tới 2 đến 3 con cùng lúc. Đánh quá 100 giây chưa xong thì trùm nổi điên
@@ -138,12 +139,12 @@ Nếu máy bị giật: mở Menu, bấm nút Hình ảnh để chuyển sang ch
 
 ## Cấu trúc
 
-- `public/sim.js`: luật chơi và mọi chỉ số (máu, giá, số quái, thời gian mỗi đợt). Muốn chỉnh độ khó thì sửa `HARD`, `grow`, `crowd`, `tough` ở đây.
+- `public/sim.js`: luật chơi và mọi chỉ số (máu, giá, số quái, thời gian mỗi đợt). Muốn chỉnh độ khó thì sửa `HARD`, `grow`, `crowd`, `tough` ở đây, sức vũ khí chung là `MIGHT` trong `skills.js`.
 - `public/room.js`: phòng chờ và vào lại khi rớt mạng
 - `public/client.js`: điều khiển, hiển thị, bù độ trễ mạng
 - `public/skills.js`: vai, vũ khí, chiêu, cây kỹ năng và món đồ
 - `public/sound.js`: phát tiếng động theo vị trí, nhạc và gió tổng hợp ngay trong trình duyệt
-- `public/snd/`: kho tiếng dựng sẵn của vũ khí, 54 chiêu, giọng từng nhân vật và từng loại quái. Dựng lại bằng `python3 tools/sounds.py` (cần numpy và ffmpeg)
+- `public/snd/`: kho tiếng dựng sẵn của vũ khí, 54 chiêu, giọng từng nhân vật và từng loại quái. Dựng lại bằng `python3 tools/sounds.py` (cần numpy và ffmpeg). Giọng trong `tools/voices/` tạo bằng ElevenLabs (elevenlabs.io), phần còn lại là tiếng tổng hợp
 - `public/art.js`: vẽ nhân vật, ánh sáng, hiệu ứng, biểu tượng
 - `public/gl.js`: bộ vẽ WebGL, tự giảm độ nét trên máy yếu
 - `public/img`: ảnh đã render sẵn từ mô hình 3D

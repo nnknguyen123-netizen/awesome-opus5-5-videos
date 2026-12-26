@@ -8,7 +8,7 @@ export const MAX_BUILD = 170, MAX_MON = 150
 // Quái mạnh dần theo đợt
 export const grow = n => 1 + 0.1 * (n - 1) + 0.0048 * (n - 1) ** 2, bite = n => 1 + 0.045 * (n - 1)
 // Độ khó: num nhân số quái, hp nhân máu, dmg nhân sát thương quái
-export const HARD = [{ name: 'Thường', num: 0.8, hp: 0.72, dmg: 0.75 }, { name: 'Khó', num: 1, hp: 1, dmg: 1 }, { name: 'Ác Mộng', num: 1.3, hp: 1.3, dmg: 1.35 }]
+export const HARD = [{ name: 'Thường', num: 0.72, hp: 0.65, dmg: 0.65 }, { name: 'Khó', num: 0.92, hp: 0.88, dmg: 0.88 }, { name: 'Ác Mộng', num: 1.3, hp: 1.3, dmg: 1.35 }]
 
 export const BUILDS = [
   { name: 'Tường', w: 3, s: 0, hp: 220, max: 3 },

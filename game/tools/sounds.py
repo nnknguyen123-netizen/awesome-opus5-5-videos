@@ -322,6 +322,19 @@ def _(): return mix(.35, (0, 1, unit(modal(.25, [U(700, 860), 1540, 2480, 3390],
 @snd('shatter', .9)
 def _(): return room(mix(1.0, (0, .8, boom(.5, 130, 44, .12)), (0, 1, glass(.9, 40, 900, 4200)), (0, .6, unit(grains(.8, 30, lambda: modal(.06, [U(300, 900), U(1000, 2100)], .014), skew=1.5)))), .6, .25)
 
+# ---------- Giọng tạo bằng ElevenLabs ----------
+# tools/voices/<tên>.mp3, mỗi cặp số là một đoạn cắt (giây). Tên nào có ở đây thì thay tiếng tổng hợp ở trên
+HERE = os.path.dirname(os.path.abspath(__file__))
+REC = {
+    'hurt0': [(.37, .55), (1.38, 1.58), (2.08, 2.3)], 'hurt1': [(0, .2), (1.29, 1.55), (2.52, 2.85)], 'hurt2': [(.12, .5), (2.59, 2.86)],
+    'hurt3': [(1, 1.33), (2.71, 3.05)], 'hurt4': [(1.25, 1.75)], 'hurt5': [(.51, 1.05)],
+    'fall0': [(0, 1.5)], 'fall1': [(.16, .9)], 'fall2': [(.26, 1.25)], 'fall3': [(.17, .7)],
+    'z_say': [(.22, 1.5)], 'z_atk': [(.6, 1.15), (1.55, 2.1), (2.25, 2.85)], 'z_die': [(.95, 1.7), (2.05, 2.58), (2.62, 3.5)], 'd_die': [(.9, 1.8)]}
+def cut(name, a, b):
+    x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, 'voices', name + '.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
+    x = fade(x[int(a * SR):int(b * SR)], .006, min(.16, (b - a) * .35)); e = np.sqrt(np.convolve(x * x, np.ones(1300) / 1300, 'same')); return x / (e / e.max() + .12) ** .35 # nén nhẹ cho rõ tiếng nhỏ
+for k, L in REC.items(): it = iter(L); B[k] = (B[k][0], len(L), lambda k=k, it=it: cut(k, *next(it)))
+
 # ---------- Xuất ----------
 def loud(x):
     """độ to cảm nhận: bớt trầm, lấy đoạn 80 ms to nhất"""

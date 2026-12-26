@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import WebSocket from 'ws'
 import { inflateRawSync } from 'node:zlib'
-import { Game, C, FIRE_MAX, WAVES, BOSS, MONS, MAX_MON, TOWER, BARREL, WELL, GATE, MORTAR, moveBody, buildCost, HARD, inside } from '../public/sim.js'
+import { Game, C, FIRE_MAX, WAVES, BOSS, MONS, MAX_MON, TOWER, BARREL, WELL, GATE, MORTAR, moveBody, buildCost, inside } from '../public/sim.js'
 import { ROLES, TREES, ITEMS, WEAPON_COST, arms, itemCost, statsOf, WORN } from '../public/skills.js'
 import { Room } from '../public/room.js'
 
@@ -75,7 +75,7 @@ test('mọi đòn của trùm đều chạy và gây sát thương được', ()
   }
 })
 test('tuyệt kỹ của trùm: phối hợp đúng thì phá thế, sai thì trả giá, chơi một mình vẫn làm được', () => {
-  const at = (n, k) => { const g = new Game(5), P = []; g.hard = HARD[0]; for (let i = 0; i < n; i++) P.push(g.addPlayer(i + 1, i)); g.mons = []; g.nodes = []; g.roamT = g.questT = 99; g.phase = 1; g.wave = 10; g.left = 99; g.dirs = [0]; g.soft = 99; const m = g.spawn(10, 700, 700); m.st = 99; m.cd = 99; P.forEach((p, i) => { p.x = 620 + i * 60; p.y = 840; p.hp = g.maxHp(p) }); if (k) { m.tk = MONS[10].team.indexOf(k) - 1; assert.ok(g.team(m)); assert.equal(g.ult.k, k) } return [g, P, m] }
+  const at = (n, k) => { const g = new Game(5), P = []; g.hard = { num: 0.8, hp: 0.72, dmg: 0.75 }; for (let i = 0; i < n; i++) P.push(g.addPlayer(i + 1, i)); g.mons = []; g.nodes = []; g.roamT = g.questT = 99; g.phase = 1; g.wave = 10; g.left = 99; g.dirs = [0]; g.soft = 99; const m = g.spawn(10, 700, 700); m.st = 99; m.cd = 99; P.forEach((p, i) => { p.x = 620 + i * 60; p.y = 840; p.hp = g.maxHp(p) }); if (k) { m.tk = MONS[10].team.indexOf(k) - 1; assert.ok(g.team(m)); assert.equal(g.ult.k, k) } return [g, P, m] }
   const go = (g, t, f) => { for (let i = 0; i < t * 30 && g.ult; i++) { f?.(); g.step(); g.snap(); g.flush() } }, lost = (g, p) => 1 - p.hp / g.maxHp(p)
   { const [g, P, m] = at(3, 'share'); P.forEach(p => { p.x = g.ult.p.x; p.y = g.ult.p.y }); go(g, 5); assert.ok(m.broke > 0 && P.every(p => lost(g, p) > 0.1 && lost(g, p) < 0.4)) }
   { const [g, P, m] = at(3, 'share'), t = g.ult.p; P.forEach(p => { if (p !== t) p.y = 1200 }); go(g, 5); assert.ok(!(m.broke > 0) && (t.down > 0 || lost(g, t) > 0.6)); assert.ok(P.every(p => p === t || lost(g, p) < 0.05)) }
@@ -116,6 +116,14 @@ test('rớt mạng rồi vào lại vẫn giữ nhân vật, phòng tối đa 5 
   r.onMsg('t1', { t: 'start' }); assert.equal(r.game, null, 'chỉ chủ phòng được bắt đầu'); r.onMsg('t0', { t: 'start' })
   const id = r.members.get('t2').id; r.game.players.get(id).hp = 42; r.leave('t2'); assert.equal(r.game.players.get(id).on, false)
   r.join('t2', 'P2', f); assert.equal(r.members.get('t2').id, id); assert.equal(r.game.players.get(id).hp, 42)
+})
+test('vào phòng khi trận đang chạy: chọn nhân vật xong mới vào trận, bằng cấp nhóm', () => {
+  const r = new Room('ABCD', 1), got = [], f = () => true; r.join('a', 'A', f); r.onMsg('a', { t: 'start' }); const g = r.game; g.wave = 12; [...g.players.values()][0].lv = 9
+  r.join('b', 'B', d => { got.push(d); return true }); const m = r.members.get('b'); assert.equal(g.players.has(m.id), false); assert.equal(got.at(-1).list.find(q => q.id === m.id).pick, true)
+  r.onMsg('b', { t: 'i', s: 1, x: 1, y: 0, a: 0, k: 1 }); r.onMsg('b', { t: 'role', r: 5 }); r.onMsg('b', { t: 'role', w: 2 }); for (let i = 0; i < 4; i++) r.tick(); assert.ok(!got.some(d => d.t === 's'), 'chưa vào trận thì chưa nhận trạng thái')
+  r.onMsg('b', { t: 'go' }); const p = g.players.get(m.id); assert.deepEqual([p.role, p.w, p.lv, p.pts], [5, 2, 9, 9]); assert.ok(p.gold > 100); r.onMsg('b', { t: 'role', r: 1 }); assert.equal(p.role, 5); assert.equal(m.role, 5, 'đã vào trận thì không đổi được nữa')
+  for (let i = 0; i < 4; i++) r.tick(); assert.ok(got.some(d => d.t === 's')); r.leave('b'); r.join('b', 'B', f); assert.equal(m.pick, false, 'rớt mạng vào lại thì vào thẳng')
+  r.join('c', 'C', f); g.over = 2; r.onMsg('a', { t: 'again' }); assert.equal(r.members.get('c').pick, false)
 })
 test('5 người chơi chung qua WebSocket', async t => {
   process.env.PORT = '0'; const { server, wss } = await import('../server.js')
