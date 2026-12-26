@@ -1,0 +1,64 @@
+// Một phòng chơi: sảnh chờ, bắt đầu, vào lại khi rớt mạng. Máy chủ và chế độ một mình dùng chung.
+import { Game, ROLES } from './sim.js'
+export const MAX_PLAYERS = 5
+export const cleanName = s => (String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, 14) || 'Người chơi')
+
+export class Room {
+  constructor(code, seed) { this.code = code; this.seed = seed; this.members = new Map(); this.game = null; this.tickN = 0; this.nextId = 1; this.idleAt = 0 }
+  get online() { return [...this.members.values()].filter(m => m.send) }
+  get host() { return this.online[0]?.id }
+
+  // token là mã bí mật của từng máy, dùng để nhận lại đúng nhân vật sau khi rớt mạng
+  join(token, name, send) {
+    let m = this.members.get(token)
+    if (!m) {
+      if (this.members.size >= MAX_PLAYERS) {
+        const gone = [...this.members].find(([, x]) => !x.send)
+        if (!gone) return null
+        this.members.delete(gone[0]); this.game?.players.delete(gone[1].id)
+      }
+      const used = new Set([...this.members.values()].map(x => x.role))
+      m = { id: this.nextId++, role: Math.max(0, ROLES.findIndex((_, i) => !used.has(i))) }
+      this.members.set(token, m)
+    }
+    m.name = cleanName(name); m.send = send; m.full = true
+    if (this.game) { const p = this.game.players.get(m.id) || this.game.addPlayer(m.id, m.role); p.on = true; p.q = []; p.ack = 0; p.atk = 0 }
+    send({ t: 'you', id: m.id, code: this.code }); this.lobby(); return m
+  }
+  leave(token, forever) {
+    const m = this.members.get(token); if (!m) return
+    m.send = null; const p = this.game?.players.get(m.id); if (p) { p.on = false; p.atk = 0; p.q = [] }
+    if (forever || !this.game) { this.members.delete(token); this.game?.players.delete(m.id) }
+    this.lobby()
+  }
+  lobby() {
+    const o = { t: 'lobby', code: this.code, host: this.host, playing: !!this.game, list: [...this.members.values()].map(m => ({ id: m.id, name: m.name, role: m.role, on: !!m.send })) }
+    for (const m of this.online) m.send(o)
+  }
+  onMsg(token, d) {
+    const m = this.members.get(token); if (!m || !d || typeof d !== 'object') return
+    if (d.t === 'ping') return m.send?.({ t: 'pong', n: d.n })
+    if (d.t === 'role' && !this.game && Number.isInteger(d.r) && ROLES[d.r]) { m.role = d.r; return this.lobby() }
+    if (d.t === 'start' && !this.game && m.id === this.host) {
+      for (const [k, x] of this.members) if (!x.send) this.members.delete(k)
+      this.game = new Game(this.seed = (this.seed * 1103515245 + 12345) >>> 0)
+      for (const x of this.members.values()) { this.game.addPlayer(x.id, x.role); x.full = true }
+      return this.lobby()
+    }
+    if (d.t === 'again' && this.game?.over && m.id === this.host) { this.game = null; return this.lobby() }
+    if (d.t === 'i') return this.game?.input(m.id, d)
+    this.game?.action(m.id, d)
+  }
+  // Gọi 30 lần mỗi giây, gửi trạng thái 15 lần mỗi giây
+  tick() {
+    const g = this.game; if (!g || !this.online.length) return
+    const was = g.over; g.step()
+    if (++this.tickN % 2 && was === g.over) return
+    if (g.over && was && this.tickN % 30) { g.flush(); for (const m of this.online) if (m.full) { m.send(g.snap(true)); m.full = false } return }
+    let part, full
+    for (const m of this.online) {
+      if (m.full) { m.full = m.send(full ??= g.snap(true)) === false } else if (m.send(part ??= g.snap(false)) === false) m.full = true
+    }
+    g.flush()
+  }
+}

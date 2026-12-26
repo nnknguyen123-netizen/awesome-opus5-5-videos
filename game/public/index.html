@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>5 Anh Em Giữ Lửa</title>
+<meta name="claude:search" content="A co-op survival and base defence game in Vietnamese, played in a top-down 2D forest. The player gathers wood and stone by day, builds walls, arrow towers and spike traps, and defends a campfire from monsters for seven nights before a final boss. Cartoon canvas art, works with mouse and keyboard or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1c2b2a">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<main id="menu">
+  <h1>5 Anh Em Giữ Lửa</h1>
+  <section id="home">
+    <label for="name">Tên của bạn</label>
+    <input id="name" maxlength="14" autocomplete="off" placeholder="Ví dụ: Tèo">
+    <div id="net">
+      <button id="create" class="main">Tạo phòng</button>
+      <form id="joinForm"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Mã phòng" aria-label="Mã phòng"><button>Vào phòng</button></form>
+    </div>
+    <button id="solo">Chơi một mình</button>
+    <p id="msg" role="status"></p>
+  </section>
+  <section id="lobby" hidden>
+    <div id="codeRow"><span>Mã phòng</span><b id="codeText"></b><button id="copy">Chép link mời</button></div>
+    <div id="roles"></div>
+    <p id="roleNote"></p>
+    <div class="row"><button id="leave">Rời phòng</button><button id="start" class="main">Bắt đầu</button></div>
+    <p id="wait"></p>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div id="top">
+    <div id="clock"><b id="phase"></b><span id="time"></span></div>
+    <div id="fireBar"><i></i><span></span></div>
+    <div id="res"><span>Gỗ <b></b></span><span>Đá <b></b></span><span>Ngọc <b></b></span></div>
+  </div>
+  <canvas id="map" width="240" height="240"></canvas>
+  <div id="team"></div>
+  <div id="sys"><button id="mute">Tắt tiếng</button><button id="help">Cách chơi</button><button id="quit">Thoát</button></div>
+  <div id="toast" role="status"></div>
+  <div id="bar">
+    <button data-b="0"></button><button data-b="1"></button><button data-b="2"></button>
+    <button id="feed">Thêm củi<small></small></button><button id="ups">Nâng cấp<small>U</small></button>
+  </div>
+  <div id="touch"><button id="skill"></button><button id="hit">Đánh</button></div>
+  <div id="stick"><i></i></div>
+  <div id="boss" hidden><span>Chúa Tro</span><i></i></div>
+</div>
+
+<div id="panel" hidden><div><h2></h2><div id="body"></div><div class="row" id="acts"></div></div></div>
+<div id="lost" hidden>Mất kết nối, đang vào lại...</div>
+<script type="module" src="client.js"></script>
+</body>
+</html>
