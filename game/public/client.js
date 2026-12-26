@@ -10,10 +10,23 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches
 const store = { get: (s, k) => { try { return window[s].getItem(k) } catch { return null } }, set: (s, k, v) => { try { v === null ? window[s].removeItem(k) : window[s].setItem(k, v) } catch {} } }
 const set = (el, t) => { if (el.textContent !== t) el.textContent = t }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot
-let W = innerWidth, H = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), touch = matchMedia('(pointer:coarse)').matches
+const page = document.documentElement
+let W = page.clientWidth || innerWidth, H = page.clientHeight || innerHeight, dpr = Math.min(devicePixelRatio || 1, 2), touch = matchMedia('(pointer:coarse)').matches
 document.body.classList.toggle('touch', touch)
-const fit = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; if (loaded) quality() }
+const fit = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = page.clientWidth || innerWidth; H = page.clientHeight || innerHeight; if (loaded) quality() }
 addEventListener('resize', fit)
+// iPhone bỏ qua lệnh cấm phóng to. Chặn cử chỉ, nếu trang vẫn bị phóng thì co cả giao diện lại cho vừa phần đang nhìn thấy
+const vv = window.visualViewport, pz = { s: 1, x: 0, y: 0 }
+const unzoom = () => {
+  const s = vv.scale, on = s > 1.02; Object.assign(pz, on ? { s, x: vv.offsetLeft, y: vv.offsetTop } : { s: 1, x: 0, y: 0 })
+  document.body.style.transformOrigin = '0 0'; document.body.style.transform = on ? `translate(${pz.x}px,${pz.y}px) scale(${1 / s})` : ''
+}
+if (vv) { vv.addEventListener('resize', unzoom); vv.addEventListener('scroll', unzoom); unzoom() }
+for (const t of ['pointerdown', 'pointermove', 'pointerup']) addEventListener(t, e => { if (pz.s === 1) return; const x = (e.clientX - pz.x) * pz.s, y = (e.clientY - pz.y) * pz.s; e.rawX = e.clientX; e.rawY = e.clientY; Object.defineProperties(e, { clientX: { value: x }, clientY: { value: y } }) }, true)
+const rectOf = el => { const r = el.getBoundingClientRect(), k = pz.s; return { left: (r.left - pz.x) * k, top: (r.top - pz.y) * k, width: r.width * k, height: r.height * k } }
+for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false })
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault() }, { passive: false })
+view.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault() }, { passive: false })
 
 // ---------- Âm thanh ----------
 let muted = store.get('localStorage', 'mute') === '1', tune = store.get('localStorage', 'music') !== '0'; Snd.mute(muted); Snd.music(tune)
@@ -314,7 +327,7 @@ for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e
 $('hit').addEventListener('pointerdown', e => { e.preventDefault(); if (!playing()) return; if (input.build >= 0) { input.paint = ''; place() } else input.hit = true; input.tap = performance.now() + 350; try { $('hit').setPointerCapture(e.pointerId) } catch {} })
 $('hit').addEventListener('pointermove', e => { if (!input.hit) return; const [dx, dy] = off($('hit'), e); input.face = hyp(dx, dy) > 34 ? Math.atan2(dy / A.PY, dx) : null })
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('hit').addEventListener(t, () => { input.hit = false; input.paint = input.face = null })
-const off = (b, e) => { const r = b.getBoundingClientRect(); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2] }
+const off = (b, e) => { const r = rectOf(b); return [e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2] }
 // Chiêu: bấm rồi kéo để chọn hướng, thả ra là tung. Bấm nhanh trên điện thoại thì tự ngắm quái gần nhất
 document.querySelectorAll('[data-s]').forEach((b, i) => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); if (e.pointerType !== 'touch') return skill(i); try { b.setPointerCapture(e.pointerId) } catch {} aimStart(i, 'pad') })
@@ -392,7 +405,7 @@ function place(quiet) {
   const [x, y] = ghost(); input.paint = x + ',' + y; conn.send({ t: 'build', k: input.build, x, y, o: input.rot })
 }
 // Kéo một nút xây từ thanh dưới ra bản đồ, thả ở đâu xây ở đó. Thả lại lên thanh thì hủy
-const overBar = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#bar')
+const overBar = e => document.elementFromPoint(e.rawX ?? e.clientX, e.rawY ?? e.clientY)?.closest?.('#bar')
 let dragged = 0
 $('bar').addEventListener('pointerdown', e => { const b = e.target.closest('[data-b],#growBtn'); if (!b || !playing() || e.button) return; input.drag = { k: b.dataset.b ? +b.dataset.b : 3, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, on: false, bar: 1, lift: e.pointerType === 'touch' ? 46 : 0 } })
 addEventListener('pointermove', e => { const D = input.drag; if (!D || D.id !== e.pointerId) return; D.x = e.clientX; D.y = e.clientY; if (!D.on && hyp(D.x - D.x0, D.y - D.y0) > 14) { D.on = true; if (input.build !== D.k) { input.build = D.k; input.rot = 0 } input.down = false; hud() } if (D.on && D.bar) { D.out = !overBar(e); $('bar').classList.toggle('drop', !D.out) } })

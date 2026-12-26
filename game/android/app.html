@@ -26,7 +26,7 @@
 </main>
 <script>
 const $ = id => document.getElementById(id), note = t => { $('note').textContent = t }, get = k => localStorage.getItem(k) || ''
-const DEFAULT = '' // máy chủ mặc định, để trống thì hỏi người chơi
+const DEFAULT = 'hold-your-fire.onrender.com' // máy chủ mặc định, để trống thì hỏi người chơi
 $('name').value = get('ten'); $('url').value = get('server') || DEFAULT
 const server = edit => { const h = get('server') || DEFAULT; $('srv').hidden = !!h && !edit; $('where').hidden = !h || !!edit; $('where').firstElementChild.textContent = 'Máy chủ: ' + h }
 server()
