@@ -115,34 +115,34 @@ export const TREES = [
   { cols: ['Thành Lũy', 'Chấn Địa', 'Cuồng Nộ'], nodes: [
     N('Da Sắt', 'Giảm 6% sát thương nhận vào', 3, { arm: 0.06 }), N('Trụ Vững', 'Chiêu Q dài thêm 1 giây', 2, { qdur: 1 }), N('Giáp Gai', 'Quái đánh mình bị phản 8 sát thương', 3, { thorn: 8 }), N('Bất Khuất', 'Đòn chí tử không giết được mình, 60 giây một lần', 1, { undying: 1 }),
     N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sát thương', 3, { e: 1 }), N('Dư Chấn', 'Chiêu E làm choáng lâu thêm 0,4 giây', 2, { stun: 0.4 }), N('Máu Thép', 'Thêm 10% máu', 3, { hp: 0.1 }), N('Động Đất', 'Chiêu E rộng hơn 40% và nổ thêm một đợt', 1, { quake: 1 }),
-    N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Vũ Khí Nặng', 'Thêm 10% sát thương', 3, { dmg: 0.1 }), N('Khát Máu', 'Hồi máu bằng 4% sát thương gây ra', 3, { leech: 0.04 }), N('Cuồng Phong', 'Chiêu R mạnh hẳn: khiên nảy thêm 4 lần, xoáy dài thêm 2 giây và chạy nhanh hơn, chỗ đáp rộng hơn 30%', 1, { gale: 1 })] },
+    N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Vũ Khí Nặng', 'Thêm 10% sát thương', 3, { dmg: 0.1 }), N('Khát Máu', 'Hồi máu bằng 4% sát thương gây ra', 3, { leech: 0.04 }), N('Khát Chiến', 'Mỗi quái mình hạ được rút ngắn hồi chiêu R 1 giây', 1, { rush: 1 })] },
   { cols: ['Thiện Xạ', 'Băng Giá', 'Bão Tố'], nodes: [
     N('Nhanh Tay', 'Bắn nhanh hơn 8%', 3, { aspd: 0.08 }), N('Mũi Xuyên', 'Tên xuyên thêm 1 quái', 2, { pierce: 1 }), N('Chí Mạng', 'Thêm 8% cơ hội gây gấp đôi sát thương', 3, { crit: 0.08 }), N('Tam Tiễn', 'Mỗi lần bắn ra 3 mũi tên', 1, { multi: 1 }),
     N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sát thương', 3, { e: 1 }), N('Giá Buốt', 'Chiêu E làm chậm lâu thêm 1,5 giây', 2, { chill: 1.5 }), N('Mắt Ưng', 'Bắn xa hơn 10%', 3, { rng: 0.1 }), N('Vỡ Băng', 'Quái bị chậm nhận thêm 35% sát thương', 1, { shatter: 0.35 }),
-    N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Túi Tên Đầy', 'Chiêu Q thêm 2 viên đạn hoặc mũi tên', 2, { qn: 2 }), N('Đầu Tên Thép', 'Thêm 10% sát thương', 3, { dmg: 0.1 }), N('Tận Diệt', 'Chiêu R rộng hơn 40% và dài thêm 2 giây. Súng thì bắn thêm một phát', 1, { storm: 1 })] },
+    N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Túi Tên Đầy', 'Chiêu Q thêm 2 viên đạn hoặc mũi tên', 2, { qn: 2 }), N('Đầu Tên Thép', 'Thêm 10% sát thương', 3, { dmg: 0.1 }), N('Tên Vỡ', 'Quái mình hạ được vỡ ra 6 mũi tên bay tứ phía', 1, { shrap: 1 })] },
   { cols: ['Công Sự', 'Thuốc Nổ', 'Lò Rèn'], nodes: [
     N('Đá Tảng', 'Công trình mình xây bền hơn 15%', 3, { bhp: 0.15 }), N('Khéo Tay', 'Xây rẻ hơn 10%', 2, { bcost: 0.1 }), N('Thạo Việc', 'Hồi chiêu nhanh hơn 8%', 3, { cdr: 0.08 }), N('Pháo Đài', 'Trụ gần mình bắn nhanh hơn 50%', 1, { fort: 0.5 }),
     N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sát thương', 3, { e: 1 }), N('Nhồi Thuốc', 'Chiêu E rộng hơn 20%', 2, { bomb: 0.2 }), N('Búa Nặng', 'Thêm 10% sát thương', 3, { dmg: 0.1 }), N('Nhân Ba', 'Chiêu E ra 3 quả một lần', 1, { cluster: 1 }),
-    N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Dầu Hắc', 'Chiêu R kéo dài thêm 4 giây', 2, { ttl: 4 }), N('Giáp Rèn', 'Giảm 6% sát thương nhận vào', 3, { arm: 0.06 }), N('Song Hỏa', 'Chiêu R tạo ra gấp đôi', 1, { twin: 1 })] },
+    N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Dầu Hắc', 'Chiêu R kéo dài thêm 4 giây', 2, { ttl: 4 }), N('Giáp Rèn', 'Giảm 6% sát thương nhận vào', 3, { arm: 0.06 }), N('Nổ Lò', 'Chiêu R hết giờ thì nổ tung, gây sát thương lớn', 1, { last: 1 })] },
   { cols: ['Ân Phước', 'Ánh Sáng', 'Phán Xét'], nodes: [
     N('Hào Quang', 'Đồng đội đứng gần hồi thêm 1,5 máu mỗi giây', 3, { aura: 1.5 }), N('Bàn Tay Thánh', 'Chiêu Q hồi thêm 20 máu', 2, { heal: 20 }), N('Bền Bỉ', 'Thêm 10% máu', 3, { hp: 0.1 }), N('Thần Hộ', 'Chiêu Q che chắn cả nhóm, giảm nửa sát thương thêm 3 giây', 1, { ward: 3 }),
-    N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sức mạnh', 3, { e: 1 }), N('Cầu Nguyện', 'Chiêu E rộng hơn 15%', 2, { wide: 0.15 }), N('Sùng Đạo', 'Hồi chiêu nhanh hơn 7%', 3, { cdr: 0.07 }), N('Thánh Hỏa', 'Chiêu E gây gấp đôi sát thương', 1, { holy: 1 }),
+    N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sức mạnh', 3, { e: 1 }), N('Cầu Nguyện', 'Chiêu E rộng hơn 15%', 2, { wide: 0.15 }), N('Sùng Đạo', 'Hồi chiêu nhanh hơn 7%', 3, { cdr: 0.07 }), N('Khai Sáng', 'Dùng chiêu E thì các chiêu khác của mình và mọi chiêu của đồng đội ở gần hồi nhanh hơn 2 giây', 1, { lend: 2 }),
     N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Sấm Dậy', 'Chiêu R đánh thêm 2 quái. Búa và lính xương thì thêm 1', 2, { bolts: 2 }), N('Quyền Năng', 'Thêm 10% sát thương', 3, { dmg: 0.1 }), N('Chấn Lôi', 'Chiêu R làm choáng 1,2 giây', 1, { shock: 1.2 })] },
   { cols: ['Nhanh Nhẹn', 'Lưỡi Dao', 'Bóng Tối'], nodes: [
-    N('Chân Gió', 'Chạy nhanh hơn 5%', 3, { spd: 0.05 }), N('Vơ Vét', 'Mỗi lần gom được thêm 1', 2, { gath: 1 }), N('Yếu Huyệt', 'Thêm 8% cơ hội gây gấp đôi sát thương', 3, { crit: 0.08 }), N('Bóng Ma', 'Khi dùng chiêu Q không bị thương và cắt quái chạy qua', 1, { ghost: 1 }),
-    N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sát thương', 3, { e: 1 }), N('Tẩm Độc', 'Nhát chém gây độc 4 máu mỗi giây trong 4 giây', 2, { poison: 4 }), N('Song Đao', 'Đánh nhanh hơn 8%', 3, { aspd: 0.08 }), N('Vũ Điệu Dao', 'Chiêu E đánh thêm một đợt', 1, { volley: 1 }),
+    N('Chân Gió', 'Chạy nhanh hơn 5%', 3, { spd: 0.05 }), N('Vơ Vét', 'Mỗi lần gom được thêm 1', 2, { gath: 1 }), N('Yếu Huyệt', 'Thêm 8% cơ hội gây gấp đôi sát thương', 3, { crit: 0.08 }), N('Bóng Ma', 'Dùng chiêu Q xong thì 1,2 giây không bị thương, chạy nhanh và cắt quái chạy qua', 1, { ghost: 1 }),
+    N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sát thương', 3, { e: 1 }), N('Tẩm Độc', 'Nhát chém gây độc 4 máu mỗi giây trong 4 giây', 2, { poison: 4 }), N('Song Đao', 'Đánh nhanh hơn 8%', 3, { aspd: 0.08 }), N('Sát Khí', 'Dùng chiêu E xong thì mọi đòn trong 2,5 giây chắc chắn gây gấp đôi', 1, { sure: 2.5 }),
     N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau mạnh hơn', 3, { r: 1 }), N('Ẩn Mình', 'Chiêu R dài thêm 1 giây. Lưỡi hái thì rộng hơn 15%', 2, { hide: 1 }), N('Hút Sinh Lực', 'Hồi máu bằng 4% sát thương gây ra', 3, { leech: 0.04 }), N('Kết Liễu', 'Gây gấp đôi lên quái còn dưới 30% máu', 1, { exec: 1 })] },
   { cols: ['Trí Tuệ', 'Huyền Thuật', 'Đại Ma Pháp'], nodes: [
     N('Uyên Bác', 'Hồi chiêu nhanh hơn 7%', 3, { cdr: 0.07 }), N('Khuếch Tán', 'Chiêu Q rộng hơn 15%', 2, { qwide: 0.15 }), N('Khiên Phép', 'Giảm 6% sát thương nhận vào', 3, { arm: 0.06 }), N('Dội Phép', 'Mỗi lần dùng chiêu có 25% cơ hội được hồi lại ngay', 1, { echo: 0.25 }),
-    N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sát thương', 3, { e: 1 }), N('Lan Tỏa', 'Chiêu E rộng hơn 15%', 2, { wide: 0.15 }), N('Niệm Nhanh', 'Đánh nhanh hơn 8%', 3, { aspd: 0.08 }), N('Bùng Nổ', 'Chiêu E gây thêm 60% sát thương', 1, { surge: 0.6 }),
-    N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Dư Âm', 'Chiêu R dài thêm 1 giây. Thiên thạch thì thêm 1 viên', 2, { rt: 1 }), N('Ma Lực', 'Thêm 10% sát thương', 3, { dmg: 0.1 }), N('Tận Thế', 'Chiêu R rộng hơn 40% và dài thêm 2 giây', 1, { storm: 1 })] }
+    N('Chiêu E', 'Mở chiêu E. Mỗi cấp sau thêm 25% sát thương', 3, { e: 1 }), N('Lan Tỏa', 'Chiêu E rộng hơn 15%', 2, { wide: 0.15 }), N('Niệm Nhanh', 'Đánh nhanh hơn 8%', 3, { aspd: 0.08 }), N('Tụ Phép', 'Mỗi giây không dùng chiêu, chiêu kế tiếp mạnh thêm 10%, tối đa 80%', 1, { hoard: 0.1 }),
+    N('Chiêu R', 'Mở chiêu R. Mỗi cấp sau thêm 25% sát thương', 3, { r: 1 }), N('Dư Âm', 'Chiêu R dài thêm 1 giây. Thiên thạch thì thêm 1 viên', 2, { rt: 1 }), N('Ma Lực', 'Thêm 10% sát thương', 3, { dmg: 0.1 }), N('Huyết Chú', 'Chiêu R đang hồi vẫn tung được bằng cách trả 35% máu', 1, { blood: 0.35 })] }
 ]
 export const xpNeed = lv => Math.round(10 + 5 * (lv - 1) + 0.35 * (lv - 1) ** 2)
 export const emptyTree = () => Array(12).fill(0), emptyBag = () => Array(ITEMS.length + 1 + WINGS.length).fill(0)
 export const canLearn = (role, ranks, i) => Number.isInteger(i) && i >= 0 && i < 12 && ranks[i] < TREES[role].nodes[i].max && (i % 4 === 0 || ranks[i - 1] > 0)
 // Tổng chỉ số của một người: cây kỹ năng + đồ đã mua + vũ khí đang cầm
 export function statsOf(role, ranks, bag = [], w = 0) {
-  const s = { arm: 0, qdur: 0, thorn: 0, undying: 0, e: 0, r: 0, stun: 0, hp: 0, quake: 0, dmg: 0, leech: 0, gale: 0, aspd: 0, pierce: 0, crit: 0, multi: 0, chill: 0, rng: 0, shatter: 0, qn: 0, storm: 0, bhp: 0, bcost: 0, cdr: 0, fort: 0, bomb: 0, cluster: 0, ttl: 0, twin: 0, aura: 0, heal: 0, ward: 0, wide: 0, qwide: 0, echo: 0, surge: 0, rt: 0, holy: 0, bolts: 0, shock: 0, spd: 0, gath: 0, ghost: 0, poison: 0, volley: 0, hide: 0, exec: 0, regen: 0 }
+  const s = { arm: 0, qdur: 0, thorn: 0, undying: 0, e: 0, r: 0, stun: 0, hp: 0, quake: 0, dmg: 0, leech: 0, rush: 0, aspd: 0, pierce: 0, crit: 0, multi: 0, chill: 0, rng: 0, shatter: 0, qn: 0, shrap: 0, bhp: 0, bcost: 0, cdr: 0, fort: 0, bomb: 0, cluster: 0, ttl: 0, last: 0, aura: 0, heal: 0, ward: 0, wide: 0, qwide: 0, echo: 0, hoard: 0, blood: 0, rt: 0, lend: 0, bolts: 0, shock: 0, spd: 0, gath: 0, ghost: 0, poison: 0, sure: 0, hide: 0, exec: 0, regen: 0 }
   const plus = (st, n) => { for (const k in st) s[k] += st[k] * n }
   TREES[role].nodes.forEach((n, i) => plus(n.st, ranks[i])); bag.forEach((n, i) => { if (ITEMS[i]) plus(ITEMS[i].st, n) }); if (bag[WORN]) plus(WINGS[bag[WORN] - 1].st, tier(bag[WORN + bag[WORN]])); plus(arms(role, w).st || {}, 1)
   s.w = w; s.cdr = Math.min(0.5, s.cdr); s.arm = Math.min(0.6, s.arm); return s
@@ -163,18 +163,12 @@ export function calc(role, k, s, dmg) {
     if (role === 0) { o.stun = (o.stun || 0) + s.stun; o.again = s.quake ? o.dmg * 0.7 : 0 }
     if (o.chill) o.chill += s.chill
     if (s.cluster) o.n = 3
-    for (const q of ['dmg', 'boom', 'burn']) if (o[q]) o[q] *= (s.holy ? 2 : 1) * (1 + s.surge)
-    if (op === 'combo') o.n += s.volley; else o.waves = s.volley ? 2 : 1
   }
   if (k === 2) {
-    if (o.t) o.t += (s.gale ? 2 : 0) + (s.storm ? 2 : 0) + s.ttl + s.hide + s.rt
-    if (s.storm) area(1.4)
-    if (s.storm && op === 'snipe') o.n = 2
-    if (op === 'bounce') o.n += s.gale * 4
-    if (op === 'leap') o.r *= 1 + s.gale * 0.3
+    if (o.t) o.t += s.ttl + s.hide + s.rt
     if (op === 'meteor') o.n += s.rt
     if (op === 'reap') o.r *= 1 + s.hide * 0.15
-    if (s.twin) o.n *= 2
+    if (s.last) o.last = pw * (op === 'firewall' ? 1.8 : 4)
     if (s.bolts) o.n += op === 'bolts' ? s.bolts : s.bolts / 2
     if (s.shock) o.stun = s.shock * (op === 'bolts' ? 1 : 0.35)
     if (op === 'hide') o.mult = 2 + rank
@@ -189,6 +183,7 @@ export function facts(role, k, s, dmg) {
   if (c.after) o.push(['Giáo mọc', `${num(c.dmg * c.after)} mỗi 0,3 giây`])
   if (c.boom) o.push(['Nổ', num(c.boom)])
   if (c.exec) o.push(['Chết ngay', `dưới ${num(c.exec * 100)}% máu`])
+  if (c.last) o.push(['Nổ khi hết giờ', num(c.last)])
   if (c.again) o.push(['Đợt hai', num(c.again)])
   if (c.burn) o.push(['Lửa cháy', `${num(c.burn)} mỗi 0,5 giây`])
   if (c.splash) o.push(['Nổ lan', num(c.splash)])

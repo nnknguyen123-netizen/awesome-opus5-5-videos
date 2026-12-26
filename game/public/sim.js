@@ -149,7 +149,7 @@ export class Game {
     p.bag[i]++; if (!p.bag[WORN]) p.bag[WORN] = k + 1; this.ev.push(['wing', p.id, k, p.bag[i]]); this.refresh(p)
   }
   refresh(p) { const was = this.maxHp(p); p.s = statsOf(p.role, p.tree, p.bag, p.w); if (!p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.max(0, this.maxHp(p) - was)); this.treeDirty = true }
-  speed(p) { return p.chg || p.leap ? 0 : ROLES[p.role].spd * (arms(p.role, p.w).spdx || 1) * (1 + p.s.spd + (this.bless > 0 ? 0.12 : 0)) * (p.dash > 0 || p.trail > 0 ? 1.9 : 1) * (p.ray ? 0.35 : 1) * (p.whirl > 0 && p.s.gale ? 1.25 : 1) }
+  speed(p) { return p.chg || p.leap ? 0 : ROLES[p.role].spd * (arms(p.role, p.w).spdx || 1) * (1 + p.s.spd + (this.bless > 0 ? 0.12 : 0)) * (p.dash > 0 || p.trail > 0 ? 1.9 : 1) * (p.ray ? 0.35 : 1) }
   gainXp(n) {
     n /= this.factor
     for (const p of this.players.values()) { p.xp += n; while (p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; p.pts++;  p.hp = p.down ? p.hp : Math.min(this.maxHp(p), p.hp + 30); this.ev.push(['lv', p.id, p.lv]) } }
@@ -257,8 +257,13 @@ export class Game {
 
   skill(p, k, a, d) {
     const S = arms(p.role, p.w).skills[k], s = p.s
-    if (!S || !([1, s.e, s.r][k]) || p.cds[k] > 0 || p.chg || p.leap) return
-    const pw = this.power(p), c = calc(p.role, k, s, pw), id = (p.role * 3 + p.w) * 3 + k, x = p.x, y = p.y, own = p.id
+    if (!S || !([1, s.e, s.r][k]) || p.chg || p.leap) return
+    if (p.cds[k] > 0) { // Huyết Chú: trả máu để tung chiêu R khi chưa hồi, cách nhau ít nhất 3 giây
+      const cost = this.maxHp(p) * s.blood; if (k !== 2 || !s.blood || p.hp <= cost + 1 || p.blood > this.time) return
+      p.hp -= cost; this.ev.push(['blood', p.id])
+    }
+    if (k === 2) p.blood = this.time + 3
+    const pw = this.power(p) * (1 + Math.min(0.8, s.hoard * (this.time - (p.last ?? this.time)))); p.last = this.time; const c = calc(p.role, k, s, pw), id = (p.role * 3 + p.w) * 3 + k, x = p.x, y = p.y, own = p.id
     d = Math.min(d, S.aim || 0); const tx = x + Math.cos(a) * d, ty = y + Math.sin(a) * d, op = c.op
     const near = r => this.mons.filter(m => m.hp > 0 && hyp(m.x - x, m.y - y) < r + MONS[m.ty].r)
     p.cds[k] = s.echo && this.r() < s.echo ? 0.5 : c.cd; p.hide = 0
@@ -301,15 +306,18 @@ export class Game {
     if (op === 'hole') this.zone('hole', tx, ty, c.r, c.t, { dmg: c.dmg, every: c.every, pull: c.pull, fin: 'void', boom: c.boom, own })
     if (op === 'ray') { p.ray = { t: c.t, c, b: 0 } }
     if (op === 'hide') { p.hide = c.t; p.hp = Math.min(this.maxHp(p), p.hp + (c.heal || 0)); for (const m of this.mons) if (m.tg === p) m.think = 0 }
-    if (op === 'shots') { this.volley(p, a, c); if (c.waves > 1) this.later(0.4, () => p.on && !p.down && this.volley(p, c.ring ? a + 0.2 : p.aim, c)) }
+    if (op === 'shots') { this.volley(p, a, c) }
     if (op === 'rain') this.zone(c.look, tx, ty, c.r, c.t, { dmg: c.dmg, every: c.every, chill: c.chill, own })
     if (op === 'holy') this.zone(c.curse ? 'curse' : 'holy', tx, ty, c.r, c.t, { dmg: c.dmg, heal: c.heal, every: c.every, chill: c.chill, curse: c.curse, follow: c.follow, own })
-    if (op === 'firewall') for (let i = 0; i < c.n; i++) { const e = (i - (c.n - 1) / 2) * c.r * (c.n > 4 ? 1.1 : 1.5); this.zone('burn', tx - Math.sin(a) * e, ty + Math.cos(a) * e, c.r, c.t, { dmg: c.dmg, every: c.every, chill: c.chill, own }) }
+    if (op === 'firewall') for (let i = 0; i < c.n; i++) { const e = (i - (c.n - 1) / 2) * c.r * 1.5; this.zone('burn', tx - Math.sin(a) * e, ty + Math.cos(a) * e, c.r, c.t, { fin: c.last ? 'bomb' : undefined, boom: c.last, dmg: c.dmg, every: c.every, chill: c.chill, own }) }
     if (op === 'bomb') for (let i = 0; i < (c.n || 1); i++) this.zone(c.look, tx + (i ? Math.cos(a + i * 3 - 4.5) * 85 : 0), ty + (i ? Math.sin(a + i * 3 - 4.5) * 85 : 0), c.r, 0.65 + i * 0.15, { dmg: c.dmg, burn: c.burn, stun: c.stun, chill: c.chill, own })
     if (op === 'repair' || op === 'overcharge') { for (const b of this.builds) if (hyp(b.x - x, b.y - y) < c.r) { b.hp = Math.min(b.max, b.hp + b.max * c.fix); if (op === 'overcharge') b.fast = c.t } this.buildsDirty = true }
     if (op === 'turret') for (let i = 0; i < c.n; i++) this.forge(p, tx + i * CELL * 1.5, ty, c)
     if (op === 'heal') this.mend(x, y, c)
     if (op === 'bolts') { const L = near(c.r).sort((m, n) => hyp(m.x - x, m.y - y) - hyp(n.x - x, n.y - y)); for (const m of L.slice(0, c.n)) this.strike(m, c, p) }
+    if (k === 0 && s.ghost) p.dash = Math.max(p.dash, 1.2)
+    if (k === 1 && s.sure) p.sure = this.time + s.sure
+    if (k === 1 && s.lend) for (const q of this.alive) if (!q.down && hyp(q.x - x, q.y - y) < 320) { q.cds = q.cds.map((v, i) => q === p && i === 1 ? v : Math.max(0, v - s.lend)); if (q !== p) this.ev.push(['mend', q.id]) }
     this.ev.push(['skill', p.id, id, Math.round(x), Math.round(y), +a.toFixed(2)])
   }
   strike(m, c, p) { this.ev.push(['bolt', Math.round(m.x), Math.round(m.y)]); if (c.stun) this.stun(m, c.stun); this.hurtMon(m, c.dmg, p); if (c.splash) for (const q of this.mons) if (q !== m && q.hp > 0 && hyp(q.x - m.x, q.y - m.y) < 80) this.hurtMon(q, c.splash, p) }
@@ -329,7 +337,7 @@ export class Game {
     let best = null, bd = 1e9
     for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const cx = (Math.floor(x / CELL) + i + 0.5) * CELL, cy = (Math.floor(y / CELL) + j + 0.5) * CELL, d = hyp(cx - x, cy - y); if (d < bd && canBuild(this, cx, cy)) { bd = d; best = [cx, cy] } }
     if (!best) return
-    const hp = BUILDS[c.b].hp * bite(Math.max(1, this.wave)); this.builds.push({ id: this.nid++, k: c.b, x: best[0], y: best[1], hp, max: hp, cd: 0, lv: 1, ttl: c.t, dmg: c.dmg, balls: c.balls, chain: c.chain, own: p.id }); this.buildsDirty = true
+    const hp = BUILDS[c.b].hp * bite(Math.max(1, this.wave)); this.builds.push({ id: this.nid++, k: c.b, x: best[0], y: best[1], hp, max: hp, cd: 0, lv: 1, ttl: c.t, last: c.last, dmg: c.dmg, balls: c.balls, chain: c.chain, own: p.id }); this.buildsDirty = true
   }
   // Vùng tác dụng. every: đánh nhiều nhịp. Không có every: nổ một lần khi hết giờ
   zone(kind, x, y, r, t, o) { this.zones.push({ kind, x, y, r, t, beat: 0, ...o }); const e = ['zone', kind, Math.round(x), Math.round(y), Math.round(r), +t.toFixed(2)]; if (o.follow) e.push(o.own); if (o.fx) e.push(0, o.fx, o.fy); if (o.vx !== undefined) e.push(0, 0, 0, Math.round(o.vx), Math.round(o.vy)); this.ev.push(e) }
@@ -389,7 +397,7 @@ export class Game {
     if (p) {
       const s = p.s; m.mad = 5
       if (p.whirl > 0) { const v = arms(p.role, p.w).skills[2].v; if (v.leech && !p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.min(d, m.hp) * v.leech) }
-      if (s.crit && this.r() < s.crit) { d *= 2; crit = 1 }
+      if (p.sure > this.time || s.crit && this.r() < s.crit) { d *= 2; crit = 1 }
       if (s.shatter && m.chill > 0) d *= 1 + s.shatter
       if (s.exec && m.hp < m.max * 0.3) d *= 2
       if (s.leech && !p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.min(d, m.hp) * s.leech)
@@ -401,6 +409,8 @@ export class Game {
     this.ev.push(['hit', Math.round(m.x), Math.round(m.y), Math.round(d), crit, m.id, p?.id || 0])
     if (m.hp <= 0) {
       this.stats.kills++
+      if (p?.s.rush) p.cds[2] = Math.max(0, p.cds[2] - 1)
+      if (p?.s.shrap && !(p.shr > this.time)) { p.shr = this.time + 0.2; for (let i = 0; i < 6; i++) this.shoot(m.x, m.y, i * 1.047 + 0.3, 520, 200, this.power(p) * 0.7, 0, p.id, 6, { pierce: 1 }) }
       const D = MONS[m.ty]; let g = 0
       if (D.boss) { g = 1; this.gem += 5 + this.alive.length } else if (this.r() < (m.roam ? 0.06 : 0.1 / Math.sqrt(this.factor)) || m.camp) { g = 1; this.gem++ }
       const v = D.gold * (m.elite ? 6 : m.camp ? 3 : 1) * (D.boss ? 1 : 1 / this.factor); for (const q of this.players.values()) q.gold += v
@@ -725,7 +735,7 @@ export class Game {
 
   stepBuilds(dt) {
     for (const b of this.builds) {
-      if (b.ttl && (b.ttl -= dt) <= 0) { b.hp = 0; continue }
+      if (b.ttl && (b.ttl -= dt) <= 0) { if (b.last) this.zone('bomb', b.x, b.y, 130, 0, { dmg: b.last, own: b.own }); b.hp = 0; continue }
       if (b.fast > 0) b.fast -= dt
       if (b.k === 0 || (b.cd -= dt) > 0) continue
       if (b.k !== 2) {

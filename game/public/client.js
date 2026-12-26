@@ -223,6 +223,7 @@ function onEvent(e) {
   if (t === 'cut') { fx({ k: 'arc', id: a, x: b, y: c, a: d, r: e[5], vx: 0, vy: 0, life: 0.3, col: e[6] % 2 ? '#ff6a8a' : '#c78bff' }); const h = heroOf(a); h.at = 0; h.face = d; h.faceT = performance.now() + 260; smoky(b, c, 3, '#2c2038', 16, 6); au('blade', b, c); au('heavy', b, c, 0.5) }
   if (t === 'mend') { const p = G.last.pm.get(a); if (p) { fx({ k: 'beam', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.6, w: 60, h: 180, col: '#ffe08a', pid: a }); au('heal', p[1], p[2], 0.6) } }
   if (t === 'wing') { const p = G.last.pm.get(a), W = WINGS[b]; if (p) { fx({ k: 'beam', x: p[1], y: p[2], vx: 0, vy: 0, life: 1.6, w: 120, h: 420, col: W.col, pid: a }); wave(p[1], p[2], 110, W.col, 0.9); sparks(p[1], p[2], 40, 26, 320, W.col) } if (a === meId) { keepWing(b); showWing(b, c) } }
+  if (t === 'blood') { const p = G.last.pm.get(a); if (p) { bleed(p[1], p[2], 34); burst(p[1], p[2], '200,20,30', 20, 30, 1.4); wave(p[1], p[2], 70, '#ff2a3a', 0.5); au('dark', p[1], p[2]); if (a === meId) text(p[1], p[2], 'Huyết Chú', '#ff6a6a', 18) } }
   if (t === 'wear') { const p = G.last.pm.get(a); if (p && b) { wave(p[1], p[2], 60, WINGS[b - 1].col, 0.5); sparks(p[1], p[2], 40, 14, 220, WINGS[b - 1].col); au('dash', p[1], p[2]) } }
   if (t === 'stomp') { G.zones.push({ kind: 'boss', x: a, y: b, r: c, t: d, max: d }); setTimeout(() => G && fx({ k: 'boom', x: a, y: b, r: c, vx: 0, vy: 0, life: 0.6, col: '255,80,20' }), d * 1000); setTimeout(() => { if (!G) return; decal({ k: 'crack', x: a, y: b, r: c, life: 4, col: '#ff6a1c' }); au('boom', a, b); G.shake = 1 }, d * 1000); au('warn', a, b, 0.8) }
   if (t === 'line') { G.zones.push({ kind: 'line', x: a, y: b, r: 60, a: c, l: d, w: e[5], t: e[6], max: e[6] }); au('snarl', a, b, 3) }
@@ -295,7 +296,9 @@ document.querySelectorAll('[data-s]').forEach((b, i) => {
   b.addEventListener('click', e => { if (!e.detail) skill(i) })
   b.addEventListener('pointerenter', e => { if (G && e.pointerType !== 'touch') G.showAim = i }); b.addEventListener('pointerleave', () => { if (G) G.showAim = -1 })
 })
-const ready = k => { const p = mine(); return playing() && p && !p[6] && (!k || G.stats?.[k === 1 ? 'e' : 'r']) && !(p[7][k] > 0) && performance.now() >= G.castAt[k] }
+// Huyết Chú: chiêu R chưa hồi vẫn tung được nếu đủ máu để trả
+const bleedable = (p, k) => k === 2 && G.stats?.blood && p[3] > p[4] * G.stats.blood + 1 && performance.now() >= (G.bloodT || 0)
+const ready = k => { const p = mine(); return playing() && p && !p[6] && (!k || G.stats?.[k === 1 ? 'e' : 'r']) && (!(p[7][k] > 0) || bleedable(p, k)) && performance.now() >= G.castAt[k] }
 let holdCast = store.get('localStorage', 'hold') !== '0' // máy tính: giữ phím để ngắm rồi thả, hay bấm là tung ngay
 const figure = k => { const p = mine(), st = G.stats || statsOf(p[12], emptyTree(), [], p[14]); return shape(p[12], p[14], k, calc(p[12], k, st, 1)) }
 function aimStart(k, by) {
@@ -329,7 +332,8 @@ function target(max) { // hướng và khoảng cách thả chiêu: theo chuột
 function skill(k, ga, gd) { // ga, gd: hướng và khoảng cách người chơi tự kéo
   const p = mine(); if (!playing() || !p || p[6]) return
   if (k && !G.stats?.[k === 1 ? 'e' : 'r']) return toast('Chưa học chiêu này. Mở cây kỹ năng để học', 1)
-  if (p[7][k] > 0 || performance.now() < G.castAt[k]) return
+  if (p[7][k] > 0 && !bleedable(p, k) || performance.now() < G.castAt[k]) return
+  if (k === 2) G.bloodT = performance.now() + 3100
   G.castAt[k] = performance.now() + 600; heroOf(meId).at = 0
   fx({ k: 'flare', x: G.me.x, y: G.me.y * PY - 30, vx: 0, vy: 0, life: 0.25, r: 46, col: SKILL_COL[p[12]] }) // phản hồi ngay khi bấm
   const K = arms(p[12], p[14]).skills[k]; let [a, d] = ga !== undefined ? [ga, gd] : target(K.aim); if (ga === undefined && touch && (K.op === 'holy' && !K.v.curse || K.op === 'rescue')) { const f = K.op === 'rescue' && hurtMate(K.aim); [a, d] = f || [a, 0] }
@@ -737,7 +741,7 @@ function hud() {
   const pots = T?.pot || 0; set($('pot').querySelector('i'), String(pots)); $('pot').classList.toggle('lock', !pots); $('pot').classList.toggle('need', pots > 0 && !p[6] && p[3] < p[4] * 0.4)
   document.querySelectorAll('[data-s]').forEach((b, i) => {
     const K = arms(p[12], p[14]).skills[i], has = !i || G.stats?.[i === 1 ? 'e' : 'r'], key = p[12] + '.' + p[14] + '.' + i + '.' + (G.tree[meId]?.ranks || ''); if (b.dataset.v !== key) { b.dataset.v = key; b.querySelector('span').innerHTML = A.svg(K.icon, A.COL[p[12]]); b.title = `${K.name}: ${K.note}\n` + facts(p[12], i, G.stats || statsOf(p[12], emptyTree(), [], p[14]), baseDmg(p[12], G.stats, p[14])).map(f => f.join(': ')).join('\n'); b.setAttribute('aria-label', K.name) }
-    b.classList.toggle('lock', !has); const cd = has ? clamp(p[7][i] / K.cd, 0, 1).toFixed(2) : '0'; if (b.dataset.c !== cd) { b.dataset.c = cd; b.style.setProperty('--cd', cd) } const cc = input.cast?.by === 'pad' && input.cast.k === i; b.classList.toggle('aim', cc); set(b.querySelector('b'), cc && input.cast.pull ? 'Hủy' : has && p[7][i] > 0 ? String(Math.ceil(p[7][i])) : '')
+    b.classList.toggle('lock', !has); const cd = has ? clamp(p[7][i] / K.cd, 0, 1).toFixed(2) : '0'; if (b.dataset.c !== cd) { b.dataset.c = cd; b.style.setProperty('--cd', cd) } const cc = input.cast?.by === 'pad' && input.cast.k === i; b.classList.toggle('blood', p[7][i] > 0 && !!bleedable(p, i)); b.classList.toggle('aim', cc); set(b.querySelector('b'), cc && input.cast.pull ? 'Hủy' : has && p[7][i] > 0 ? String(Math.ceil(p[7][i])) : '')
   })
   $('orb').style.setProperty('--hp', clamp(p[3] / p[4], 0, 1)); set($('orb').lastElementChild, `${p[3]}/${p[4]}`)
   if (T) { set($('lv'), `Cấp ${T.lv}` + (L.b ? `, phép ${L.b}s` : '')); $('xp').firstElementChild.style.transform = `scaleX(${clamp(T.xp, 0, 1)})`; set($('treeBtn').querySelector('i'), T.pts ? String(T.pts) : ''); $('treeBtn').classList.toggle('has', T.pts > 0) }
