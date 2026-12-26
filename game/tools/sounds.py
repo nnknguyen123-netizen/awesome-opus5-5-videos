@@ -329,7 +329,10 @@ REC = {
     'hurt0': [(.37, .55), (1.38, 1.58), (2.08, 2.3)], 'hurt1': [(0, .2), (1.29, 1.55), (2.52, 2.85)], 'hurt2': [(.12, .5), (2.59, 2.86)],
     'hurt3': [(1, 1.33), (2.71, 3.05)], 'hurt4': [(1.25, 1.75)], 'hurt5': [(.51, 1.05)],
     'fall0': [(0, 1.5)], 'fall1': [(.16, .9)], 'fall2': [(.26, 1.25)], 'fall3': [(.17, .7)],
-    'z_say': [(.22, 1.5)], 'z_atk': [(.6, 1.15), (1.55, 2.1), (2.25, 2.85)], 'z_die': [(.95, 1.7), (2.05, 2.58), (2.62, 3.5)], 'd_die': [(.9, 1.8)], 'roar3': [(0, 2.1)]}
+    'z_say': [(.22, 1.5)], 'z_atk': [(.6, 1.15), (1.55, 2.1), (2.25, 2.85)], 'z_die': [(.95, 1.7), (2.05, 2.58), (2.62, 3.5)], 'd_die': [(.9, 1.8)], 'roar3': [(0, 2.1)],
+    'b_say': [(.48, 1.45), (1.35, 2.3)], 'b_atk': [(.4, 1.1), (2.45, 3.2)], 'b_die': [(.85, 2.3)],
+    'roar10': [(.1, 2.2)], 'boss10': [(.12, .9), (.95, 1.7), (1.8, 2.6)], 'bossdie10': [(.18, 3.4)]}
+B['bossdie10'] = B['bossdie']
 def cut(name, a, b):
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, 'voices', name + '.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
     x = fade(x[int(a * SR):int(b * SR)], .006, min(.16, (b - a) * .35)); e = np.sqrt(np.convolve(x * x, np.ones(1300) / 1300, 'same')); return x / (e / e.max() + .12) ** .35 # nén nhẹ cho rõ tiếng nhỏ
@@ -343,9 +346,6 @@ def mock(name, *fs):
 Z, D, R = 'z_atk', 'd_die', 'roar3'
 mock('d_say', lambda: v(D, .45, 1.15, .95), lambda: v(D, .9, 1.75, 1.1), lambda: v(D, .6, 1.5, 1.25))
 mock('d_atk', *[lambda a=a, r=r: mix(.36, (0, 1, v(D, a, a + .42, r)), (.16, .6, unit(modal(.05, [1500, 2700, 4100], .008)))) for a, r in ((1.0, 1.45), (1.2, 1.6))])
-mock('b_say', lambda: room(v('z_say', .22, 1.3, .72), .5, .22), lambda: room(v('z_die', 2.62, 3.4, .66), .5, .22))
-mock('b_atk', *[lambda a=a: mix(.85, (0, 1, v(Z, a, a + .55, .7)), (.16, .6, whoosh(.38, 220, 1200, 1, .5, 1024))) for a in (.6, 2.25)])
-mock('b_die', *[lambda a=a, b=b: room(mix(1.45, (0, 1, v('z_die', a, b, .64)), (1.0, .9, boom(.45, 100, 36, .12))), .5, .22) for a, b in ((.95, 1.7), (2.62, 3.3))])
 mock('p_say', *[lambda r=r: mix(1.1, (0, 1, v('z_say', .3, 1.15, r)), (0, .7, wet(.9, 34, 130, 520))) for r in (.84, .9)])
 mock('p_atk', lambda: mix(.55, (0, 1, v(Z, 1.55, 2.1, 1.15)), (0, .7, wet(.45, 26, 300, 1100))))
 mock('a_say', *[lambda r=r: mix(1.2, (0, 1, v('z_say', .22, 1.2, r)), (.1, .4, unit(grains(.6, 7, lambda: clang(U(600, 1100), .14, .03))))) for r in (.86, .92)])
@@ -353,11 +353,11 @@ mock('a_atk', *[lambda a=a: mix(.7, (0, 1, v(Z, a, a + .55, .85)), (.05, .45, cl
 mock('a_die', *[lambda a=a, b=b: mix(1.15, (0, 1, v('z_die', a, b, .85)), (.35, .75, unit(grains(.6, 11, lambda: clang(U(420, 1200), .3, .06), skew=1.5)))) for a, b in ((.95, 1.7), (2.62, 3.4))])
 mock('c_atk', *[lambda a=a: mix(.55, (0, 1, v(Z, a, a + .5, 1.3)), (.1, .7, fire(.4, 600, .02, .11))) for a in (.6, 2.25)])
 mock('c_die', *[lambda a=a, b=b: room(v('z_die', a, b, 1.3), .6, .4) for a, b in ((.95, 1.7), (2.62, 3.5))])
-mock('roar7', lambda: mix(2.7, (0, 1, v(R, 0, 2.1, .82)), (.05, .3, wet(1.6, 40, 90, 400))))
 mock('roar8', lambda: mix(2.0, (0, 1, v(R, 0, 2.1, 1.28)), (.1, .7, v(D, .45, 1.8, .8))))
 mock('roar9', lambda: room(mix(2.2, (0, 1, v(R, 0, 2.1, 1.08)), (.1, .5, choir((110, 131, 156), 1.7, .2, .7)), (.2, .4, v('z_die', .95, 1.7, .9))), 1.0, .35))
-mock('roar10', lambda: mix(3.2, (0, 1, v(R, 0, 2.1, .68)), (.05, .5, v(R, 0, 2.1, .9)), (0, .5, boom(1.0, 70, 26, .4)), (.1, .35, fire(2.4, 260, .15, 1.0))))
-for k, r in {3: 1.1, 7: .88, 8: 1.4, 9: 1.18, 10: .74}.items(): mock(f'boss{k}', *[lambda a=a, r=r: v(R, a, a + .62, r) for a in (.1, .8)])
+for k, r in {3: 1.1, 8: 1.4, 9: 1.18}.items(): mock(f'boss{k}', *[lambda a=a, r=r: v(R, a, a + .62, r) for a in (.1, .8)])
+mock('boss7', *[lambda a=a: v('b_atk', a, a + .7, .84) for a in (.4, 2.45)])
+mock('roar7', lambda: room(mix(2.4, (0, 1, v('b_die', .85, 2.4, .8)), (.05, .6, v('b_atk', .4, 1.6, .7))), .9, .3))
 mock('bossdie', lambda: room(mix(3.0, (0, 1, v(R, 0, 2.1, .78)), (.9, .7, v('z_die', 2.62, 3.5, .55)), (1.7, 1, boom(1.0, 85, 26, .35)), (1.7, .5, unit(grains(.9, 30, lambda: modal(.08, [U(150, 600), U(600, 1300)], .018), skew=1.5)))), 1.2, .35))
 thud = lambda: mix(.4, (0, 1, boom(.3, 120, 48, .07)), (.02, .25, clang(700, .3, .05)))
 mock('fall4', lambda: room(mix(1.2, (0, 1, v('hurt4', 1.25, 1.84, .78)), (.6, .7, thud())), .4, .2))

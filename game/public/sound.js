@@ -78,7 +78,7 @@ const WET = { boom: 0.6, thunder: 0.7, roar: 0.8, wave: 0.9, day: 0.8, slam: 0.5
 let bank = null, at0 = 0, idx = {}, busy = 0
 async function load() {
   try {
-    const get = f => fetch(`snd/${f}?v=11`).then(r => { if (!r.ok) throw r.status; return f.endsWith('json') ? r.json() : r.arrayBuffer() }), [i, b] = await Promise.all([get('fx.json'), get('fx.mp3')])
+    const get = f => fetch(`snd/${f}?v=12`).then(r => { if (!r.ok) throw r.status; return f.endsWith('json') ? r.json() : r.arrayBuffer() }), [i, b] = await Promise.all([get('fx.json'), get('fx.mp3')])
     const buf = await new Promise((ok, no) => ac.decodeAudioData(b, ok, no)), d = buf.getChannelData(0); let k = 0; while (k < buf.sampleRate * 0.4 && Math.abs(d[k]) < 0.3) k++ // dò tiếng tách đầu tệp
     at0 = k / buf.sampleRate; idx = i; bank = buf; camp()
   } catch (e) { console.warn('Không tải được kho tiếng, dùng tiếng tổng hợp', e) }
@@ -96,7 +96,7 @@ export function play(name, x, y, vol = 1) {
   s.connect(g).connect(p).connect(sfx); busy++; s.onended = () => { busy--; s.disconnect(); g.disconnect(); p.disconnect() }; s.start(t, at0 + q[0], q[1])
 }
 // Chưa tải xong kho tiếng thì tạm dùng tiếng tổng hợp gần giống nhất
-const OLD = { sword: 'blade', dagger: 'blade', cut: 'flesh', stick: 'bone', blunt: 'flesh', axe: 'heavy', hammer: 'heavy', scythe: 'heavy', spin: 'heavy', reap: 'heavy', musket: 'gun', cannon: 'gun', ember: 'flame', burn: 'flame', fireball: 'flame', sizzle: 'flame', fireboom: 'boom', frost: 'ice', frostbolt: 'ice', shock: 'zap', charge2: 'zap', smite: 'holy', holywave: 'holy', hex: 'dark', drain: 'dark', curse: 'ghost', vanish: 'ghost', blink: 'warp', hole: 'warp', ray: 'dark', wind: 'dash', twister: 'dash', leapup: 'dash', taunt: 'shout', shieldhit: 'metal', chain: 'metal', cagehit: 'bone', shatter: 'boom', crackrun: 'slam', meteor: 'fuse', bossdie: 'roar', z_say: 'groan', b_say: 'groan', a_say: 'groan', p_say: 'groan', c_say: 'groan', d_say: 'snarl', z_die: 'die', b_die: 'die', a_die: 'die', c_die: 'die', d_die: 'yelp' }
+const OLD = { sword: 'blade', dagger: 'blade', cut: 'flesh', stick: 'bone', blunt: 'flesh', axe: 'heavy', hammer: 'heavy', scythe: 'heavy', spin: 'heavy', reap: 'heavy', musket: 'gun', cannon: 'gun', ember: 'flame', burn: 'flame', fireball: 'flame', sizzle: 'flame', fireboom: 'boom', frost: 'ice', frostbolt: 'ice', shock: 'zap', charge2: 'zap', smite: 'holy', holywave: 'holy', hex: 'dark', drain: 'dark', curse: 'ghost', vanish: 'ghost', blink: 'warp', hole: 'warp', ray: 'dark', wind: 'dash', twister: 'dash', leapup: 'dash', taunt: 'shout', shieldhit: 'metal', chain: 'metal', cagehit: 'bone', shatter: 'boom', crackrun: 'slam', meteor: 'fuse', bossdie: 'roar', bossdie10: 'roar', z_say: 'groan', b_say: 'groan', a_say: 'groan', p_say: 'groan', c_say: 'groan', d_say: 'snarl', z_die: 'die', b_die: 'die', a_die: 'die', c_die: 'die', d_die: 'yelp' }
 for (let i = 0; i < 6; i++) { OLD['hurt' + i] = 'ouch'; OLD['fall' + i] = 'fall' }
 for (const i of [3, 7, 8, 9, 10]) OLD['roar' + i] = 'roar'
 function synth(name, x, y, vol) {
