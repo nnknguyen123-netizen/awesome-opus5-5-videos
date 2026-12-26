@@ -5,43 +5,59 @@
 <title>Hold Your Fire</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="style.css">
-<style>#home p{margin:0;font-size:16px;color:var(--dim)}#go:disabled{opacity:.7}#menu section{gap:12px}#menu #note:empty{display:none}#menu #note{color:var(--ink)}</style>
+<style>#home p{margin:0;font-size:16px;color:var(--dim)}#menu section{gap:10px}#menu #note:empty{display:none}#menu #note{color:var(--ink)}#join{display:flex;gap:10px}#join input{flex:1;min-width:0;text-transform:uppercase}#srv{display:grid;gap:6px}#where{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px;color:var(--dim)}#where span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#where button{padding:4px 12px;font-size:15px}[hidden]{display:none!important}</style>
 </head>
 <body>
 <main id="menu">
   <h1>Hold Your Fire</h1>
   <section id="home">
-    <form id="f" style="display:grid;gap:10px">
-      <label for="url">Link máy chủ của nhóm</label>
-      <input id="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="ten-game.onrender.com">
-      <button id="go" class="main">Chơi chung</button>
-    </form>
+    <label for="name">Tên của bạn</label>
+    <input id="name" maxlength="14" autocomplete="off" placeholder="Ví dụ: Tèo">
+    <div id="srv"><label for="url">Link máy chủ của nhóm (chỉ nhập một lần)</label><input id="url" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="ten-game.onrender.com"></div>
+    <div id="acts1" style="display:grid;gap:10px">
+      <button id="make" class="main">Tạo phòng</button>
+      <form id="join"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Mã phòng" aria-label="Mã phòng"><button>Vào phòng</button></form>
+      <button id="solo">Chơi một mình, không cần mạng</button>
+    </div>
     <p id="note" role="status"></p>
-    <button id="solo">Chơi một mình, không cần mạng</button>
+    <button id="stop" hidden>Dừng</button>
+    <div id="where" hidden><span></span><button id="change">Đổi</button></div>
   </section>
 </main>
 <script>
-const $ = id => document.getElementById(id), note = t => { $('note').textContent = t }
-$('url').value = localStorage.getItem('server') || ''
-if (location.search === '?loi=1') { note('Không mở được máy chủ này. Kiểm tra lại link hoặc mạng.'); history.replaceState(null, '', 'app.html') }
+const $ = id => document.getElementById(id), note = t => { $('note').textContent = t }, get = k => localStorage.getItem(k) || ''
+const DEFAULT = '' // máy chủ mặc định, để trống thì hỏi người chơi
+$('name').value = get('ten'); $('url').value = get('server') || DEFAULT
+const server = edit => { const h = get('server') || DEFAULT; $('srv').hidden = !!h && !edit; $('where').hidden = !h || !!edit; $('where').firstElementChild.textContent = 'Máy chủ: ' + h }
+server()
+if (location.search === '?loi=1') { server(1); note('Không mở được máy chủ này. Kiểm tra lại link hoặc mạng.'); history.replaceState(null, '', 'app.html') }
 try { new Function('let a; a ??= 1') } catch { note('Máy đang dùng bản Android System WebView cũ. Vào CH Play cập nhật ứng dụng này và Chrome rồi mở lại game.') }
-$('solo').onclick = () => { location.href = 'index.html' }
+$('change').onclick = () => { server(1); $('url').focus() }
+const ten = () => { localStorage.setItem('ten', $('name').value.trim()); return '&ten=' + encodeURIComponent($('name').value.trim()) }
+$('solo').onclick = () => { location.href = 'index.html?vao=mot' + ten() }
 let run = 0
-$('f').onsubmit = async e => {
-  e.preventDefault(); let u
-  if ($('go').dataset.wait) { run++; delete $('go').dataset.wait; $('go').textContent = 'Chơi chung'; return note('') }
-  try { u = new URL(/^https?:\/\//i.test($('url').value.trim()) ? $('url').value.trim() : 'https://' + $('url').value.trim()); u.protocol = 'https:'; if (!u.hostname.includes('.')) throw 0 } catch { return note('Dán link Render của nhóm vào ô trên, ví dụ ten-game.onrender.com') }
-  localStorage.setItem('server', u.host); $('url').blur()
-  const me = ++run, t0 = Date.now(); $('go').dataset.wait = 1; $('go').textContent = 'Dừng'
+const busy = on => { $('acts1').hidden = on; $('stop').hidden = !on }
+const stop = t => { run++; busy(false); note(t) }
+$('stop').onclick = () => stop('')
+async function online(go) {
+  const t = $('url').value.trim(); let u
+  try { u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); u.protocol = 'https:'; if (!u.hostname.includes('.')) throw 0 } catch { server(1); return note('Muốn chơi chung thì dán link game trên Render vào ô trên, dạng ten-game.onrender.com') }
+  if (/^(www\.|dashboard\.)?render\.com$/.test(u.hostname)) { server(1); return note('Đây là trang quản lý của Render. Cần link của game, dạng ten-game.onrender.com, nằm ở đầu trang service.') }
+  document.activeElement.blur(); const me = ++run, t0 = Date.now(), ping = u.origin + '/api/ping'; busy(true)
   while (me === run) { // máy chủ miễn phí có thể đang ngủ, chờ nó dậy rồi mới vào
     const s = Math.round((Date.now() - t0) / 1000); note(s < 4 ? 'Đang kết nối...' : `Đang đánh thức máy chủ, thường mất khoảng 1 phút (${s} giây)`)
     const c = new AbortController(), k = setTimeout(() => c.abort(), 20000)
-    try { await fetch(u.origin + '/api/ping', { mode: 'no-cors', cache: 'no-store', signal: c.signal }); if (me === run) location.href = u.origin + '/' + u.search; return } catch {}
-    clearTimeout(k)
-    if (s > 100) { run++; delete $('go').dataset.wait; $('go').textContent = 'Chơi chung'; return note('Máy chủ không trả lời. Kiểm tra lại link hoặc mạng.') }
+    try {
+      await fetch(ping, { mode: 'no-cors', cache: 'no-store', signal: c.signal }); if (me !== run) return
+      localStorage.setItem('server', u.host); location.href = u.origin + '/?vao=' + go + ten(); return
+    } catch {} finally { clearTimeout(k) }
+    if (me !== run) return
+    if (s > 100) { server(1); return stop('Máy chủ không trả lời. Kiểm tra lại link hoặc mạng.') }
     await new Promise(r => setTimeout(r, 1500))
   }
 }
+$('make').onclick = () => online('tao')
+$('join').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (c.length !== 4) return note('Mã phòng gồm 4 chữ cái'); online('phong&p=' + c) }
 </script>
 </body>
 </html>

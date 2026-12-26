@@ -66,7 +66,8 @@ function local() {
 const myName = () => $('name').value.trim() || 'Người chơi'
 const say = t => set($('msg'), t)
 function connect(msg) { say(msg ? 'Đang kết nối...' : ''); store.set('localStorage', 'name', $('name').value); conn?.close(); solo = !msg; code = null; conn = msg ? online(msg) : local() }
-function leave() { conn?.close(); conn = null; code = null; lobby = null; G = null; store.set('sessionStorage', 'code', null); closePanel(); show() }
+const IN_APP = location.hostname.endsWith('.invalid') // phần chơi một mình nằm trong app Android, sảnh chính ở app.html
+function leave() { if (IN_APP) return location.replace('app.html'); conn?.close(); conn = null; code = null; lobby = null; G = null; store.set('sessionStorage', 'code', null); closePanel(); show() }
 
 function onMsg(d) {
   if (d.t === 'you') { meId = d.id; code = d.code; store.set('sessionStorage', 'code', d.code || null); say(''); if (G) { G.snaps = []; G.off = null; G.pend = [] } }
@@ -974,8 +975,11 @@ $('copy').onclick = async () => { const u = `${location.origin}/?p=${lobby.code}
 $('name').value = store.get('localStorage', 'name') || ''
 { // Nơi chỉ có file tĩnh, không có máy chủ, thì chỉ mở chế độ một mình
   const off = () => { $('net').hidden = true; $('solo').className = 'main'; say('Bản này chỉ chơi một mình. Muốn chơi chung thì cần bật máy chủ.') }
-  const inv = (new URLSearchParams(location.search).get('p') || '').slice(0, 4).toUpperCase(); if (inv) $('code').value = inv
-  fetch('api/ping').then(r => r.json()).then(j => { if (j.game !== 'giu-lua') return off(); const c = store.get('sessionStorage', 'code'); if (c && !conn && (!inv || inv === c)) connect({ t: 'join', code: c }) }).catch(off)
+  // App Android đã hỏi tên và việc cần làm ở màn hình đầu: vao=tao (tạo phòng), vao=phong (vào phòng p), vao=mot (chơi một mình)
+  const Q = new URLSearchParams(location.search), vao = Q.get('vao'), ten = Q.get('ten'); if (ten) $('name').value = ten.slice(0, 14)
+  const inv = (Q.get('p') || '').slice(0, 4).toUpperCase(); if (inv) $('code').value = inv
+  if (vao) history.replaceState(null, '', location.pathname + (inv ? '?p=' + inv : ''))
+  if (vao === 'mot') connect(null); else fetch('api/ping').then(r => r.json()).then(j => { if (j.game !== 'giu-lua') return off(); if (vao === 'tao') return connect({ t: 'create' }); if (vao === 'phong' && inv.length === 4) return connect({ t: 'join', code: inv }); const c = store.get('sessionStorage', 'code'); if (c && !conn && (!inv || inv === c)) connect({ t: 'join', code: c }) }).catch(off)
 }
 fit(); show(); requestAnimationFrame(frame)
 A.load(view, k => { $('load').firstElementChild.style.transform = `scaleX(${k})` }, slow => A.sharp(zoom() / cam * 0.6 * (slow || gfx === 1 ? 0.6 : best()))).then(() => { quality(); loaded = true; for (const q of lobby?.list || []) A.want(heroName(q.role, q.w)); A.want('mon2').then(() => { A.want('mon4'); A.want('mon3') }); $('load').hidden = true }).catch(() => { $('load').lastElementChild.textContent = 'Không tải được hình hoặc trình duyệt tắt WebGL. Tải lại trang để thử lại.' })
