@@ -1,4 +1,4 @@
-# 5 Anh Em Giữ Lửa
+# Hold Your Fire
 
 Game hành động dark fantasy co-op cho 1 đến 5 người, chơi trên trình duyệt máy tính và điện thoại, không cần cài đặt. Giữ đống lửa cháy qua 40 đợt quái, cứ 5 đợt có trùm. Hạ Ma Vương ở đợt 40 là thắng. Một ván trọn vẹn khoảng 25 phút.
 
