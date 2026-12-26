@@ -88,3 +88,28 @@ test('bù trễ mạng: chém trúng theo vị trí quái mà người chơi nh�
   }
   assert.equal(hit(true), true); assert.equal(hit(false), false)
 })
+
+test('ban ngày có quái đi săn và sự kiện, không im ắng', () => {
+  let busy = 0, n = 0, quests = 0
+  for (const seed of [1, 2, 3]) {
+    const g = new Game(seed); g.addPlayer(1, 0)
+    for (let i = 0; i < 75 * 30; i++) { const p = g.players.get(1); p.hp = 999; g.step(); n++; if (g.quests.length || g.mons.some(m => m.roam && Math.hypot(m.x - p.x, m.y - p.y) < 700)) busy++; quests += g.ev.filter(e => e[0] === 'quest' && e[2] === 0).length; g.flush() }
+  }
+  assert.ok(busy / n > 0.6, `chỉ bận ${busy / n}`); assert.ok(quests >= 3)
+})
+test('quái vung tay lấy đà nên lùi kịp thì né được', () => {
+  const hit = dodge => {
+    const g = new Game(4), p = g.addPlayer(1, 0); g.mons = []; p.x = 1600; p.y = 1300; const m = g.spawn(0, 1625, 1300); m.cd = 0; m.roam = 1; const hp = p.hp
+    for (let i = 0; i < 25; i++) { g.step(); if (dodge && m.wind > 0) p.x = 1480; if (p.hp < hp) return true; if (dodge && m.wind <= 0 && m.wt) return false }
+    return false
+  }
+  assert.equal(hit(false), true); assert.equal(hit(true), false)
+})
+test('Tế Đàn ban phép, Rương Nguyền trả thưởng sau khi hạ hết quái', () => {
+  const g = new Game(6), p = g.addPlayer(1, 0); g.mons = []; p.x = 1700; p.y = 1500
+  const base = g.dmg(p), q = { id: 1, k: 1, x: 1700, y: 1500, st: 0, prog: 0.99, wait: 50, mobs: [], t: 9 }; g.quests = [q]; for (let i = 0; i < 9; i++) g.step()
+  assert.ok(g.bless > 0 && g.dmg(p) > base); assert.equal(g.quests.length, 0)
+  g.mons = []; g.roamT = 99; g.quests = [{ id: 2, k: 0, x: 1700, y: 1500, st: 0, prog: 0, wait: 50, mobs: [], t: 0 }]; const gem = g.gem
+  for (let i = 0; i < 90 && g.quests.length; i++) { p.hp = 500; g.step(); for (const m of g.quests[0]?.mobs || []) m.hp = 0 }
+  assert.equal(g.quests.length, 0); assert.ok(g.gem > gem)
+})

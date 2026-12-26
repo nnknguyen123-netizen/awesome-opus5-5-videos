@@ -65,9 +65,9 @@ export function cape(w0, w1, h, o = {}) {
     pos.push(a * w, -v * hh, -out * v * v - 0.05 + a * a * curve * 4 * (1 - v * 0.4) + Math.sin(u * 19 + s) * fold * v + Math.sin(u * 7 + v * 3 + s) * fold * v); uv.push(u * 2, v * 2)
     if (i < nx && j < ny) { const k = j * (nx + 1) + i; idx.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2) }
   }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); g.userData.cloth = { base: Float32Array.from(pos), v: Float32Array.from({ length: pos.length / 3 }, (_, i) => Math.floor(i / (nx + 1)) / ny), out }; return g
 }
-export const skirt = (r0, r1, h, o = {}) => { const { rag = 0.2, fold = 0.03, s = 0, n = 48, gap = 0 } = o, pos = [], uv = [], idx = [], m = 10; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const v = j / m, a = gap + (i / n) * (Math.PI * 2 - gap * 2), r = mix(r0, r1, v) + Math.sin(a * 11 + s) * fold * v, hh = h * (1 - rag * (0.5 + 0.5 * Math.sin(i * 1.9 + s))); pos.push(Math.sin(a) * r, -v * hh, Math.cos(a) * r * 0.85); uv.push(i / n * 4, v); if (i < n && j < m) { const k = j * (n + 1) + i; idx.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2) } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g }
+export const skirt = (r0, r1, h, o = {}) => { const { rag = 0.2, fold = 0.03, s = 0, n = 48, gap = 0 } = o, pos = [], uv = [], idx = [], m = 10; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const v = j / m, a = gap + (i / n) * (Math.PI * 2 - gap * 2), r = mix(r0, r1, v) + Math.sin(a * 11 + s) * fold * v, hh = h * (1 - rag * (0.5 + 0.5 * Math.sin(i * 1.9 + s))); pos.push(Math.sin(a) * r, -v * hh, Math.cos(a) * r * 0.85); uv.push(i / n * 4, v); if (i < n && j < m) { const k = j * (n + 1) + i; idx.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2) } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); g.userData.cloth = { base: Float32Array.from(pos), v: Float32Array.from({ length: pos.length / 3 }, (_, i) => Math.floor(i / (n + 1)) / m), skirt: 1 }; return g }
 
 // Khung xương người. +z là phía trước. Tay phải nằm ở -x
 export function rig(o = {}) {
@@ -82,26 +82,63 @@ export function rig(o = {}) {
 }
 const S = Math.sin, PI = Math.PI
 export const setPose = (j, p) => { for (const k in p) j[k]?.rotation.set(...p[k]) }
+// ---------- Chuyển động ----------
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t)
+const key = (t, k) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return mix(k[i - 1][1], k[i][1], ease((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]))); return k[k.length - 1][1] }
+// Vải bay: gợn sóng chạy từ vai xuống gấu. push là gió thổi ngược hướng đi, swing là vung ngang
+export function wave(root, ph, amt, push = 0, swing = 0) {
+  root.traverse(m => {
+    const c = m.geometry?.userData.cloth; if (!c) return
+    const p = m.geometry.attributes.position, b = c.base, back = c.out > 0
+    for (let i = 0; i < p.count; i++) {
+      const v = c.v[i], x = b[i * 3], y = b[i * 3 + 1], z = b[i * 3 + 2], w = v * v
+      if (c.skirt) { const a = Math.atan2(x, z), k = 1 + Math.sin(ph * 2 + a * 2) * amt * 0.8 * v; p.setXYZ(i, x * k + swing * 0.25 * w, y, z * k - push * 0.3 * w); continue }
+      const q = back ? 1 : 0.3
+      p.setXYZ(i, x + (Math.sin(ph - v * 2.6 + x * 3) * amt * 0.9 + swing) * w * q, y + push * 0.45 * w * q, z - (push * w + Math.sin(ph * 2 - v * 4 + x * 5) * amt * v) * q)
+    }
+    p.needsUpdate = true; m.geometry.computeVertexNormals()
+  })
+}
+const MOVE = { // k: -1 lấy đà, 1 vung hết
+  slash: (p, k) => { p.spine = [0.1 + k * 0.16, -k * 0.75, k * 0.08]; p.chest = [k * 0.08, -k * 0.35, 0]; p.shR = [-1.75 + k * 0.8, -k * 0.75, -0.9 + k * 0.8]; p.elR = [-1.0 + k * 0.85, 0, 0]; p.haR = [0.35 + k * 0.55, 0, 0]; p.shL = [-0.2 + k * 0.45, 0, 0.45]; p.elL = [-0.9, 0, 0] },
+  smash: (p, k) => { p.spine = [0.08 + k * 0.5, k * 0.1, 0]; p.chest = [k * 0.22, 0, 0]; p.shR = [-2.0 + k * 1.2, 0, 0.25]; p.shL = [-2.0 + k * 1.2, 0, -0.25]; p.elR = [-0.7 + k * 0.5, 0, 0]; p.elL = [-0.8 + k * 0.5, 0, 0] },
+  bow: (p, k) => { const d = Math.max(0, -k), r = Math.max(0, k); p.spine = [-0.05 * d + 0.06 * r, 0.75, 0]; p.shL = [-1.5 + r * 0.1, 0.75, 0.1]; p.elL = [-0.08 - r * 0.12, 0, 0]; p.shR = [-1.45 + r * 0.25, -0.35 - d * 0.6 - r * 0.5, -0.5 - r * 0.25]; p.elR = [-1.7 - d * 0.55 + r * 0.7, 0, 0]; p.head = [0, -0.6, 0] },
+  cast: (p, k) => { p.spine = [-0.04 + k * 0.24, -k * 0.4, 0]; p.chest = [k * 0.12, 0, 0]; p.shR = [-1.35 - k * 0.35, 0, -0.2]; p.elR = [-0.95 + k * 0.85, 0, 0]; p.shL = [-0.8 - k * 0.6, 0, 0.55 + k * 0.2]; p.elL = [-0.8 + k * 0.3, 0, 0] },
+  dual: (p, k) => { p.spine = [0.28, -k * 0.65, 0]; p.chest = [0, -k * 0.3, 0]; p.shR = [-1.35 + k * 0.5, -k * 0.9, -0.7]; p.elR = [-1.0 + k * 0.75, 0, 0]; p.shL = [-1.35 - k * 0.45, -k * 0.8, 0.7]; p.elL = [-0.95 - k * 0.4, 0, 0] },
+  claw: (p, k, h) => { p.spine = [h * 0.6 + 0.1 + k * 0.36, -k * 0.45, 0]; p.chest = [k * 0.15, -k * 0.2, 0]; p.shR = [-1.8 + k * 0.95, 0, -0.75 + k * 0.5]; p.shL = [-1.5 + k * 0.6, 0, 0.8 - k * 0.45]; p.elR = [-0.95 + k * 0.6, 0, 0]; p.elL = [-1.0 + k * 0.5, 0, 0]; p.head = [-0.3 - h, k * 0.2, 0] }
+}
 export function humanPose(j, anim, t, o = {}) {
-  const { hunch = 0, base = {}, style = 'slash', wide = 0.1, stride = 0.62 } = o
-  const p = { body: [0, 0, 0], spine: [hunch, 0, 0], chest: [hunch * 0.4, 0, 0], head: [-hunch * 0.9, 0, 0], shR: [0.05, 0, -0.22], shL: [0.05, 0, 0.22], elR: [-0.45, 0, 0], elL: [-0.45, 0, 0], thR: [-0.08, 0, -wide], thL: [0.08, 0, wide], knR: [0.12, 0, 0], knL: [0.12, 0, 0], ftR: [0, 0, 0], ftL: [0, 0, 0], haR: [0, 0, 0], haL: [0, 0, 0], ...base }
-  const plus = (k, x, y = 0, z = 0) => { p[k] = [p[k][0] + x, p[k][1] + y, p[k][2] + z] }
-  let y = 0
-  if (anim === 'walk') {
-    const a = t * PI * 2, s = S(a)
-    p.thR = [-s * stride - 0.12, 0, -wide]; p.thL = [s * stride - 0.12, 0, wide]
-    p.knR = [Math.max(0.08, S(a + 2.0 + PI) * 0.95), 0, 0]; p.knL = [Math.max(0.08, S(a + 2.0) * 0.95), 0, 0]
-    plus('shR', s * 0.38); plus('shL', -s * 0.38); plus('spine', 0.13, s * 0.14); plus('body', 0, -s * 0.1, S(a * 2) * 0.02); y = Math.abs(Math.cos(a)) * 0.05 - 0.05
-  } else if (anim === 'attack') {
-    p.thR = [0.28, 0, -wide - 0.05]; p.thL = [-0.42, 0, wide + 0.05]; p.knR = [0.35, 0, 0]; p.knL = [0.5, 0, 0]; y = -0.06
-    const k = t < 0.3 ? -t / 0.3 : t < 0.6 ? -1 + (t - 0.3) / 0.3 * 2 : 1 - (t - 0.6) / 0.4 * 0.55 // -1 lấy đà, 1 vung hết
-    if (style === 'slash') { plus('spine', 0.1 + k * 0.12, -k * 0.65); p.shR = [-1.75 + k * 0.75, -k * 0.7, -0.9 + k * 0.75]; p.elR = [-0.9 + k * 0.75, 0, 0]; p.haR = [0.35 + k * 0.45, 0, 0] }
-    if (style === 'smash') { plus('spine', 0.1 + k * 0.42, 0); p.shR = [-2.0 + k * 1.15, 0, 0.25]; p.shL = [-2.0 + k * 1.15, 0, -0.25]; p.elR = [-0.7 + k * 0.45, 0, 0]; p.elL = [-0.8 + k * 0.45, 0, 0] }
-    if (style === 'bow') { plus('spine', 0, 0.75); p.shL = [-1.5, 0.75, 0.1]; p.elL = [-0.08, 0, 0]; p.shR = [-1.45, -0.35 - Math.max(0, -k) * 0.5, -0.5]; p.elR = [-1.7 - Math.max(0, -k) * 0.5, 0, 0]; p.head = [0, -0.6, 0] }
-    if (style === 'cast') { plus('spine', k * 0.2, -k * 0.35); p.shR = [-1.25 - k * 0.35, 0, -0.15]; p.elR = [-0.9 + k * 0.7, 0, 0]; p.shL = [-0.8 - k * 0.5, 0, 0.5]; p.elL = [-0.7, 0, 0] }
-    if (style === 'dual') { plus('spine', 0.25, -k * 0.5); p.shR = [-1.35 + k * 0.45, -k * 0.8, -0.7]; p.elR = [-0.9 + k * 0.6, 0, 0]; p.shL = [-1.35 - k * 0.35, -k * 0.7, 0.7]; p.elL = [-0.9 - k * 0.3, 0, 0] }
-    if (style === 'claw') { plus('spine', 0.1 + k * 0.3, -k * 0.35); p.shR = [-1.7 + k * 0.8, 0, -0.7 + k * 0.4]; p.shL = [-1.7 + k * 0.8, 0, 0.7 - k * 0.4]; p.elR = p.elL = [-0.9 + k * 0.5, 0, 0]; p.head = [-0.3 - hunch, 0, 0] }
+  const { hunch = 0, base = {}, style = 'slash', wide = 0.1, stride = 0.62, limp = 0 } = o
+  const rest = () => ({ body: [0, 0, 0], spine: [hunch, 0, 0], chest: [hunch * 0.4, 0, 0], head: [-hunch * 0.9, 0, 0], shR: [0.05, 0, -0.22], shL: [0.05, 0, 0.22], elR: [-0.45, 0, 0], elL: [-0.45, 0, 0], thR: [-0.08, 0, -wide], thL: [0.08, 0, wide], knR: [0.12, 0, 0], knL: [0.12, 0, 0], ftR: [0, 0, 0], ftL: [0, 0, 0], haR: [0, 0, 0], haL: [0, 0, 0], ...base })
+  const p = rest(), plus = (k, x, y = 0, z = 0) => { p[k] = [p[k][0] + x, p[k][1] + y, p[k][2] + z] }
+  const legs = (a, k = 1) => { // chân: chạm gót, dồn trọng tâm, đẩy mũi, co gối đưa chân tới
+    for (const [c, sg, f] of [['R', -1, a], ['L', 1, a + PI]]) {
+      const s = S(f), sw = Math.max(0, S(f + 1.9)), lim = c === 'L' ? 1 - limp : 1
+      p['th' + c] = [(-s * stride * lim - 0.14 - sw * 0.16) * k, 0, sg * wide]; p['kn' + c] = [0.1 + (sw ** 1.4 * 1.15 * lim + Math.max(0, -S(f + 0.5)) * 0.16) * k, 0, 0]; p['ft' + c] = [(-Math.max(0, S(f + 0.3)) * 0.28 + Math.max(0, -S(f + 0.5)) * 0.35) * k, 0, 0]
+    }
+    const s = S(a), side = S(a + 0.5); p.body = [0.03, s * 0.17 * k, -side * 0.065 * k]; return (-0.055 + Math.abs(Math.cos(a)) * 0.075) * k - (limp ? Math.max(0, S(a)) * 0.05 : 0)
   }
-  setPose(j, p); j.body.position.y = j.hip + y; j.root.rotation.x = 0; j.root.position.y = 0
+  let y = 0, ph = t * PI * 2, amt = 0.03, push = 0, swing = 0, rx = 0, ry = 0, rz = 0
+  if (anim === 'idle') { const b = S(ph), c = S(ph - 0.9); plus('chest', -b * 0.035); plus('spine', b * 0.02, 0, c * 0.012); plus('head', b * 0.02, c * 0.05); plus('shR', b * 0.03, 0, -b * 0.045); plus('shL', b * 0.03, 0, b * 0.045); plus('elR', -c * 0.05); plus('elL', -c * 0.05); y = -0.012 + b * 0.012; p.knR[0] += 0.05 - b * 0.03; p.knL[0] += 0.05 - b * 0.03; p.thR[0] -= 0.03 - b * 0.015; p.thL[0] -= 0.03 - b * 0.015 }
+  if (anim === 'walk') {
+    y = legs(ph); const s = S(ph), l = S(ph - 0.45), b = S(ph * 2 + 0.6)
+    plus('spine', 0.12 + b * 0.025, -s * 0.22, S(ph + 0.5) * 0.05); plus('chest', b * 0.02, -s * 0.16); plus('head', -0.08 - b * 0.03, s * 0.2, 0)
+    plus('shR', l * 0.5, 0, -0.04); plus('shL', -l * 0.5, 0, 0.04); plus('elR', -Math.max(0, -l) * 0.45 - 0.08); plus('elL', -Math.max(0, l) * 0.45 - 0.08); amt = 0.075; push = 0.3 + b * 0.05; swing = -S(ph - 0.8) * 0.08
+  }
+  if (anim === 'attack' || anim === 'runatk') {
+    const k = key(t, [[0, -0.15], [0.3, -1], [0.36, -1.05], [0.52, 1.05], [0.64, 1.15], [1, 0.25]]), w = ease(t / 0.16) * (1 - ease((t - 0.72) / 0.28)), q = rest()
+    MOVE[style](q, k, hunch); for (const n in q) p[n] = p[n].map((v, i) => mix(v, q[n][i], w))
+    if (anim === 'runatk') { y = legs(ph * 0.5 + (o.phase || 0)); amt = 0.07; push = 0.28 } else { // bước dồn lên theo đòn
+      const st = ease((t - 0.2) / 0.3) * (1 - ease((t - 0.74) / 0.26)); p.thR = [0.1 + st * 0.42, 0, -wide - 0.05]; p.thL = [-0.1 - st * 0.72, 0, wide + 0.05]; p.knR = [0.16 + st * 0.28, 0, 0]; p.knL = [0.16 + st * 0.6, 0, 0]; p.ftR = [st * 0.3, 0, 0]; y = -0.02 - st * 0.11; amt = 0.05
+    }
+    push += -k * 0.08 * w + 0.1 * w; swing = k * 0.16 * w
+  }
+  if (anim === 'hurt') { plus('spine', -0.3, 0.3, 0.1); plus('chest', -0.2, 0.15); plus('head', -0.35, -0.2, 0.15); plus('shR', -0.4, 0, -0.55); plus('shL', -0.5, 0, 0.6); plus('elR', -0.4); plus('elL', -0.5); p.thR = [0.35, 0, -wide - 0.1]; p.thL = [-0.4, 0, wide + 0.1]; p.knR = [0.45, 0, 0]; p.knL = [0.35, 0, 0]; y = -0.08; push = -0.25; amt = 0.08; swing = 0.15 }
+  if (anim === 'die') { // khuỵu gối, gập người rồi đổ ngửa
+    const a = ease(t / 0.4), b = ease((t - 0.3) / 0.6); plus('spine', -0.25 * a + 0.1 * b, 0.35 * a, 0.18 * a); plus('head', -0.45 * a + b * 0.3, 0.3 * a, 0.25 * a); p.shR = [mix(p.shR[0], -1.2, a) + b * 1.1, 0, mix(p.shR[2], -1.35, b)]; p.shL = [mix(p.shL[0], -0.9, a) + b * 0.7, 0, mix(p.shL[2], 1.2, b)]
+    p.thR = [mix(-0.5 * a, -0.35, b), 0, -wide - 0.15 * b]; p.thL = [mix(-0.25 * a, -0.1, b), 0, wide + 0.2 * b]; p.knR = [mix(1.1 * a, 0.75, b), 0, 0]; p.knL = [mix(0.9 * a, 0.25, b), 0, 0]; y = -0.24 * a * (1 - b); rx = -1.5 * b; ry = 0.16 * b; rz = 0.12 * a; amt = 0.04; push = -0.2 * a
+  }
+  setPose(j, p); j.body.position.y = j.hip + y; j.root.rotation.x = rx; j.root.rotation.z = rz; j.root.position.y = ry
   if (anim === 'down') { j.root.rotation.x = -1.5; j.root.position.y = 0.16; j.shR.rotation.set(0, 0, -1.1); j.shL.rotation.set(0, 0, 0.8); j.thR.rotation.set(-0.3, 0, -0.2); j.knR.rotation.set(0.7, 0, 0) }
+  wave(j.root, ph, amt, push, swing)
 }

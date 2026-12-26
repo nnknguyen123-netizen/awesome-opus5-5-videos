@@ -56,6 +56,17 @@ Gửi link `trycloudflare.com` hiện ra cho cả nhóm. Máy đó phải mở s
 
 Hiệp Sĩ (đỡ đòn), Cung Thủ (đánh xa), Thợ Rèn (xây dựng), Tư Tế (hồi máu), Sát Thủ (trinh sát). Mỗi vai có cây riêng gồm 3 nhánh, 12 ô, 3 chiêu. Hạ quái và sống qua đêm để lên cấp, mỗi cấp được 1 điểm. Một ván đủ khoảng 15 điểm trong khi cây cần 27, nên phải chọn hướng.
 
+## Ban ngày
+
+Tốp quái nhỏ liên tục đi săn người chơi. Ngoài ra có 4 loại sự kiện, mũi tên ở mép màn hình chỉ đường:
+
+- Rương Nguyền: mở rương rồi hạ hết quái trồi lên để nhận ngọc
+- Tế Đàn: đứng trong vòng 7 giây để cả nhóm đánh mạnh và chạy nhanh hơn
+- Đầu Lĩnh: quái to, máu dày, rơi ngọc và vật liệu
+- Bầy Săn: cả bầy Quỷ Khuyển lao tới
+
+Nếu máy bị giật: mở Cách chơi, bấm nút Hình ảnh để chuyển sang chế độ nhẹ.
+
 ## Cấu trúc
 
 - `public/sim.js`: luật chơi và mọi chỉ số (máu, giá, số quái, thời gian ngày đêm). Muốn chỉnh độ khó thì sửa ở đây.

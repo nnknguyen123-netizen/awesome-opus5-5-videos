@@ -2,22 +2,29 @@
 import { GL } from './gl.js'
 export const PY = 0.743 // máy quay nhìn xiên 48 độ nên trục dọc của mặt đất ngắn lại
 export const COL = ['#5aa9ff', '#6be07a', '#ff8a3a', '#ffd879', '#b96bff']
-export const FRAMES = 13
-const V = '?v=2', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
+const V = '?v=3', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
 let META = null
 export let R = null
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 const cols = {}
 const rgb = c => cols[c] ??= c[0] === '#' ? (c.length === 4 ? [...c.slice(1)].map(x => parseInt(x + x, 16)) : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))) : c.split(',').map(Number)
+async function sheet(k) { // giải nén ngoài luồng chính để không khựng hình
+  const b = await (await fetch(`img/${k}.webp${V}`)).blob()
+  try { return await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }) } catch { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return i }
+}
+const asked = {}; let chain = Promise.resolve()
+export const has = k => !!R?.tex[k]
+export const want = k => asked[k] ??= chain = chain.then(async () => { R.add(k, await sheet(k)) }).catch(() => { delete asked[k] }) // tải lần lượt từng nhân vật khi cần
 export async function load(canvas, progress) {
-  R = new GL(canvas)
-  const names = ['props', 'ground0', 'ground1', ...[0, 1, 2, 3, 4].flatMap(i => ['hero' + i, 'mon' + i])]; let n = 0
+  R = new GL(canvas); R.onback = () => { for (const k in asked) { delete asked[k]; want(k) } }
+  const names = ['props', 'ground0', 'ground1', 'mon0', 'mon1']; let n = 0
   META = await (await fetch('img/sprites.json' + V)).json()
   await Promise.all(names.map(async k => { const i = new Image(); i.src = `img/${k}.webp${V}`; await i.decode(); if (k === 'ground1') prepare(i); else R.add(k, i, k === 'ground0'); progress(++n / names.length) }))
   document.fonts?.ready.then(() => { words = null })
 }
 // Tấm hiệu ứng: đốm sáng, đĩa, vòng, vòng phép, vệt chém, máu, ao. Vẽ một lần, sau đó chỉ tô màu
-const FX = { glow: [0, 0, 128, 128], disc: [130, 0, 128, 128], px: [262, 4, 4, 4], ring: [0, 130, 256, 256], sigil: [260, 130, 384, 384], arc: [0, 390, 256, 256], s0: [650, 0, 128, 128], s1: [780, 0, 128, 128], s2: [650, 130, 128, 128], s3: [780, 130, 128, 128], pond: [650, 262, 256, 256], vig: [260, 520, 256, 256], plaza: [0, 780, 640, 640], shade: [650, 780, 256, 256] }
+let shades = null
+const FX = { glow: [0, 0, 128, 128], disc: [130, 0, 128, 128], px: [262, 4, 4, 4], ring: [0, 130, 256, 256], sigil: [260, 130, 384, 384], arc: [0, 390, 256, 256], s0: [650, 0, 128, 128], s1: [780, 0, 128, 128], s2: [650, 130, 128, 128], s3: [780, 130, 128, 128], pond: [650, 262, 256, 256], plaza: [0, 780, 640, 640] }
 function prepare(stone) {
   const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(4242), sheet = cv(1024, 1424), G = sheet.getContext('2d'), put = (k, f) => { const [x, y, w, h] = FX[k], c = cv(w, h); f(c.getContext('2d'), w / 2); G.drawImage(c, x, y) }
   const soft = (g, x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},1)`); q.addColorStop(0.25, `rgba(${c},.55)`); q.addColorStop(0.55, `rgba(${c},.17)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2) }
@@ -27,9 +34,8 @@ function prepare(stone) {
   put('arc', g => { g.translate(128, 128); g.fillStyle = '#fff'; const w = 1.15; for (let i = 0; i < 4; i++) { g.globalAlpha = 0.3; g.beginPath(); g.arc(0, 0, 124 - i * 7, -w, w * 0.6); g.arc(-15, -6, 97 - i * 4, w * 0.55, -w + 0.12, true); g.closePath(); g.fill() } })
   for (let k = 0; k < 4; k++) put('s' + k, q => { for (let i = 0; i < 46; i++) { const a = rnd() * TAU, d = rnd() ** 2 * 54, r = (1 - d / 60) * 13 * rnd() + 1.5; q.fillStyle = `rgba(${60 + rnd() * 50 | 0},${4 + rnd() * 8 | 0},6,.75)`; q.beginPath(); q.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r * 1.4, r, a, 0, TAU); q.fill() } })
   put('pond', g => { for (const [r, c] of [[126, 'rgba(10,8,8,.5)'], [119, '#2b2a24']]) { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, TAU); g.fill() } const q = g.createRadialGradient(108, 98, 10, 128, 128, 112); q.addColorStop(0, '#3d5a57'); q.addColorStop(0.55, '#1c3033'); q.addColorStop(1, '#0c1518'); g.fillStyle = q; g.beginPath(); g.arc(128, 131, 110, 0, TAU); g.fill() })
-  put('vig', g => { const q = g.createRadialGradient(128, 133, 66, 128, 133, 185); q.addColorStop(0, 'rgba(3,2,6,0)'); q.addColorStop(1, 'rgba(3,2,6,.88)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256) })
   put('plaza', g => { g.fillStyle = g.createPattern(stone, 'repeat'); g.fillRect(0, 0, 640, 640); const m = cv(640), h = m.getContext('2d'); for (let i = 0; i < 150; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 205; soft(h, 320 + Math.cos(a) * r, 320 + Math.sin(a) * r, 60 + rnd() * 55, '0,0,0') } g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0) })
-  put('shade', g => { g.globalAlpha = 0.5; for (let i = 0; i < 80; i++) soft(g, rnd() * 256, rnd() * 256, 13 + rnd() * 34, i % 4 ? '6,5,10' : '60,20,14'); g.globalAlpha = 1; for (const [gx, gy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = gx < 0 ? 256 : 0, Y = gy < 0 ? 256 : 0, q = g.createLinearGradient(X, Y, X + gx * 14, Y + gy * 14); q.addColorStop(0, '#050508'); q.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256) } })
+  { const g = cv(256).getContext('2d', { willReadFrequently: true }); g.globalAlpha = 0.5; for (let i = 0; i < 80; i++) soft(g, rnd() * 256, rnd() * 256, 13 + rnd() * 34, i % 4 ? '6,5,10' : '60,20,14'); g.globalAlpha = 1; for (const [gx, gy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = gx < 0 ? 256 : 0, Y = gy < 0 ? 256 : 0, q = g.createLinearGradient(X, Y, X + gx * 14, Y + gy * 14); q.addColorStop(0, '#050508'); q.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256) } const d = g.getImageData(0, 0, 256, 256).data; shades = Float32Array.from({ length: 65536 }, (_, i) => 1 - d[i * 4 + 3] / 255 * 0.93) }
   R.add('fx', sheet)
 }
 const fx = (k, x, y, w, h, c, a, add) => { const f = FX[k]; R.quad('fx', f[0], f[1], f[2], f[3], x, y, w, h, c, a, add) }
@@ -39,23 +45,37 @@ export const puff = (col, x, y, r, ry = r, a = 1) => fx('glow', x - r, y - ry, r
 export const disc = (col, x, y, r, ry, a) => fx('disc', x - r, y - ry, r * 2, ry * 2, rgb(col), a, 0)
 export const rect = (col, x, y, w, h, a = 1) => fx('px', x, y, w, h, rgb(col), a, 0)
 export function streak(x0, y0, x1, y1, w, col, a = 1, add = 0) { const f = FX.px, dx = x1 - x0, dy = y1 - y0; R.spin('fx', f[0], f[1], f[2], f[3], (x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(dx, dy) / 2, w / 2, Math.atan2(dy, dx), 1, rgb(col), a, add) }
-export const splatter = (k, x, y, r, a) => fx('s' + k, x - r, (y - r) * PY, r * 2, r * 2 * PY, WHITE, a, 0)
+const flat = (k, x, y, w, h, n, a) => { const f = FX[k]; R.floor('fx', f[0], f[1], f[2], f[3], x, y, w, h, n, n, PY, WHITE, a) }
+export const splatter = (k, x, y, r, a) => flat('s' + k, x - r, y - r, r * 2, r * 2, 1, a)
 export function ground(size, x0, y0, x1, y1) {
-  const a = Math.max(0, x0), b = Math.max(0, y0), c = Math.min(size, x1), d = Math.min(size, y1), k = 1 / 0.62
-  if (c > a && d > b) R.quad('ground0', a * k, b * k, (c - a) * k, (d - b) * k, a, b * PY, c - a, (d - b) * PY, WHITE, 1, 0)
-  fx('shade', 0, 0, size, size * PY, WHITE, 1, 0)
+  const a = Math.max(0, x0), b = Math.max(0, y0), c = Math.min(size, x1), d = Math.min(size, y1), k = 1 / 0.62, m = 256 / size
+  if (c > a && d > b) R.floor('ground0', a * k, b * k, (c - a) * k, (d - b) * k, a, b, c - a, d - b, Math.ceil((c - a) / 46), Math.ceil((d - b) / 46), PY, WHITE, 1, (x, y) => { const u = Math.min(254, Math.max(0, x * m - 0.5)), v = Math.min(254, Math.max(0, y * m - 0.5)), i = u | 0, j = v | 0, p = u - i, q = v - j, o = j * 256 + i; return (shades[o] * (1 - p) + shades[o + 1] * p) * (1 - q) + (shades[o + 256] * (1 - p) + shades[o + 257] * p) * q })
 }
-export const stones = (x, y, r) => fx('plaza', x - r, (y - r) * PY, r * 2, r * 2 * PY, WHITE, 1, 0)
-export function pond(n, t) { const r = n.r * 1.16, y = n.y * PY; fx('pond', n.x - r, y - r * PY, r * 2, r * 2 * PY, WHITE, 1, 0); for (let i = 0; i < 2; i++) { const k = (t * 0.17 + i / 2 + n.x) % 1; fxr('ring', n.x + Math.sin(i * 4 + n.y) * n.r * 0.3, y, k * n.r * 0.55, 0, [120, 150, 145], (1 - k) * 0.22, 1) } }
+export const stones = (x, y, r) => flat('plaza', x - r, y - r, r * 2, r * 2, 11, 1)
+export function pond(n, t) { const r = n.r * 1.16, y = n.y * PY; flat('pond', n.x - r, n.y - r, r * 2, r * 2, 5, 1); for (let i = 0; i < 2; i++) { const k = (t * 0.17 + i / 2 + n.x) % 1; fxr('ring', n.x + Math.sin(i * 4 + n.y) * n.r * 0.3, y, k * n.r * 0.55, 0, [120, 150, 145], (1 - k) * 0.12, 1) } }
 export const shadow = (x, y, r, a = 0.75) => fx('glow', x - r * 1.5, (y - r * 1.5) * PY, r * 3, r * 3 * PY, BLACK, a, 0)
 
-const put = (k, f, s, x, y, kx, ky, c, a, add) => R.quad(k, f[0], f[1], f[2], f[3], x - f[4] * s * kx, y - f[5] * s * ky, f[2] * s * kx, f[3] * s * ky, c, a, add)
-// Khung hình: 0 đứng, 1-8 đi, 9-12 đánh
-export function unit(name, x, y, aim, frame, o = {}) {
-  const M = META[name], d = ((Math.round(aim / TAU * M.D) % M.D) + M.D) % M.D, f = o.down ? M.fr[M.D * FRAMES] : M.fr[d * FRAMES + frame], yy = y * PY - (o.z || 0), a = o.alpha ?? 1
-  put(name, f, M.s, x, yy, 1, o.ky || 1, o.tint ? rgb(o.tint) : WHITE, a, 0); if (o.flash > 0) put(name, f, M.s, x, yy, 1, 1, WHITE, Math.min(1, o.flash) * a, 1)
+// ---------- Nhân vật ----------
+const TIME = { h: [0.26, 0.34, 0.41, 0.48, 0.56, 0.68, 0.81, 0.93], m: [0.1, 0.24, 0.36, 0.44, 0.5, 0.6, 0.76, 0.92] }
+// Động tác và tiến độ thành hai khung kề nhau cùng tỉ lệ pha, để chuyển động mượt hơn số khung có thật
+export function clip(name, act, u) {
+  const M = META[name], w = M.walk, loop = (b, n) => { const f = ((u % 1) + 1) % 1 * n, i = f | 0; return [b + i, b + (i + 1) % n, f - i] }
+  if (act === 'idle') return loop(0, 4)
+  if (act === 'walk') return loop(4, w)
+  if (act === 'hurt') return [M.F - 1, M.F - 1, 0]
+  const T = TIME[name[0]], b = 4 + w + (act === 'ratk' ? 8 : 0); let i = 0; while (i < 7 && T[i + 1] <= u) i++
+  return [b + i, b + Math.min(7, i + 1), i === 7 ? 0 : Math.max(0, (u - T[i]) / (T[i + 1] - T[i]))]
 }
-export const prop = (k, x, y, s = 1, z = 0) => put('props', META.props.fr[k], META.props.s, x, y * PY - z, s, s, WHITE, 1, 0)
+// o: z độ cao, alpha, lean nghiêng người, sc cỡ, sq bẹp dọc, dx dy xô lệch, flash, tint
+export function unit(name, x, y, aim, f, o = {}) {
+  const M = META[name], a = o.alpha ?? 1, sc = M.s * (o.sc || 1); if (!has(name)) return void puff('200,190,170', x, y * PY - 26, 16, 30, 0.35)
+  x += o.dx || 0; const yy = (y + (o.dy || 0)) * PY - (o.z || 0), d = ((Math.round(aim / TAU * M.D) % M.D) + M.D) % M.D, sq = o.sq || 1, c = o.tint ? rgb(o.tint) : WHITE
+  const one = (i, al, add) => { const f = M.fr[i], kx = sc * (2 - sq), ky = sc * sq, X = x - f[4] * kx, Y = yy - f[5] * ky, w = f[2] * kx, h = f[3] * ky; if (al <= 0.01) return; if (add) R.quad(name, f[0], f[1], f[2], f[3], X, Y, w, h, WHITE, al, 1); else R.stand(name, f[0], f[1], f[2], f[3], X, Y, w, h, y, (o.lean || 0) * f[5] / 60, c, al) }
+  if (o.down) return one(M.D * M.F, a)
+  if (o.die !== undefined) { const q = ((Math.floor(aim / TAU * 4) % 4) + 4) % 4, u = Math.max(0, Math.min(4.999, o.die * 6 - 1)), i = u | 0, b = M.D * M.F + q * 6; one(b + i, a * Math.min(1, 2 - 2 * (u - i))); return one(b + i + 1, a * Math.min(1, 2 * (u - i))) }
+  const b = d * M.F, k = f[2]; one(b + f[0], a * Math.min(1, 2 - 2 * k)); if (f[1] !== f[0]) one(b + f[1], a * Math.min(1, 2 * k)); if (o.flash > 0) one(b + (k < 0.5 ? f[0] : f[1]), Math.min(1, o.flash) * a, 1)
+}
+export const prop = (k, x, y, s = 1, z = 0) => { const f = META.props.fr[k], q = META.props.s * s; R.stand('props', f[0], f[1], f[2], f[3], x - f[4] * q, y * PY - z - f[5] * q, f[2] * q, f[3] * q, y, 0, WHITE, 1) }
 
 const HOT = [[255, 214, 120], [255, 132, 34], [216, 48, 14]]
 export function flames(x, y, t, life, s = 1, n = 30) { // lửa: nhiều đốm sáng cộng dồn, đổi màu từ vàng sang đỏ khi bay lên
@@ -80,9 +100,7 @@ export function label(s, x, y, size, col = '#e9dfc8') {
   }
   const k = size / px; R.quad('txt', w[0], w[1], w[2], w[3], x - w[2] * k / 2, y - px * k, w[2] * k, w[3] * k, rgb(col), 1, 0)
 }
-export function lighting(W, H, amb, list, dim) {
-  R.lights(W, H, amb, () => { for (const [x, y, r, c, a] of list) if (x + r > 0 && x - r < W && y + r > 0 && y - r < H) puff(c, x, y, r, r * PY, a * dim); fx('vig', 0, 0, W, H, WHITE, 1, 0) })
-}
+export const lighting = (x0, y0, x1, y1, amb, list, dim) => R.grid(x0, y0, x1, y1, 46, amb, list.map(l => [l[0], l[1], l[2], rgb(l[3]), l[4]]), dim, (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2)
 
 // ---------- Biểu tượng kỹ năng ----------
 const P = {

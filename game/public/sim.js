@@ -25,6 +25,14 @@ export const upCost = lv => 4 + lv * 4
 export const buildCost = (k, role, towers = 0, off = 0) => { const b = BUILDS[k], m = (role === 2 ? 0.7 : 1) - off, x = k === 1 ? towers : 0; return [Math.ceil((b.w + x * 5) * m), Math.ceil((b.s + x * 4) * m)] }
 export const FEED_COST = 8, FEED_HP = 60
 export const REVIVE = 2.5, RESPAWN = 22
+// Sự kiện ban ngày. wait: giây chờ có người tới, hết giờ thì biến mất
+export const QUESTS = [
+  { name: 'Rương Nguyền', note: 'Lại gần để mở, hạ hết quái canh rương', r: 70, wait: 50 },
+  { name: 'Tế Đàn', note: 'Đứng trong vòng để nhận phép cho cả nhóm', r: 95, wait: 50 },
+  { name: 'Đầu Lĩnh', note: 'Hạ nó để lấy ngọc và vật liệu', r: 0, wait: 0 },
+  { name: 'Bầy Săn', note: 'Một bầy Quỷ Khuyển đang lao tới', r: 0, wait: 0 }
+]
+export const BLESS = 45
 
 export const TREE = 0, ROCK = 1, CHEST = 2, POND = 3
 const HITS = [4, 5, 1]
@@ -60,7 +68,7 @@ export class Game {
     this.fire = FIRE_MAX; this.wood = 20; this.stone = 10; this.gem = 0; this.up = [0, 0, 0]
     this.players = new Map(); this.mons = []; this.builds = []; this.shots = []; this.nodes = []
     this.ev = []; this.nid = 1; this.over = 0; this.buildsDirty = true; this.queue = 0; this.spawnT = 0; this.stomps = []; this.zones = []; this.past = []; this.treeDirty = true
-    this.stats = { kills: 0 }
+    this.stats = { kills: 0 }; this.quests = []; this.roamT = 9; this.questT = 14; this.lastQ = -1; this.bless = 0
     this.gen()
   }
 
@@ -96,7 +104,7 @@ export class Game {
     const a = id * 1.257, p = { id, role, x: C + Math.cos(a) * 80, y: C + Math.sin(a) * 80, aim: 0, atk: 0, hp: 1, down: 0, rev: 0, cd: 0, cds: [0, 0, 0], shield: 0, dash: 0, whirl: 0, hide: 0, und: 0, beat: 0, lv: 1, xp: 0, pts: 1, tree: emptyTree(), s: statsOf(role, emptyTree()), on: true, q: [], ack: 0, budget: 0 }
     p.hp = this.maxHp(p); this.players.set(id, p); this.treeDirty = true; return p
   }
-  speed(p) { return ROLES[p.role].spd * (1 + p.s.spd) * (p.dash > 0 ? 1.9 : 1) * (p.whirl > 0 && p.s.gale ? 1.25 : 1) }
+  speed(p) { return ROLES[p.role].spd * (1 + p.s.spd + (this.bless > 0 ? 0.12 : 0)) * (p.dash > 0 ? 1.9 : 1) * (p.whirl > 0 && p.s.gale ? 1.25 : 1) }
   gainXp(n) {
     n /= this.factor
     for (const p of this.players.values()) { p.xp += n; while (p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; p.pts++; p.hp = p.down ? p.hp : Math.min(this.maxHp(p), p.hp + 30); this.ev.push(['lv', p.id, p.lv]) } }
@@ -194,7 +202,7 @@ export class Game {
     }
   }
   raise(q, part) { q.down = 0; q.rev = 0; q.hp = Math.round(this.maxHp(q) * part); this.ev.push(['raise', q.id]) }
-  dmg(p) { return ROLES[p.role].dmg * (1 + 0.2 * this.up[0] + p.s.dmg) }
+  dmg(p) { return ROLES[p.role].dmg * (1 + 0.2 * this.up[0] + p.s.dmg + (this.bless > 0 ? 0.35 : 0)) }
 
   shoot(x, y, a, v, range, dmg, team, own, kind, more) {
     this.shots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: range / v, dmg, team, own, pierce: 0, ...more })
@@ -204,7 +212,7 @@ export class Game {
   spawn(ty, x, y, camp) {
     if (this.mons.length >= MAX_MON) return
     const D = MONS[ty], n = Math.max(1, this.night)
-    let hp = D.hp * (ty === 3 ? this.factor * 1.175 - 0.525 : 1 + 0.36 * (n - 1)); if (camp) hp *= 1.8
+    let hp = D.hp * (ty === 3 ? this.factor * 1.175 - 0.525 : 1 + 0.38 * (n - 1)); if (camp) hp *= 1.8
     const m = { id: this.nid++, ty, x, y, hp, max: hp, cd: 0.5, think: 0, tg: null, camp: camp || null, st: 5, su: 9, tt: 0 }
     this.mons.push(m); return m
   }
@@ -224,9 +232,9 @@ export class Game {
     if (m.hp <= 0) {
       this.stats.kills++
       let g = 0
-      if (this.r() < 0.16 || m.camp) { g = 1; this.gem++ }
+      if (this.r() < (m.roam ? 0.07 : 0.16) || m.camp) { g = 1; this.gem++ }
       this.ev.push(['die', Math.round(m.x), Math.round(m.y), m.ty, g, m.id])
-      this.gainXp(MONS[m.ty].xp * (m.camp ? 2 : 1))
+      this.gainXp(MONS[m.ty].xp * (m.camp ? 2 : m.elite ? 4 : m.roam ? 0.5 : 1))
       if (m.ty === 3) this.finish(1)
     }
   }
@@ -244,7 +252,7 @@ export class Game {
 
   step() {
     if (this.over) return
-    const dt = STEP; this.time += dt; this.clock(dt); this.past.push([this.time, new Map(this.mons.map(m => [m.id, [m.x, m.y]]))]); if (this.past.length > 18) this.past.shift()
+    const dt = STEP; this.time += dt; this.clock(dt); this.day(dt); this.past.push([this.time, new Map(this.mons.map(m => [m.id, [m.x, m.y]]))]); if (this.past.length > 18) this.past.shift()
     for (const p of this.players.values()) this.stepPlayer(p, dt)
     for (const m of this.mons) this.stepMon(m, dt)
     this.stepBuilds(dt); this.stepShots(dt); this.stepZones(dt)
@@ -262,8 +270,8 @@ export class Game {
   clock(dt) {
     this.left -= dt
     if (this.phase === 0 && this.left <= 0) {
-      this.phase = 1; this.night++; this.left = NIGHT
-      this.queue = Math.round((8 + this.night * 6.5) * this.factor); this.spawnT = 1
+      this.phase = 1; this.night++; for (const m of this.mons) m.roam = 0; this.left = NIGHT
+      this.queue = Math.round((10 + this.night * 7.5) * this.factor); this.spawnT = 1
       this.dirs = [0, 1, 2].slice(0, 1 + (this.night > 1) + (this.night > 4)).map(() => this.r() * 6.283)
       this.gap = NIGHT * 0.65 / this.queue
       this.ev.push(['night', this.night])
@@ -275,13 +283,67 @@ export class Game {
         this.spawn(n > 2 && q > 0.9 ? 4 : n > 2 && q < 0.22 ? 2 : n > 1 && q < 0.52 ? 1 : 0, p[0], p[1])
       }
       if (this.night === NIGHTS) { this.left = Math.max(0, this.left); return } // đêm cuối chỉ kết thúc khi hạ trùm
+      if (this.queue <= 0 && this.left > 4 && !this.mons.some(m => !m.camp)) this.left = 4 // dọn sạch sớm thì trời sáng sớm
       if (this.left <= 0) {
-        this.phase = 0; this.left = DAY; this.queue = 0
-        for (const m of this.mons) if (!m.camp) { m.hp = 0; this.ev.push(['die', Math.round(m.x), Math.round(m.y), m.ty, 0]) }
+        this.phase = 0; this.quests = []; this.roamT = 7; this.questT = 6; this.left = DAY; this.queue = 0
+        for (const m of this.mons) if (!m.camp) { m.hp = 0; this.ev.push(['die', Math.round(m.x), Math.round(m.y), m.ty, 0, m.id]) }
         for (const p of this.alive) if (p.down) this.raise(p, 0.6)
         this.regrow(); this.ev.push(['day', this.night]); this.gainXp((8 + this.night) * this.factor)
       }
     }
+  }
+  // ---------- Ban ngày: quái đi săn và sự kiện ----------
+  day(dt) {
+    if (this.bless > 0) this.bless -= dt
+    if (this.phase === 0 && this.left > 7) {
+      const busy = this.quests.some(q => q.st) || this.mons.some(m => m.roam && this.alive.some(p => hyp(p.x - m.x, p.y - m.y) < 700))
+      this.calm = busy ? 0 : (this.calm || 0) + dt; if (this.calm > 6) this.roamT = Math.min(this.roamT, 0) // yên quá 6 giây thì thả tốp mới
+      if ((this.roamT -= dt) <= 0) { // tốp nhỏ lần theo người chơi, luân phiên từng người
+        this.roamT = (12 - Math.min(4, this.night)) * (0.8 + this.r() * 0.5)
+        const who = this.alive.filter(p => !p.down), roam = this.mons.filter(m => m.roam).length
+        if (who.length && roam < 4 + this.factor * 4) { const n = 1 + Math.round(this.r() * 1.5 + this.factor * 0.7); this.pack(who[Math.floor(this.r() * who.length)], n, () => { const q = this.r(); return this.night > 2 && q > 0.93 ? 4 : this.night > 1 && q < 0.18 ? 2 : q < 0.45 && this.night ? 1 : 0 }) }
+      }
+      if (!this.quests.length && this.left > 24 && (this.questT -= dt) <= 0) this.newQuest()
+    }
+    this.quests = this.quests.filter(q => this.stepQuest(q, dt))
+  }
+  // Thả một tốp ngoài tầm nhìn, cùng một hướng
+  pack(p, n, ty, far = 640) {
+    const out = []
+    for (let k = 0, a = this.r() * 6.283; k < 8; k++, a += 0.8) {
+      const x = p.x + Math.cos(a) * far, y = p.y + Math.sin(a) * far; if (x < 60 || y < 60 || x > SIZE - 60 || y > SIZE - 60) continue
+      for (let i = 0; i < n; i++) { const m = this.spawn(ty(i), x + Math.cos(i * 2.4) * 16 * i ** 0.5, y + Math.sin(i * 2.4) * 16 * i ** 0.5); if (m) { m.roam = 1; out.push(m) } }
+      break
+    }
+    return out
+  }
+  newQuest() {
+    let k; do k = Math.floor(this.r() * (this.night ? 4 : 3)); while (k === this.lastQ); this.lastQ = k
+    const who = this.alive.filter(p => !p.down), p = who[Math.floor(this.r() * who.length)]; if (!p) return
+    this.questT = 12 + this.r() * 8; let x = 0, y = 0
+    for (let i = 0; i < 40; i++) { const a = this.r() * 6.283, d = 330 + this.r() * 200; x = Math.round(p.x + Math.cos(a) * d); y = Math.round(p.y + Math.sin(a) * d); if (x > 120 && y > 120 && x < SIZE - 120 && y < SIZE - 120 && hyp(x - C, y - C) > 260 && this.nodes.every(n => n.hp <= 0 && n.ty !== POND || hyp(n.x - x, n.y - y) > n.r + 34)) break; if (i === 39) return }
+    const q = { id: this.nid++, k, x, y, st: 0, prog: 0, wait: QUESTS[k].wait, mobs: [], t: 0 }
+    if (k === 2) { const n = Math.max(1, this.night), m = this.spawn(n > 2 ? 4 : this.r() < 0.5 ? 0 : 1, x, y); if (!m) return; m.elite = m.roam = 1; m.hp = m.max = m.hp * (n > 2 ? 2.2 : 6) * (0.6 + 0.4 * this.factor); q.mobs = [m, this.spawn(0, x + 40, y), this.spawn(n > 1 ? 1 : 0, x - 40, y)].filter(Boolean); for (const o of q.mobs) o.roam = 1; q.st = 1 }
+    if (k === 3) { q.mobs = this.pack(p, Math.round(2 + this.factor * 1.6 + this.night * 0.4), () => 1, 700); if (!q.mobs.length) return; q.x = Math.round(q.mobs[0].x); q.y = Math.round(q.mobs[0].y); q.st = 1 }
+    this.quests.push(q); this.ev.push(['quest', k, 0, q.x, q.y])
+  }
+  ringMobs(q, n, ty) { for (let i = 0, a = this.r() * 6.283; i < n; i++) { const x = q.x + Math.cos(a + i * 6.283 / n) * 190, y = q.y + Math.sin(a + i * 6.283 / n) * 190, m = this.spawn(ty(i), x, y); if (m) { m.roam = 1; q.mobs.push(m); this.ev.push(['rise', Math.round(x), Math.round(y)]) } } }
+  stepQuest(q, dt) {
+    const near = q.k < 2 ? this.alive.filter(p => !p.down && hyp(p.x - q.x, p.y - q.y) < QUESTS[q.k].r) : [], n = Math.max(1, this.night), dead = q.mobs.every(m => m.hp <= 0)
+    const end = ok => { this.ev.push(['quest', q.k, ok ? 1 : 2, q.x, q.y]); if (ok) { this.gainXp((3 + n) * this.factor); for (const p of this.alive) if (!p.down) p.hp = Math.min(this.maxHp(p), p.hp + 25) } return false }
+    if (this.phase === 1 && q.k < 2) return end(0)
+    if (q.st === 0 && !near.length) { q.wait -= dt; return q.wait > 0 || end(0) }
+    if (q.k === 0) {
+      if (q.st === 0) { q.st = 1; this.ringMobs(q, Math.round(2 + this.factor), () => 0); this.ev.push(['quest', 0, 3, q.x, q.y]) }
+      else if (dead) { if (q.st === 1) { q.st = 2; this.ringMobs(q, Math.round(2 + this.factor * 1.3), i => n > 2 && !i ? 4 : i % 2) } else { this.gem += 2 + this.alive.length; this.wood += 6; return end(1) } }
+    }
+    if (q.k === 1) {
+      q.st = 1; if (near.length) q.prog += dt / 7; else if ((q.prog -= dt / 14) < 0) { q.prog = 0; q.st = 0 }
+      if (near.length && (q.t -= dt) <= 0) { q.t = 2.6 / this.factor + 0.6; this.ringMobs(q, 1, () => this.r() < 0.4 ? 1 : 0) }
+      if (q.prog >= 1) { this.bless = BLESS; return end(1) }
+    }
+    if (q.k >= 2) { const m = q.mobs[0]; if (m && m.hp > 0) { q.x = Math.round(m.x); q.y = Math.round(m.y) } if (q.k === 2 ? !m || m.hp <= 0 : dead) { this.gem += q.k === 2 ? 3 + this.alive.length : 2; if (q.k === 2) { this.wood += 10; this.stone += 8 } return end(1) } }
+    return true
   }
   edge() {
     const a = this.dirs[Math.floor(this.r() * this.dirs.length)] + (this.r() - 0.5) * 0.7, d = 720 + this.r() * 130
@@ -338,7 +400,7 @@ export class Game {
       const [qx, qy] = this.at(m, this.back(p)), d = hyp(qx - p.x, qy - p.y) - MONS[m.ty].r
       if (d < R.reach && (d < 14 || angDiff(Math.atan2(qy - p.y, qx - p.x), p.aim) < R.arc)) {
         this.hurtMon(m, dm, p); if (s.poison) { m.pois = 4; m.poisD = s.poison; m.poisBy = p.id }
-        if (m.ty < 3) { const l = hyp(m.x - p.x, m.y - p.y) || 1; m.x += (m.x - p.x) / l * 12; m.y += (m.y - p.y) / l * 12 }
+        if (m.ty < 3 && !m.elite) { const l = hyp(m.x - p.x, m.y - p.y) || 1; m.x += (m.x - p.x) / l * 12; m.y += (m.y - p.y) / l * 12 }
       }
     }
     const n = nodeInReach(this.nodes, p.x, p.y, p.aim); if (!n) return
@@ -355,10 +417,21 @@ export class Game {
     if (m.pois > 0) { m.pois -= dt; m.poisT = (m.poisT || 0) - dt; if (m.poisT <= 0) { m.poisT = 1; this.hurtMon(m, m.poisD, m.poisBy); if (m.hp <= 0) return } }
     if (m.stun > 0) { m.stun -= dt; return }
     const slow = m.chill > 0 ? (m.chill -= dt, m.ty === 3 ? 0.8 : 0.45) : 1
+    if (m.wind > 0) { // đang vung tay: đứng lại, hết đà mới tính trúng nên né được
+      if ((m.wind -= dt * slow) > 0) return
+      const t = m.wt, dm = D.dmg * (1.15 + 0.1 * this.night) * (m.elite ? 1.5 : 1)
+      if (D.range) { if (t) this.shoot(m.x, m.y, Math.atan2(t.y - m.y, t.x - m.x), 260, D.range + 80, dm, 1, 0, 2) }
+      else if (t === FIRE) this.hurtFire(m.ty === 3 ? dm * 0.4 : dm)
+      else if (t?.k !== undefined) { if (t.hp > 0) this.hurtBuild(t, dm * 1.6) }
+      else if (t && t.on && !t.down && hyp(t.x - m.x, t.y - m.y) < D.r + 13 + 24) { this.hurtPlayer(t, dm); if (t.s.thorn) this.hurtMon(m, t.s.thorn, t) }
+      return
+    }
     m.cd -= dt * slow; m.think -= dt; if (m.tt > 0) m.tt -= dt; if (m.mad > 0) m.mad -= dt
     if (m.think <= 0) { m.think = 0.4 + this.r() * 0.2; m.tg = this.pick(m) }
     let t = m.tg
     if (t && t.on === false || t && (t.down > 0 || t.hide > 0)) t = m.tg = this.pick(m)
+    if (!t && !m.camp && !m.roam) t = m.tg = this.pick(m)
+    if (m.roam && !t) return
     if (m.camp && !t) { if (hyp(m.x - m.camp[0], m.y - m.camp[1]) > 90) t = { x: m.camp[0], y: m.camp[1], home: 1 }; else return }
     const fx = t.x - m.x, fy = t.y - m.y, d = hyp(fx, fy) || 1
     const tr = t === FIRE ? 30 : t.k !== undefined ? 20 : 13, gap = d - tr - D.r
@@ -382,8 +455,7 @@ export class Game {
       }
     } else if (m.cd <= 0 && !t.home) {
       m.cd = D.range ? 1.8 : m.ty === 4 ? 1.4 : 1; this.ev.push(['atk', m.id])
-      if (D.range) this.shoot(m.x, m.y, Math.atan2(fy, fx), 260, D.range + 80, D.dmg * (1 + 0.08 * this.night), 1, 0, 2)
-      else { const dm = D.dmg * (1 + 0.08 * this.night); t === FIRE ? this.hurtFire(m.ty === 3 ? dm * 0.4 : dm) : t.k !== undefined ? this.hurtBuild(t, dm * 1.6) : (this.hurtPlayer(t, dm), t.s.thorn && this.hurtMon(m, t.s.thorn, t)) }
+      m.wind = m.ty === 3 ? 0.42 : m.ty === 4 ? 0.38 : m.ty === 1 ? 0.2 : 0.28; m.wt = t; m.cd -= m.wind
     }
   }
   pick(m) {
@@ -393,6 +465,7 @@ export class Game {
       for (const p of this.alive) if (!p.down && !(p.hide > 0) && hyp(p.x - m.camp[0], p.y - m.camp[1]) < 460) { const d = hyp(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; best = p } }
       return best
     }
+    if (m.roam) { let best = null, bd = 1300; for (const p of this.alive) if (!p.down && !(p.hide > 0)) { const d = hyp(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; best = p } } return best }
     let best = FIRE, bd = m.ty === 1 ? 460 : m.ty === 3 ? 130 : 170
     for (const p of this.alive) if (!p.down && !(p.hide > 0)) { const d = hyp(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; best = p } }
     if (m.ty === 2 && best === FIRE) { bd = 380; for (const b of this.builds) if (b.k !== 2) { const d = hyp(b.x - m.x, b.y - m.y); if (d < bd) { bd = d; best = b } } }
@@ -445,8 +518,10 @@ export class Game {
     const R = Math.round, o = {
       t: 's', T: R(this.time * 1000), ph: this.phase, n: this.night, l: +this.left.toFixed(1), f: R(this.fire), r: [this.wood, this.stone, this.gem], u: this.up, o: this.over,
       P: [...this.players.values()].map(p => [p.id, +p.x.toFixed(1), +p.y.toFixed(1), Math.ceil(p.hp), this.maxHp(p), +p.aim.toFixed(2), !p.on ? 2 : p.down ? 1 : 0, p.cds.map(c => +Math.max(0, c).toFixed(1)), Math.round(this.speed(p) * 100) / 100, p.down ? +(p.rev / REVIVE).toFixed(2) : 0, p.ack, (p.shield > 0 ? 1 : 0) | (p.whirl > 0 ? 2 : 0) | (p.hide > 0 ? 4 : 0) | (p.dash > 0 ? 8 : 0), p.role, R(p.down)]),
-      M: this.mons.map(m => [m.id, m.ty, R(m.x), R(m.y), Math.ceil(m.hp / m.max * 100), (m.chill > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.pois > 0 ? 4 : 0)])
+      M: this.mons.map(m => [m.id, m.ty, +m.x.toFixed(1), +m.y.toFixed(1), Math.ceil(m.hp / m.max * 100), (m.chill > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.pois > 0 ? 4 : 0) | (m.elite ? 8 : 0)])
     }
+    if (this.quests.length) o.Q = this.quests.map(q => [q.id, q.k, q.x, q.y, q.st, q.k === 1 ? +q.prog.toFixed(2) : Math.ceil(q.wait), q.mobs.filter(m => m.hp > 0).length])
+    if (this.bless > 0) o.b = Math.ceil(this.bless)
     if (full || this.treeDirty) o.X = [...this.players.values()].map(p => [p.id, p.lv, +(p.xp / xpNeed(p.lv)).toFixed(2), p.pts, p.tree])
     if (full || this.buildsDirty) o.B = this.builds.map(b => [b.k, b.x, b.y, Math.ceil(b.hp / b.max * 100)])
     if (full) { o.N = this.nodes.map(n => [n.ty, n.x, n.y, n.r, n.hp]); o.K = this.camps; o.kills = this.stats.kills } else o.E = this.ev
