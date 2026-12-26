@@ -1,0 +1,10 @@
+{
+  "name": "hold-your-fire-root",
+  "private": true,
+  "description": "Chạy game trong thư mục game từ gốc repo, dành cho máy chủ không đặt Root Directory",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "postinstall": "npm install --prefix game",
+    "start": "node game/server.js"
+  }
+}
