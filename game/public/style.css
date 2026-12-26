@@ -159,3 +159,10 @@ body:not(.touch) #feed{left:50%;transform:translateX(-50%);bottom:calc(84px + va
 @media(max-height:480px){#prize{top:74px;padding:4px 16px 4px 8px}#prize i{width:80px;height:60px}#prize b{font-size:19px}#prize small{font-size:14px}}
 [data-s].blood{border-color:#ff3a4a;box-shadow:0 0 14px rgba(255,40,60,.7)}
 .wingrow .cost{color:#ffd879}.wingbox{display:flex;flex-direction:column;gap:4px}.wingbox .good{flex:1;width:100%}#panel.shop #body .mixup{padding:6px 14px;font-size:15px;min-height:36px;color:#ffd879}#panel.shop #body .mixup.poor{opacity:.6}
+
+/* Tuyệt kỹ của trùm */
+#ult{position:absolute;left:50%;top:calc(182px + var(--t));transform:translateX(-50%);width:max-content;max-width:min(560px,92vw);padding:3px 16px 8px;text-align:center;border:2px solid var(--c,#ffd879);border-radius:10px;background:rgba(16,8,16,.86);box-shadow:0 0 26px -4px var(--c,#ffd879);pointer-events:none;overflow:hidden}
+#ult[hidden]{display:none}#ult b{display:block;font:700 21px/1.1 var(--title);color:var(--c)}#ult span{font-size:17px;font-weight:700;line-height:1.2}#ult i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:var(--c);transform-origin:left}
+@media(max-width:620px){#ult{top:calc(210px + var(--t));padding:5px 12px 9px}#ult b{font-size:20px}#ult span{font-size:16px}}
+@media(max-height:480px){#ult{top:calc(122px + var(--t));padding:3px 12px 7px}#ult b{font-size:17px;display:inline;margin-right:8px}#ult span{font-size:15px}}
+body:has(#ult:not([hidden])) #toast{opacity:0;transition:none}

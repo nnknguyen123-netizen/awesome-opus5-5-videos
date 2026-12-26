@@ -63,6 +63,22 @@ Gửi link `trycloudflare.com` hiện ra cho cả nhóm. Máy đó phải mở s
 - Đợt sau tới ngay khi hết giờ, dù quái cũ vẫn còn. Hạ trùm xong được nghỉ 42 giây
 - Có 6 loại trùm, về sau kéo tới 2 đến 3 con cùng lúc. Đánh quá 100 giây chưa xong thì trùm nổi điên
 
+### Đòn của trùm
+
+Đòn nào cũng báo vùng màu đỏ dưới đất trước khi đánh: vòng tròn, vệt lao thẳng, hình quạt, chùm tia chữ thập, vành khuyên (chạy vào sát trùm mới an toàn).
+
+Trùm xuống mỗi mốc 80%, 55%, 30%, 12% máu thì tung một tuyệt kỹ, cả nhóm phải phối hợp:
+
+| Tuyệt kỹ | Cách qua | Nếu hỏng |
+|---|---|---|
+| Thiên Phạt | Cả nhóm đứng chung vòng để chia sát thương | Người trúng chịu gần hết |
+| Lời Nguyền Lây | Tách ra, vòng không chạm nhau | Đứng gần nhau thì cùng trúng |
+| Phong Ấn | Mỗi người giữ một vòng cùng lúc trong 2 giây | Cả nhóm và đống lửa mất máu |
+| Khiên Hồn | Chia nhau đập hết Cột Hồn, trùm gần như bất tử khi còn cột | Trùm hồi 8% máu |
+| Lồng Xương | Đập lồng cứu đồng đội bị nhốt | Người trong lồng mất nhiều máu |
+
+Qua được Thiên Phạt thì trùm choáng 3 giây, Phong Ấn và Khiên Hồn thì 5 giây. Đang choáng trùm chịu thêm 30% sát thương. Chơi một mình chỉ gặp Phong Ấn một vòng và Khiên Hồn hai cột.
+
 ## Vai, vũ khí và cây kỹ năng
 
 Hiệp Sĩ (đỡ đòn), Cung Thủ (đánh xa), Thợ Rèn (xây dựng), Tư Tế (hồi máu), Sát Thủ (trinh sát), Pháp Sư (phép thuật). Mỗi vai có 3 vũ khí, mỗi vũ khí có 3 chiêu riêng cùng điểm mạnh và điểm yếu, tổng cộng 54 chiêu, không chiêu nào trùng cơ chế. Vũ khí đầu chọn miễn phí ở sảnh, hai món còn lại mua bằng vàng rồi đổi qua lại thoải mái.

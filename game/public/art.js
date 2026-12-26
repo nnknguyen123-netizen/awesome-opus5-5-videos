@@ -2,7 +2,7 @@
 import { GL } from './gl.js'
 export const PY = 0.743 // máy quay nhìn xiên 48 độ nên trục dọc của mặt đất ngắn lại
 export const COL = ['#5aa9ff', '#6be07a', '#ff8a3a', '#ffd879', '#b96bff', '#46dcd6']
-const V = '?v=7', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
+const V = '?v=8', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
 let META = null
 export let R = null
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }

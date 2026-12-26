@@ -226,6 +226,11 @@ function onEvent(e) {
   if (t === 'blood') { const p = G.last.pm.get(a); if (p) { bleed(p[1], p[2], 34); burst(p[1], p[2], '200,20,30', 20, 30, 1.4); wave(p[1], p[2], 70, '#ff2a3a', 0.5); au('dark', p[1], p[2]); if (a === meId) text(p[1], p[2], 'Huyết Chú', '#ff6a6a', 18) } }
   if (t === 'wear') { const p = G.last.pm.get(a); if (p && b) { wave(p[1], p[2], 60, WINGS[b - 1].col, 0.5); sparks(p[1], p[2], 40, 14, 220, WINGS[b - 1].col); au('dash', p[1], p[2]) } }
   if (t === 'stomp') { G.zones.push({ kind: 'boss', x: a, y: b, r: c, t: d, max: d }); setTimeout(() => G && fx({ k: 'boom', x: a, y: b, r: c, vx: 0, vy: 0, life: 0.6, col: '255,80,20' }), d * 1000); setTimeout(() => { if (!G) return; decal({ k: 'crack', x: a, y: b, r: c, life: 4, col: '#ff6a1c' }); au('boom', a, b); G.shake = 1 }, d * 1000); au('warn', a, b, 0.8) }
+  if (t === 'haz') { const [, k, x, y, a2, w, r, r0, tt] = e; G.zones.push({ kind: 'haz', k, x, y, a: a2, w, r, r0, t: tt, max: tt }); au('warn', x, y, 0.8); setTimeout(() => { if (!G) return; au('boom', x, y); G.shake = Math.max(G.shake, 0.7); for (let i = 0; i < (lite ? 7 : 14); i++) { const b = k === 'cone' ? a2 + rnd(-w, w) : k === 'beam' ? a2 : rnd(0, TAU), q = k === 'donut' ? rnd(r0, r) : rnd(30, r); fx({ k: 'boom', x: x + Math.cos(b) * q, y: y + Math.sin(b) * q, r: 34, vx: 0, vy: 0, life: rnd(0.35, 0.6), col: '255,80,20' }) } }, tt * 1000) }
+  if (t === 'ult') { const [c0] = UCOL[a]; au('roar', c, d); G.shake = 1; wave(c, d, 260, c0, 0.9); fx({ k: 'beam', x: c, y: d, vx: 0, vy: 0, life: 1.1, w: 130, h: 420, col: c0 }) }
+  if (t === 'ultend') { const x = c, y = d; if (b) { au('level', x, y); if (e[5]) { toast('Phá thế! Trùm choáng, dồn sát thương!'); wave(x, y, 240, '#ffe28a', 0.8); sparks(x, y, 50, 40, 420, '#ffe28a'); G.shake = 1 } else toast(a === 'cage' ? 'Đã cứu được đồng đội!' : 'Tránh khéo lắm!', 1) } else if (!G.over && L0alive()) toast({ share: 'Chưa gộp đủ người', spread: 'Đứng gần nhau quá!', seal: 'Phong ấn thất bại', pillar: 'Cột Hồn còn sót, trùm hồi máu', cage: 'Không kịp phá lồng' }[a], 1) }
+  if (t === 'nova') { fx({ k: 'boom', x: a, y: b, r: c, vx: 0, vy: 0, life: 0.6, col: d ? '170,70,255' : '90,170,255' }); wave(a, b, c, d ? '#c07aff' : '#8fd0ff', 0.6); fx({ k: 'beam', x: a, y: b, vx: 0, vy: 0, life: 0.6, w: c, h: 380, col: d ? '#a35cff' : '#8fd0ff' }); au('thunder', a, b); G.shake = Math.max(G.shake, 0.8) }
+  if (t === 'smash') { const m = G.mon[d]; if (m) m.dead = 1; const bn = c === S.CAGE; for (let i = 0; i < 16; i++) fx({ k: 'rock', x: a + rnd(-20, 20), y: b * PY - rnd(5, 60), vx: rnd(-150, 150), vy: rnd(-260, -60), r: rnd(3, 7), rot: rnd(0, 6), life: rnd(0.5, 0.9), col: bn ? '#d8c7a0' : i % 3 ? '#3a3048' : '#b45cff' }); wave(a, b, 90, bn ? '#ffd9a0' : '#c07aff', 0.5); au('boom', a, b) }
   if (t === 'line') { G.zones.push({ kind: 'line', x: a, y: b, r: 60, a: c, l: d, w: e[5], t: e[6], max: e[6] }); au('snarl', a, b, 3) }
   if (t === 'jump') { const m = G.mon[a]; if (m) m.jump = { t: 0, d: b }; au('snarl', c, d, 3) }
   if (t === 'mad') { toast('Trùm nổi điên! Hạ nó mau!'); au('roar') }
@@ -402,6 +407,15 @@ function tick() {
 
 // ---------- Vẽ ----------
 const PY = A.PY, label = A.label, TAU = Math.PI * 2
+const UCOL = { share: ['#6fc4ff'], spread: ['#c07aff'], seal: ['#ffd879'], pillar: ['#c07aff'], cage: ['#ff7a5a'] }, L0alive = () => G.last?.M.some(m => MONS[m[1]].boss)
+// Vẽ vùng của tuyệt kỹ: vòng chia lửa, vòng lây, vòng phong ấn, dây nối cột với trùm
+function drawUlt(U, t, at, tops, lamp) {
+  const [k, left, bid, pid, spots, prog] = U, T = S.TEAM[k], c = UCOL[k][0], u = 1 - left / T.t, b = G.mon[bid], blink = left < 1.5 ? 0.6 + 0.4 * Math.sin(t * 22) : 1
+  if (k === 'share') { const p = at(pid); if (!p) return; const [x, y] = p; A.disc('90,170,255', x, y * PY, T.r, T.r * PY, 0.16); A.sigil(x, y, T.r, t * 1.6, c, 0.85 * blink); A.ring(x, y, T.r * (1 - u), '#e6f6ff', 0.95); lamp(x, y, 200, '110,190,255', 0.9); for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + t * 0.6, r0 = T.r + 34 - (t * 40 % 26); A.shard(x + Math.cos(a) * r0, (y + Math.sin(a) * r0) * PY, 15, 7, Math.atan2(-Math.sin(a) * PY, -Math.cos(a)), c, 0.95) } tops.push(() => label('Vào đây!', x, y * PY - 96, 17, '#bfe6ff')) }
+  if (k === 'spread') for (const p of G.last.P) if (!p[6]) { const [x, y] = at(p[0]) || [p[1], p[2]], near = G.last.P.some(q => q !== p && !q[6] && hyp(q[1] - p[1], q[2] - p[2]) < T.r), cc = near ? '#ff5a4a' : c; A.disc(near ? '255,60,40' : '170,80,255', x, y * PY, T.r, T.r * PY, near ? 0.2 : 0.12); A.sigil(x, y, T.r, -t * 1.4, cc, 0.7 * blink); A.ring(x, y, T.r * (1 - u), '#f0d8ff', 0.8) }
+  if (k === 'seal') for (const [x, y, on] of spots) { const cc = on ? '#8dff9a' : c; A.disc(on ? '110,255,140' : '255,210,110', x, y * PY, T.r, T.r * PY, on ? 0.2 : 0.1); A.sigil(x, y, T.r, t, cc, 0.9 * blink); if (on) A.ring(x, y, T.r * Math.max(0.05, prog), '#eaffea', 1); A.beam(x, y, 60, 190, cc, on ? 0.5 : 0.22 + Math.sin(t * 4) * 0.08); lamp(x, y, 150, on ? '130,255,150' : '255,214,130', 0.8); tops.push(() => label(on ? 'Giữ nguyên' : 'Đứng vào đây', x, y * PY - 40, 15, cc)) }
+  if (k === 'pillar' && b) for (const q of G.last.M) if (q[1] === S.PILLAR) { let px = q[2], py = q[3] * PY - 60; for (let i = 1; i <= 8; i++) { const v = i / 8, X = lerp(q[2], b.x, v), Y = lerp(q[3] * PY - 60, b.y * PY - 50, v) + Math.sin(v * 9 - t * 8) * 7 * Math.sin(v * Math.PI); A.soft(px, py, X, Y, 12, '170,80,255', 0.5); A.streak(px, py, X, Y, 2, '240,210,255', 0.8, 1); px = X; py = Y } lamp(q[2], q[3], 150, '170,90,255', 0.9) }
+}
 const WGLOW = ['255,120,30', '220,40,30', '200,130,100', '180,100,255', '255,225,150', '200,80,255', '90,255,200', '255,96,30', '80,170,255', '120,230,255', '255,170,50', '225,190,255']
 const wingPos = k => `${k % 6 * 20}% ${k < 6 ? 0 : 100}%`
 // Hiệu ứng cánh. Bậc 1: hạt riêng của từng bộ. Bậc 2: thêm quầng sáng sau lưng và lớp bóng nhịp nhàng. Bậc 3: thêm vòng ấn dưới chân và hiệu ứng đặc trưng
@@ -542,6 +556,13 @@ function frame(now) {
   G.zones = G.zones.filter(q => { // vùng chiêu trên mặt đất
     q.t -= paused ? 0 : dt; if (q.t <= 0) return false; if (q.vx !== undefined && !paused) { q.x += q.vx * dt; q.y += q.vy * dt } if (q.own) { const h = q.own === meId ? [0, mx, my] : L.pm.get(q.own); if (h) { q.x = h[1]; q.y = h[2] } } const a = Math.min(1, q.t * 2, (q.max - q.t) * 5), col = ZCOL[q.kind] || '#fff'
     const u = 1 - q.t / q.max
+    if (q.kind === 'haz') { // vùng quạt, vành khuyên, chùm tia
+      const at2 = (b, r) => [q.x + Math.cos(b) * r, (q.y + Math.sin(b) * r) * PY], ln = (b, r1, r2, w, c, al, add) => { const p = at2(b, r1), s = at2(b, r2); A.streak(p[0], p[1], s[0], s[1], w, c, al, add) }
+      if (q.k === 'beam') { ln(q.a, 0, q.r, q.w * 1.7, '#ff280a', 0.16 + u * 0.2); ln(q.a, 0, q.r * u, q.w * 1.7, '#ff5a1c', 0.24); for (const s of [1, -1]) { const ox = -Math.sin(q.a) * q.w * s, oy = Math.cos(q.a) * q.w * s, e2 = at2(q.a, q.r); A.streak(q.x + ox, (q.y + oy) * PY, e2[0] + ox, e2[1] + oy * PY, 2, '#ff8a3a', 0.8) } }
+      if (q.k === 'cone') { const n = 16; for (let i = 0; i <= n; i++) { const b = q.a + (i / n * 2 - 1) * q.w, ed = i % n === 0; ln(b, 20, q.r, ed ? 3 : 15, ed ? '#ff8a3a' : '#ff280a', ed ? 0.85 : 0.1 + u * 0.08); if (i) for (const [r, al] of [[q.r, 0.85], [Math.max(20, q.r * u), 0.9]]) { const p = at2(q.a + ((i - 1) / n * 2 - 1) * q.w, r), s = at2(b, r); A.streak(p[0], p[1], s[0], s[1], 3, '#ff8a3a', al) } } }
+      if (q.k === 'donut') { const n = 44; for (let i = 0; i < n; i++) ln(i * TAU / n + t * 0.1, q.r0, q.r, 17, '#ff280a', 0.1 + u * 0.12); A.ring(q.x, q.y, q.r, '#ff8a3a', 0.9); A.ring(q.x, q.y, lerp(q.r, q.r0, u), '#ffb060', 0.7); A.ring(q.x, q.y, q.r0, '#8dff9a', 1); A.disc('110,255,140', q.x, q.y * PY, q.r0, q.r0 * PY, 0.1); tops.push(() => label('Chạy vào trong', q.x, (q.y + q.r0 * 0.6) * PY, 16, '#a8ffb0')) }
+      return true
+    }
     if (q.kind === 'line') { const X = q.x + Math.cos(q.a) * q.l, Y = q.y + Math.sin(q.a) * q.l; A.streak(q.x, q.y * PY, X, Y * PY, q.w * 1.7, '#ff280a', 0.16 + u * 0.2); A.streak(q.x, q.y * PY, lerp(q.x, X, u), lerp(q.y, Y, u) * PY, q.w * 1.7, '#ff5a1c', 0.22); return true }
     if (q.kind === 'bomb' || q.kind === 'shell') { // bom bay vòng cung từ tay người ném tới đích
       const hi = q.kind === 'shell' ? 420 : 120; A.disc(col, q.x, q.y * PY, q.r, q.r * PY, 0.14); A.sigil(q.x, q.y, q.r, t, col, 0.35); A.ring(q.x, q.y, q.r * (1 - u), col, 0.8); const X = lerp(q.fx ?? q.x, q.x, u), Y = lerp(q.fy ?? q.y, q.y, u) * PY - 24 * (1 - u) - Math.sin(u * Math.PI) * hi
@@ -608,6 +629,7 @@ function frame(now) {
     tops.push(() => label(ty ? (st ? `Tế Đàn ${Math.round(pr * 100)}%` : 'Đứng vào vòng') : st ? 'Hạ hết quái canh' : 'Rương Nguyền', x, y * PY - (ty ? 96 : 46), 15, col))
   }
   const mons = []
+  if (L.U) { const at = id => { if (id === meId) return [mx, my]; const p = s1.pm.get(id), o = s0.pm.get(id) || p; return p && [lerp(o[1], p[1], k), lerp(o[2], p[2], k)] }; drawUlt(L.U, t, at, tops, lamp) }
   for (const [id, m] of s1.mm) {
     const o = s0.mm.get(id) || m, x = lerp(o[2], m[2], k), y = lerp(o[3], m[3], k), v = hyp(m[2] - o[2], m[3] - o[3]), ty = m[1], q = G.mon[id] ??= { w: id * 0.37 % 1, i: id * 0.61 % 1, f: Math.atan2(C - y, C - x), at: 1, hit: 0, kn: 0, sc: look(ty)[1] * (m[5] & 8 ? 1.32 : 1) }, sp = look(ty)[0], D = MONS[ty], go = v / Math.max(1, span) * 1000 > 12
     if (go) q.f = turn(q.f, Math.atan2(m[3] - o[3], m[2] - o[2]), dt * 9)
@@ -617,6 +639,9 @@ function frame(now) {
     if (q.dead) continue
     mons.push([x, y, MONS[ty].r, q]); if (!vis(x, y, 130)) continue
     if (m[5] & 1) { A.puff('80,170,255', x, y * PY, 38, 28, 0.55); for (let i = 0; i < 4; i++) A.shard(x + Math.cos(i * 1.7 + id) * 17, (y + Math.sin(i * 1.7 + id) * 13) * PY - 4, 9 + i, 3, -1.57 + Math.cos(i * 1.7 + id) * 0.5, '#9adcff', 0.8) }
+    if (D.fixed) { const cg = ty === S.CAGE, sx = Math.sin(now / 18) * q.hit * 4; list.push([y + (cg ? 2 : 0), () => { A.shadow(x, y, 26); A.puff(cg ? '255,70,40' : '170,80,255', x, y * PY - 20, 44, 40, 0.4); A.prop(cg ? 'cage' : 'pillar', x + sx, y + (cg ? 6 : 0), cg ? 1.3 : 1.1) }]); lamp(x, y, 130, cg ? '255,110,70' : '170,90,255', 0.8); tops.push(() => { label(D.name, x, y * PY - 104, 15, cg ? '#ffb09a' : '#e0b8ff'); hpBar(x, y * PY - 98, 62, m[4] / 100, cg ? '#ff7a4a' : '#b45cff') }); continue }
+    if (m[5] & 64) { A.puff('170,80,255', x, y * PY - 46, 96, 104, 0.3 + Math.sin(t * 5) * 0.06); A.ring(x, y, 72, '#c07aff', 0.9) }
+    if (m[5] & 128) tops.push(() => { for (let i = 0; i < 5; i++) { const b = t * 4 + i * TAU / 5; A.flare(x + Math.cos(b) * 42, y * PY - 118 + Math.sin(b) * 13, 11, t * 5, '#ffe28a', 0.95) } label('Phá thế +30%', x, y * PY - 146, 17, '#ffe28a') })
     const act = q.at < 1 ? 'atk' : q.kn > 0.35 && !D.boss && ty !== 4 ? 'hurt' : go ? 'walk' : 'idle', nm = 'mon' + sp, fr = pose(q, nm, act, act === 'atk' ? q.at : act === 'walk' ? q.w : q.i, dt), kb = Math.sin(q.kn * Math.PI) * (D.boss ? 1.5 : ty === 4 ? 3 : 7), hov = air + (sp === 2 ? 6 + Math.sin(t * 2 + id) * 3 : 0), big = (sp === 3 ? 96 : sp === 4 ? 78 : 58) * q.sc
     list.push([y, () => { A.shadow(x, y, MONS[ty].r * (sp === 1 ? 1.7 : 1.35)); if (m[5] & 16) A.puff('150,50,255', x, y * PY - 14, 34, 34, 0.5); if (D.blow) A.puff('130,255,60', x, y * PY - 22, 24, 24, 0.4 + Math.sin(t * 8 + id) * 0.2); if (D.boss) A.puff(D.look?.[2] || '255,90,30', x, y * PY, 70, 48, 0.4); if (m[5] & 8) A.puff('255,50,20', x, y * PY, 52, 36, 0.4); A.unit(nm, x, y, q.f, fr, { flash: q.hit, z: hov, tint: m[5] & 1 ? '150,200,255' : m[5] & 8 ? '255,190,170' : look(ty)[2], sc: q.sc, dx: (q.kx || 0) * kb, dy: (q.ky || 0) * kb, lean: (q.kx || 0) * q.kn * 5, sq: 1 - q.hit * 0.05 })
       if (m[5] & 4) for (let i = 0; i < 3; i++) { const p = (t + i / 3 + id * 0.1) % 1; A.puff('120,255,70', x + Math.sin(i * 3 + id) * 12, y * PY - 12 - p * 36, 6, 6, 1 - p) } }])
@@ -719,10 +744,10 @@ function frame(now) {
     return true
   })
   tops.forEach(f => f())
-  for (const [, ty, x, y] of L.Q || []) if (!vis(x, y, -70)) { // mũi tên chỉ đường tới sự kiện ngoài màn hình
+  for (const [, ty, x, y, , , , nm] of [...L.Q || [], ...(L.U?.[4] || []).map(q => [0, 1, q[0], q[1], 0, 0, 0, 'Phong Ấn']), ...L.M.filter(m => MONS[m[1]].fixed).map(m => [0, 0, m[2], m[3], 0, 0, 0, MONS[m[1]].name]), ...L.P.filter(q => L.U?.[0] === 'share' && q[0] === L.U[3]).map(q => [0, 1, q[1], q[2], 0, 0, 0, 'Gộp lại'])]) if (!vis(x, y, -70)) { // mũi tên chỉ đường tới sự kiện ngoài màn hình
     const a = Math.atan2((y - cy) * PY, x - cx), ex = Math.min((W / 2 - 46) / z / Math.abs(Math.cos(a) || 0.01), (H / 2 - (touch ? 90 : 105)) / z / Math.abs(Math.sin(a) || 0.01)), X = cx + Math.cos(a) * ex, Y = cy * PY + Math.sin(a) * ex, col = ['#b478ff', '#ffd879', '#ff6a4a', '#ff6a4a'][ty]
     A.puff(col === '#ffd879' ? '255,216,121' : ty ? '255,90,50' : '170,90,255', X, Y, 26, 26, 0.5 + Math.sin(t * 5) * 0.2); for (const e of [2.5, -2.5]) A.streak(X + Math.cos(a) * 11, Y + Math.sin(a) * 11, X + Math.cos(a + e) * 11, Y + Math.sin(a + e) * 11, 4, col)
-    label(`${S.QUESTS[ty].name} ${Math.round(hyp(x - me.x, y - me.y) / 20)}m`, clamp(X, x0 + 60, x1 - 60), Y + (Math.sin(a) > 0 ? -16 : 30), 13, col)
+    label(`${nm || S.QUESTS[ty].name} ${Math.round(hyp(x - me.x, y - me.y) / 20)}m`, clamp(X, x0 + 60, x1 - 60), Y + (Math.sin(a) > 0 ? -16 : 30), 13, col)
   }
   A.R.end()
   if (now - lastMap > 100) { lastMap = now; minimap(L, me) }
@@ -757,7 +782,7 @@ function minimap(L, me) {
 // ---------- Giao diện ----------
 let toastT
 function toast(s, small) { const e = $('toast'); e.textContent = s; e.className = small ? 'on small' : 'on'; clearTimeout(toastT); toastT = setTimeout(() => { e.className = small ? 'small' : '' }, 2300) }
-const teamEls = new Map()
+const teamEls = new Map() // khung máu đồng đội
 function hud() {
   set($('fps'), `${Math.round(fps)} fps`)
   const L = G?.last, p = mine(); if (!L || !p) return
@@ -780,6 +805,8 @@ function hud() {
   $('orb').style.setProperty('--hp', clamp(p[3] / p[4], 0, 1)); set($('orb').lastElementChild, `${p[3]}/${p[4]}`)
   if (T) { set($('lv'), `Cấp ${T.lv}` + (L.b ? `, phép ${L.b}s` : '')); $('xp').firstElementChild.style.transform = `scaleX(${clamp(T.xp, 0, 1)})`; set($('treeBtn').querySelector('i'), T.pts ? String(T.pts) : ''); $('treeBtn').classList.toggle('has', T.pts > 0) }
   set($('hit'), input.build >= 0 ? 'Đặt' : 'Đánh')
+  const U = L.U, ub = $('ult'); ub.hidden = !U
+  if (U) { const T = S.TEAM[U[0]], held = U[0] === 'cage', me1 = U[3] === meId; ub.style.setProperty('--c', UCOL[U[0]][0]); set(ub.children[0], `${T.name}, ${Math.ceil(U[1])}s`); set(ub.children[1], held ? me1 ? 'Mình bị nhốt, chờ đồng đội đập lồng!' : `${nameOf(U[3]) || 'Đồng đội'} bị nhốt! ${T.tip}` : U[0] === 'share' && me1 ? 'Trúng mình rồi! Đứng yên cho cả nhóm vào vòng' : U[0] === 'seal' && U[4].length < 2 ? 'Đứng vào vòng để phá thế trùm' : U[0] === 'pillar' ? `Đập hết Cột Hồn, còn ${U[5]}. Trùm đang gần như bất tử` : T.tip); ub.children[2].style.transform = `scaleX(${clamp(U[1] / T.t, 0, 1)})`; const bb = $('boss'), tp = bb.offsetTop + bb.offsetHeight + 6 + 'px'; if (bb.offsetHeight && ub.style.top !== tp) ub.style.top = tp } // nằm sát dưới thanh máu trùm
   const bs = L.M.filter(m => MONS[m[1]].boss).slice(0, 3), sig = bs.map(b => b[0]).join(); $('boss').hidden = !bs.length
   if ($('boss').dataset.v !== sig) { $('boss').dataset.v = sig; $('boss').replaceChildren(...bs.map(b => { const e = document.createElement('div'), n = document.createElement('span'); n.textContent = MONS[b[1]].name; e.append(n, document.createElement('i')); return e })) }
   bs.forEach((b, i) => { $('boss').children[i].lastElementChild.style.transform = `scaleX(${b[4] / 100})` })
@@ -881,6 +908,7 @@ function help() {
     para('Mỗi vai có 3 vũ khí với bộ chiêu riêng. Đổi vũ khí trong Cửa hàng, điểm kỹ năng giữ nguyên.'),
     para('Hạ trùm được thưởng Cánh, mỗi trùm một loại với chỉ số khác nhau. Hạ lại cùng trùm thì cánh lên bậc. Có đủ hai bộ thì ghép được cánh mới mạnh và đẹp hơn trong Cửa hàng, mục Cánh. Bộ đã có được giữ lại cho ván sau.'),
     para('Trên bản đồ có Giếng Máu, Miếu Cổ, Cổng Dịch Chuyển, Súng Cối và thùng thuốc nổ. Đứng gần thì hiện nút dùng riêng, còn thùng nổ thì đánh hoặc bắn vào.'),
+    para('Trùm mất máu tới một mức sẽ tung tuyệt kỹ, cả nhóm phải phối hợp: gộp lại, tách ra, giữ vòng phong ấn, đập Cột Hồn hoặc phá lồng cứu bạn. Làm đúng thì trùm bị choáng và chịu thêm sát thương.'),
     para('Thây Nổ phát sáng xanh, chết là nổ nên đừng để nó tới gần tường. Vệt đỏ dưới đất là chỗ trùm sắp đánh, tránh ra ngay.'),
     para('Đồng đội gục thì đứng cạnh để cứu. Không ai cứu thì tự hồi sinh nhưng lửa mất 60 máu.'),
     para(touch ? 'Kéo nửa trái màn hình để đi. Giữ nút Đánh thì game tự ngắm, kéo nút ra thì đánh theo hướng kéo. Chiêu cũng vậy: bấm nhanh là tự ngắm, giữ rồi kéo để chọn hướng, thả ra là tung, kéo về giữa nút để hủy. Kéo nút Tường, Trụ, Bẫy từ thanh dưới thả ra đất để xây, hoặc bấm chọn rồi chạm vào chỗ muốn đặt. Bấm Tường lần nữa để xoay dọc. Nút + và − chỉnh góc nhìn.' : 'WASD để đi, chuột để ngắm và đánh, giữ Space để tự ngắm. Giữ Q E R để hiện hướng chiêu theo chuột, thả ra là tung, chuột phải để hủy. H uống máu, K cây kỹ năng, B cửa hàng. 1 2 3 để xây, 4 để nâng cấp, hoặc kéo nút xây thả ra đất. X xoay tường, giữ chuột kéo để xây cả dãy. F thêm củi hoặc dùng đồ vật. Lăn chuột để nhìn cao thấp.')

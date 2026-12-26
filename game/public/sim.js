@@ -26,15 +26,34 @@ export const MONS = [
   { name: 'Thây Ma', hp: 30, spd: 58, dmg: 8, r: 15, xp: 1, gold: 1 },
   { name: 'Quỷ Khuyển', hp: 24, spd: 112, dmg: 7, r: 16, xp: 1.2, gold: 1 },
   { name: 'Tà Sư', xp: 2.2, hp: 42, spd: 46, dmg: 9, r: 16, range: 300, gold: 2 },
-  { name: 'Chúa Tro', hp: 2300, spd: 36, dmg: 36, r: 46, xp: 0, gold: 40, boss: ['stomp', 'summon', 'ring', 'meteor'] },
+  { name: 'Chúa Tro', hp: 2300, spd: 36, dmg: 36, r: 46, xp: 0, gold: 40, boss: ['stomp', 'summon', 'donut', 'ring', 'meteor'], team: ['share', 'seal'] },
   { name: 'Đồ Tể', hp: 165, spd: 46, dmg: 20, r: 26, xp: 5, gold: 4 },
   { name: 'Thây Nổ', hp: 26, spd: 84, dmg: 30, r: 17, xp: 1.4, gold: 1, look: [0, 1.12, '140,255,90'], blow: 78 },
   { name: 'Thây Giáp', hp: 92, spd: 50, dmg: 12, r: 17, xp: 2.4, gold: 2, look: [0, 1.2, '150,170,215'], hard: 1 },
-  { name: 'Đồ Tể Vương', hp: 1150, spd: 50, dmg: 30, r: 38, xp: 0, gold: 30, look: [4, 1.5, '255,170,150'], boss: ['charge', 'stomp', 'summon'] },
-  { name: 'Khuyển Chúa', hp: 1900, spd: 78, dmg: 26, r: 36, xp: 0, gold: 35, look: [1, 2.1, '255,150,120'], boss: ['leap', 'leap', 'summon', 'charge'] },
-  { name: 'Đại Tà Sư', hp: 2100, spd: 42, dmg: 20, r: 30, xp: 0, gold: 35, range: 330, look: [2, 1.75, '205,150,255'], boss: ['ring', 'aim', 'meteor', 'summon'] },
-  { name: 'Ma Vương Diệt Hỏa', hp: 5600, spd: 40, dmg: 44, r: 54, xp: 0, gold: 0, look: [3, 1.22, '215,150,255'], boss: ['stomp', 'ring', 'meteor', 'charge', 'summon', 'aim'] }
-]
+  { name: 'Đồ Tể Vương', hp: 1150, spd: 50, dmg: 30, r: 38, xp: 0, gold: 30, look: [4, 1.5, '255,170,150'], boss: ['charge', 'cone', 'stomp', 'summon'], team: ['cage', 'share'] },
+  { name: 'Khuyển Chúa', hp: 1900, spd: 78, dmg: 26, r: 36, xp: 0, gold: 35, look: [1, 2.1, '255,150,120'], boss: ['leap', 'leap', 'cone', 'summon', 'charge'], team: ['spread', 'cage'] },
+  { name: 'Đại Tà Sư', hp: 2100, spd: 42, dmg: 20, r: 30, xp: 0, gold: 35, range: 330, look: [2, 1.75, '205,150,255'], boss: ['ring', 'cross', 'aim', 'meteor', 'summon'], team: ['pillar', 'spread'] },
+  { name: 'Ma Vương Diệt Hỏa', hp: 5600, spd: 40, dmg: 44, r: 54, xp: 0, gold: 0, look: [3, 1.22, '215,150,255'], boss: ['stomp', 'cross', 'ring', 'meteor', 'charge', 'donut', 'summon', 'cone', 'aim'], team: ['seal', 'share', 'pillar', 'spread', 'cage'] },
+  // Vật do tuyệt kỹ của trùm gọi ra: đứng yên, phải đập vỡ
+  { name: 'Cột Hồn', hp: 150, spd: 0, dmg: 0, r: 22, xp: 0, gold: 0, look: [0, 1, 0], fixed: 1 },
+  { name: 'Lồng Xương', hp: 120, spd: 0, dmg: 0, r: 26, xp: 0, gold: 0, look: [0, 1, 0], fixed: 1 }
+], PILLAR = 11, CAGE = 12
+// Tuyệt kỹ của trùm, cả nhóm phải phối hợp mới qua được. t: số giây để làm
+export const TEAM = {
+  share: { name: 'Thiên Phạt', tip: 'Gộp lại! Đứng chung vòng xanh để chia nhỏ sát thương', t: 4.2, r: 115 },
+  spread: { name: 'Lời Nguyền Lây', tip: 'Tách ra! Đừng để vòng của mình chạm vào đồng đội', t: 3.8, r: 105 },
+  seal: { name: 'Phong Ấn', tip: 'Mỗi người đứng một vòng cùng lúc để phá thế trùm', t: 12, r: 64, hold: 2 },
+  pillar: { name: 'Khiên Hồn', tip: 'Chia nhau đập hết Cột Hồn, trùm đang gần như bất tử', t: 20 },
+  cage: { name: 'Lồng Xương', tip: 'Đập vỡ lồng để cứu đồng đội', t: 10 }
+}
+// Một điểm có nằm trong vùng đòn đánh không: tròn, quạt, vành khuyên (đứng sát trùm thì an toàn), vệt dài
+export const inside = (s, x, y, pad = 0) => {
+  const dx = x - s.x, dy = y - s.y, l = Math.hypot(dx, dy)
+  if (s.k === 'cone') return l < s.r + pad && (l < 34 || Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - s.a), Math.cos(Math.atan2(dy, dx) - s.a))) < s.w + pad / Math.max(l, 1))
+  if (s.k === 'donut') return l > s.r0 - pad && l < s.r + pad
+  if (s.k === 'beam') { const u = dx * Math.cos(s.a) + dy * Math.sin(s.a); return u > -pad && u < s.r + pad && Math.abs(dy * Math.cos(s.a) - dx * Math.sin(s.a)) < s.w + pad }
+  return l < s.r + pad
+}
 export const BOSS = { 5: [7], 10: [3], 15: [8, 7], 20: [9, 3], 25: [8, 8, 7], 30: [3, 9], 35: [7, 8, 9], 40: [10] }
 export const KIND = ['Trùm', 'Đợt quái', 'Bầy khuyển', 'Thủy triều', 'Tinh nhuệ'], kindOf = n => n % 5
 export const UPS = [{ name: 'Vũ khí', note: '+15% sát thương cả nhóm' }, { name: 'Áo giáp', note: '+15% máu tối đa cả nhóm' }, { name: 'Trụ', note: '+25% sát thương mọi trụ' }]
@@ -96,7 +115,7 @@ export class Game {
     this.hard = HARD[hard] || HARD[1]; this.r = rng(seed); this.time = 0; this.wave = 0; this.phase = 0; this.left = PREP
     this.fire = FIRE_MAX; this.wood = 45; this.stone = 28; this.gem = 0; this.up = [0, 0, 0]
     this.players = new Map(); this.mons = []; this.builds = []; this.shots = []; this.nodes = []
-    this.ev = []; this.nid = 1; this.over = 0; this.buildsDirty = true; this.queue = 0; this.spawnT = 0; this.stomps = []; this.zones = []; this.pets = []; this.past = []; this.treeDirty = true
+    this.ev = []; this.nid = 1; this.over = 0; this.buildsDirty = true; this.queue = 0; this.spawnT = 0; this.stomps = []; this.ult = null; this.zones = []; this.pets = []; this.past = []; this.treeDirty = true
     this.stats = { kills: 0 }; this.quests = []; this.roamT = 9; this.questT = 14; this.lastQ = -1; this.bless = 0; this.timers = []; this.soft = 0
     this.gen()
   }
@@ -149,7 +168,7 @@ export class Game {
     p.bag[i]++; if (!p.bag[WORN]) p.bag[WORN] = k + 1; this.ev.push(['wing', p.id, k, p.bag[i]]); this.refresh(p)
   }
   refresh(p) { const was = this.maxHp(p); p.s = statsOf(p.role, p.tree, p.bag, p.w); if (!p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.max(0, this.maxHp(p) - was)); this.treeDirty = true }
-  speed(p) { return p.chg || p.leap ? 0 : ROLES[p.role].spd * (arms(p.role, p.w).spdx || 1) * (1 + p.s.spd + (this.bless > 0 ? 0.12 : 0)) * (p.dash > 0 || p.trail > 0 ? 1.9 : 1) * (p.ray ? 0.35 : 1) }
+  speed(p) { return p.chg || p.leap || p.held ? 0 : ROLES[p.role].spd * (arms(p.role, p.w).spdx || 1) * (1 + p.s.spd + (this.bless > 0 ? 0.12 : 0)) * (p.dash > 0 || p.trail > 0 ? 1.9 : 1) * (p.ray ? 0.35 : 1) }
   gainXp(n) {
     n /= this.factor
     for (const p of this.players.values()) { p.xp += n; while (p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; p.pts++;  p.hp = p.down ? p.hp : Math.min(this.maxHp(p), p.hp + 30); this.ev.push(['lv', p.id, p.lv]) } }
@@ -337,7 +356,7 @@ export class Game {
   }
   volley(p, a, c) { const op = c.op; for (let i = 0; i < c.n; i++) this.shoot(p.x, p.y, a + (c.ring ? i * 2 * Math.PI / c.n : (i - (c.n - 1) / 2) * c.gap), c.v, c.r, c.dmg, 0, p.id, c.look, { pierce: c.pierce || 0, chill: c.chill, knock: c.knock, blast: c.blast, boom: c.boom, burn: c.burn, wide: c.wide, home: op === 'homing' ? 1 : 0, ret: c.ret, slot: i }) }
   stun(m, t) { const b = MONS[m.ty].boss; if (b && (m.ston || 0) > this.time) return; if (b) m.ston = this.time + 7; m.stun = Math.max(m.stun || 0, b ? t * 0.3 : t) }
-  shove(m, x, y, d) { if (MONS[m.ty].boss || m.elite) return; if (m.ty === 4) d *= 0.4; const l = hyp(m.x - x, m.y - y) || 1; m.x += (m.x - x) / l * d; m.y += (m.y - y) / l * d }
+  shove(m, x, y, d) { if (MONS[m.ty].boss || MONS[m.ty].fixed || m.elite) return; if (m.ty === 4) d *= 0.4; const l = hyp(m.x - x, m.y - y) || 1; m.x += (m.x - x) / l * d; m.y += (m.y - y) / l * d }
   forge(p, x, y, c) {
     let best = null, bd = 1e9
     for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const cx = (Math.floor(x / CELL) + i + 0.5) * CELL, cy = (Math.floor(y / CELL) + j + 0.5) * CELL, d = hyp(cx - x, cy - y); if (d < bd && canBuild(this, cx, cy)) { bd = d; best = [cx, cy] } }
@@ -351,7 +370,7 @@ export class Game {
     const hit = z => {
       if (z.zap) { if (this.arc(z.x, z.y, z.r, z.zap, z.dmg, z.own, undefined, z.stun)) return; return }
       if (z.strike) { const L = on(z); for (let i = 0; i < z.strike && L.length; i++) this.strike(L.splice(Math.floor(this.r() * L.length), 1)[0], { dmg: z.dmg }, z.own); return }
-      for (const m of on(z)) { if (z.stun) this.stun(m, z.stun); if (z.chill) m.chill = Math.max(m.chill || 0, z.chill); if (z.curse) m.curse = 1.2; if (z.knock) this.shove(m, z.x, z.y, z.knock); if (z.sip) { const p = this.players.get(z.own); if (p && !p.down) p.hp = Math.min(this.maxHp(p), p.hp + z.sip) } if (z.dmg) this.hurtMon(m, z.exec && !MONS[m.ty].boss && !m.elite && m.hp < m.max * z.exec ? m.hp * 3 : z.dmg, z.own) }
+      for (const m of on(z)) { if (z.stun) this.stun(m, z.stun); if (z.chill) m.chill = Math.max(m.chill || 0, z.chill); if (z.curse) m.curse = 1.2; if (z.knock) this.shove(m, z.x, z.y, z.knock); if (z.sip) { const p = this.players.get(z.own); if (p && !p.down) p.hp = Math.min(this.maxHp(p), p.hp + z.sip) } if (z.dmg) this.hurtMon(m, z.exec && !MONS[m.ty].boss && !MONS[m.ty].fixed && !m.elite && m.hp < m.max * z.exec ? m.hp * 3 : z.dmg, z.own) }
       if (z.kind === 'shell' || z.kind === 'bomb' || z.kind === 'meteor') for (const n of this.nodes) if (n.ty === BARREL && n.hp > 0 && hyp(n.x - z.x, n.y - z.y) < z.r) this.blow(n)
       if (z.heal) for (const q of this.alive) if (!q.down && hyp(q.x - z.x, q.y - z.y) < z.r) q.hp = Math.min(this.maxHp(q), q.hp + z.heal)
     }
@@ -410,8 +429,12 @@ export class Game {
     if (m.curse > 0) d *= 1.2
     if (m.mark > 0) d *= 1.35
     if (MONS[m.ty].hard && d < m.max * 0.3) d *= 0.75 // giáp chặn bớt các đòn nhẹ
+    if (m.ward) d *= 0.12 // Khiên Hồn còn cột thì trùm gần như bất tử
+    if (m.broke > 0) d *= 1.3 // đang bị phá thế
+    if (p && p.held === m.id) d *= 0.25 // người trong lồng tự phá rất chậm, cần đồng đội
     m.hp -= d
     this.ev.push(['hit', Math.round(m.x), Math.round(m.y), Math.round(d), crit, m.id, p?.id || 0])
+    if (m.hp <= 0 && MONS[m.ty].fixed) return this.ev.push(['smash', Math.round(m.x), Math.round(m.y), m.ty, m.id])
     if (m.hp <= 0) {
       this.stats.kills++
       if (p?.s.rush) p.cds[2] = Math.max(0, p.cds[2] - 1)
@@ -443,7 +466,7 @@ export class Game {
   }
   hurtFire(d) { this.fire -= d; this.ev.push(['fire']); if (this.fire <= 0) { this.fire = 0; this.finish(2) } }
   hurtBuild(b, d) { b.hp -= d; this.buildsDirty = true; if (b.hp <= 0) this.ev.push(['crash', b.x, b.y]) }
-  finish(how) { if (!this.over) { this.over = how; this.ev.push(['over', how]) } }
+  finish(how) { if (!this.over) { if (this.ult) { this.endUlt(0); this.mons = this.mons.filter(m => m.hp > 0) } this.over = how; this.ev.push(['over', how]) } }
 
   step() {
     if (this.over) return
@@ -454,12 +477,13 @@ export class Game {
     this.stepBuilds(dt); this.stepShots(dt); this.stepZones(dt); if (this.pets.length) this.stepPets(dt)
     this.stomps = this.stomps.filter(s => {
       if ((s.t -= dt) > 0) return true
-      for (const p of this.alive) if (hyp(p.x - s.x, p.y - s.y) < s.r) this.hurtPlayer(p, s.d)
-      for (const b of this.builds) if (hyp(b.x - s.x, b.y - s.y) < s.r) this.hurtBuild(b, s.d * 2.2)
-      if (hyp(C - s.x, C - s.y) < s.r + 20) this.hurtFire(s.d)
+      for (const p of this.alive) if (inside(s, p.x, p.y)) this.hurtPlayer(p, s.d)
+      for (const b of this.builds) if (inside(s, b.x, b.y)) this.hurtBuild(b, s.d * (s.k ? 0.9 : 2.2))
+      if (inside(s, C, C, 20)) this.hurtFire(s.d * (s.k ? 0.5 : 1))
       s.then?.()
       return false
     })
+    if (this.ult) this.stepUlt(dt)
     this.mons = this.mons.filter(m => m.hp > 0)
     const n = this.builds.length; this.builds = this.builds.filter(b => b.hp > 0); if (n !== this.builds.length) this.buildsDirty = true
   }
@@ -575,6 +599,7 @@ export class Game {
 
   stepPlayer(p, dt) {
     if (!p.on) return
+    if (p.held) { p.x = p.hx; p.y = p.hy; p.chg = p.leap = null }
     for (const k of ['cd', 'shield', 'dash', 'whirl', 'hide', 'und', 'rage', 'fren', 'star', 'swap', 'tp', 'trail']) if (p[k] > 0) p[k] -= dt
     for (let k = 0; k < 3; k++) if (p.cds[k] > 0) p.cds[k] -= dt
     const W = arms(p.role, p.w)
@@ -654,8 +679,11 @@ export class Game {
     if (m.pois > 0) { m.pois -= dt; m.poisT = (m.poisT || 0) - dt; if (m.poisT <= 0) { m.poisT = 1; this.hurtMon(m, m.poisD, m.poisBy); if (m.hp <= 0) return } }
     if (m.curse > 0) m.curse -= dt
     if (m.mark > 0) m.mark -= dt
+    if (m.broke > 0) m.broke -= dt
+    if (D.fixed) { m.x = m.hx; m.y = m.hy; return }
     if (m.stun > 0) { m.stun -= dt; return }
     if (m.run) return this.rush(m, dt)
+    if (m.chan) return // trùm đứng yên vận tuyệt kỹ
     const slow = m.chill > 0 ? (m.chill -= dt, D.boss ? 0.8 : 0.45) : 1
     if (m.wind > 0) { // đang vung tay: đứng lại, hết đà mới tính trúng nên né được
       if ((m.wind -= dt * slow) > 0) return
@@ -717,8 +745,48 @@ export class Game {
   bite(m) { return MONS[m.ty].dmg * this.hard.dmg * bite(Math.max(1, this.wave)) * (m.elite ? 1.5 : 1) * (this.mad && MONS[m.ty].boss ? 1.5 : 1) }
   circle(x, y, r, t, d, then) { this.stomps.push({ x, y, r, t, d, then }); this.ev.push(['stomp', Math.round(x), Math.round(y), r, t]) }
   // Mỗi trùm lần lượt tung các đòn trong danh sách. Dưới nửa máu thì ra đòn nhanh hơn
+  haz(k, x, y, a, w, r, r0, t, d) { this.stomps.push({ k, x, y, a, w, r, r0, t, d }); this.ev.push(['haz', k, Math.round(x), Math.round(y), +a.toFixed(2), w, r, r0, t]) }
+  // ---------- Tuyệt kỹ phối hợp ----------
+  team(m) { // mở một tuyệt kỹ. Trả về false nếu lúc này không hợp
+    const up = this.alive.filter(p => !p.down); if (this.ult || !up.some(p => hyp(p.x - m.x, p.y - m.y) < 640)) return false
+    const L = up.length > 1 ? MONS[m.ty].team : ['seal', 'pillar'], k = L[(m.tk = (m.tk ?? -1) + 1) % L.length], T = TEAM[k], u = { k, m, t: T.t, max: T.t, n: up.length, prog: 0, beat: 1 }
+    const spots = (n, R) => { const a0 = this.r() * 6.283, out = []; for (let i = 0; i < n; i++) { let best = null; for (let j = 0; j < 14 && !best; j++) { const a = a0 + i * 6.283 / n + (j % 2 ? -1 : 1) * j * 0.06, q = R + (j % 5) * 22, x = Math.max(70, Math.min(SIZE - 70, m.x + Math.cos(a) * q)), y = Math.max(70, Math.min(SIZE - 70, m.y + Math.sin(a) * q)); if (hyp(x - C, y - C) > 85 && !this.builds.some(b => b.k !== 2 && hyp(b.x - x, b.y - y) < 50) && !this.nodes.some(o => o.hp > 0 && hyp(o.x - x, o.y - y) < o.r + 34) && !out.some(o => hyp(o[0] - x, o[1] - y) < 135)) best = [Math.round(x), Math.round(y)] } out.push(best || [Math.round(Math.max(70, Math.min(SIZE - 70, m.x + Math.cos(a0 + i * 6.283 / n) * R))), Math.round(Math.max(70, Math.min(SIZE - 70, m.y + Math.sin(a0 + i * 6.283 / n) * R)))]) } return out }
+    const put = (ty, x, y) => { let o = this.spawn(ty, x, y); if (!o) { this.mons.splice(this.mons.findIndex(q => !MONS[q.ty].boss && !MONS[q.ty].fixed), 1); o = this.spawn(ty, x, y) } o.hx = x; o.hy = y; return o }
+    if (k === 'share' || k === 'cage') { u.p = up[this.r() * up.length | 0]; if (k === 'cage') { u.L = [put(CAGE, u.p.x, u.p.y)]; u.p.held = u.L[0].id; u.p.hx = u.p.x; u.p.hy = u.p.y; u.p.dash = 0 } }
+    if (k === 'seal') { u.S = spots(Math.min(4, up.length), 190); m.chan = 1 }
+    if (k === 'pillar') { u.L = spots(Math.max(2, Math.min(4, up.length)), 250).map(q => put(PILLAR, q[0], q[1])); m.ward = m.chan = 1 }
+    this.ult = u; this.ev.push(['ult', k, m.id, Math.round(m.x), Math.round(m.y)]); return true
+  }
+  endUlt(ok, rest = 0) { // rest: số giây trùm bị phá thế, choáng và chịu thêm 30% sát thương
+    const u = this.ult, m = u.m; this.ult = null; m.chan = m.ward = 0; if (u.p) u.p.held = 0; for (const o of u.L || []) o.hp = 0
+    if (m.hp > 0 && rest) { m.stun = m.broke = rest; m.run = null }
+    this.ev.push(['ultend', u.k, ok ? 1 : 0, Math.round(m.x), Math.round(m.y), rest])
+  }
+  stepUlt(dt) {
+    const u = this.ult, m = u.m, T = TEAM[u.k], up = this.alive.filter(p => !p.down), hit = (p, f) => this.hurtPlayer(p, f * this.maxHp(p) * this.hard.dmg)
+    if (m.hp <= 0 || !up.length || u.p && (u.p.down || !u.p.on)) return this.endUlt(0)
+    const over = (u.t -= dt) <= 0
+    if (u.k === 'share' && over) { const L = up.filter(p => hyp(p.x - u.p.x, p.y - u.p.y) < T.r), ok = L.length >= Math.min(u.n, up.length); for (const p of L) hit(p, (0.1 + 0.26 * u.n) / L.length); this.ev.push(['nova', Math.round(u.p.x), Math.round(u.p.y), T.r]); return this.endUlt(ok, ok ? 3 : 0) }
+    if (u.k === 'spread' && over) { let ok = 1; const P = up.map(p => [p, p.x, p.y]); for (const [p, x, y] of P) { this.ev.push(['nova', Math.round(x), Math.round(y), T.r, 1]); for (const [q, X, Y] of P) if (q === p) hit(q, 0.08); else if (hyp(X - x, Y - y) < T.r) { ok = 0; hit(q, 0.32) } } return this.endUlt(ok) }
+    if (u.k === 'seal') {
+      u.on = u.S.map(q => up.some(p => hyp(p.x - q[0], p.y - q[1]) < T.r)); u.prog = u.on.filter(Boolean).length >= Math.min(u.S.length, up.length) ? u.prog + dt : Math.max(0, u.prog - dt * 0.6)
+      if (u.prog >= T.hold) return this.endUlt(1, 5)
+      if (over) { for (const p of up) hit(p, 0.45); this.hurtFire(60); this.ev.push(['nova', Math.round(m.x), Math.round(m.y), 420]); return this.endUlt(0) }
+    }
+    if (u.k === 'pillar') {
+      if (!u.L.some(o => o.hp > 0)) return this.endUlt(1, 5)
+      if (over) { m.hp = Math.min(m.max, m.hp + m.max * 0.08); for (const p of up) hit(p, 0.35); this.ev.push(['nova', Math.round(m.x), Math.round(m.y), 420]); return this.endUlt(0) }
+    }
+    if (u.k === 'cage') {
+      if (u.L[0].hp <= 0) return this.endUlt(1)
+      if ((u.beat -= dt) <= 0) { u.beat = 1; hit(u.p, 0.05) }
+      if (this.ult && over) { hit(u.p, 0.4); this.endUlt(0) }
+    }
+  }
   boss(m, dt) {
     if ((m.st -= dt) > 0) return
+    let due = 0; const F = m.hp / m.max; while (due < 4 && F < [0.8, 0.55, 0.3, 0.12][due]) due++ // mỗi mốc máu tung một tuyệt kỹ
+    if (due > (m.did || 0) && this.team(m)) { m.did = due; m.st = 3.5; return }
     const D = MONS[m.ty], d = this.bite(m) * 1.05, low = m.hp < m.max / 2, who = this.alive.filter(p => !p.down).sort((a, b) => hyp(a.x - m.x, a.y - m.y) - hyp(b.x - m.x, b.y - m.y)), p = who[0], near = p && hyp(p.x - m.x, p.y - m.y) < 480 ? p : null, X = near ? near.x : m.x + (C - m.x) * 0.3, Y = near ? near.y : m.y + (C - m.y) * 0.3
     let op = D.boss[m.mi++ % D.boss.length]; m.st = (low ? 3.1 : 4.6) * (this.mad ? 0.7 : 1); this.ev.push(['atk', m.id])
     if (op === 'stomp') { this.circle(X, Y, 118, 1.25, d); if (low) for (let i = 0; i < 4; i++) this.circle(X + Math.cos(i * 1.57 + 0.8) * 185, Y + Math.sin(i * 1.57 + 0.8) * 185, 80, 1.6, d * 0.8) }
@@ -727,6 +795,10 @@ export class Game {
     if (op === 'meteor') { for (const q of who) this.circle(q.x, q.y, 92, 1.5, d); for (let i = 0; i < 3 + this.factor * (low ? 3 : 1.5); i++) this.circle(X + (this.r() - 0.5) * 620, Y + (this.r() - 0.5) * 620, 92, 1.4 + this.r() * 0.9, d) }
     if (op === 'summon') for (let i = 0; i < 2 + Math.round(this.factor * (low ? 2 : 1.3)); i++) { const x = m.x + Math.cos(i * 2) * 75, y = m.y + Math.sin(i * 2) * 75; if (this.spawn(m.ty === 8 ? 1 : m.ty === 9 ? (i % 3 ? 0 : 2) : i % 2, x, y)) this.ev.push(['rise', Math.round(x), Math.round(y)]) }
     if (op === 'charge') { const a = Math.atan2(Y - m.y, X - m.x), l = Math.min(520, hyp(X - m.x, Y - m.y) + 130); m.run = { w: 0.85, t: l / 620, a, hit: [], d }; this.ev.push(['line', Math.round(m.x), Math.round(m.y), +a.toFixed(2), Math.round(l), MONS[m.ty].r + 12, 0.85]) }
+    const face = Math.atan2(Y - m.y, X - m.x)
+    if (op === 'cone') for (let j = 0; j < (low ? 3 : 1); j++) this.later(j * 0.5, () => { if (m.hp > 0) this.haz('cone', m.x, m.y, face + [0, 0.8, -0.8][j], 0.6, 330, 0, 1.15, d) })
+    if (op === 'donut') { this.haz('donut', m.x, m.y, 0, 0, 400, 140, 1.9, d); if (low) this.later(1.9, () => { if (m.hp > 0) this.circle(m.x, m.y, 165, 1.1, d) }) }
+    if (op === 'cross') for (let j = 0; j < (low ? 2 : 1); j++) this.later(j * 0.75, () => { if (m.hp > 0) for (let i = 0; i < 4; i++) this.haz('beam', m.x, m.y, face + i * 1.571 + j * 0.785, 34, 560, 0, 1.3, d) })
     if (op === 'leap') { this.circle(X, Y, 112, 0.95, d, () => { if (m.hp > 0) { m.x = X; m.y = Y } }); m.run = { w: 0.95, t: 0, up: 1, hit: [] }; this.ev.push(['jump', m.id, 0.95, Math.round(X), Math.round(Y)]) }
   }
   rush(m, dt) { // trùm lấy đà rồi lao thẳng, húc mọi thứ trên đường
@@ -789,8 +861,9 @@ export class Game {
     const R = Math.round, o = {
       t: 's', T: R(this.time * 1000), ph: this.phase, n: this.wave, q: this.queue, l: +this.left.toFixed(1), f: R(this.fire), r: [this.wood, this.stone, this.gem], u: this.up, o: this.over,
       P: [...this.players.values()].map(p => [p.id, +p.x.toFixed(1), +p.y.toFixed(1), Math.ceil(p.hp), this.maxHp(p), +p.aim.toFixed(2), !p.on ? 2 : p.down ? 1 : 0, p.cds.map(c => +Math.max(0, c).toFixed(1)), Math.round(this.speed(p) * 100) / 100, p.down ? +(p.rev / REVIVE).toFixed(2) : 0, p.ack, (p.shield > 0 ? 1 : 0) | (p.whirl > 0 ? 2 : 0) | (p.hide > 0 ? 4 : 0) | (p.dash > 0 || p.chg ? 8 : 0) | (p.rage > 0 ? 16 : 0) | (p.fren > 0 ? 32 : 0) | (p.star > 0 ? 64 : 0) | (p.ray ? 128 : 0) | (p.orb ? 256 : 0) | (p.trail > 0 ? 512 : 0), p.role, R(p.down), p.w]),
-      M: this.mons.map(m => [m.id, m.ty, +m.x.toFixed(1), +m.y.toFixed(1), Math.ceil(m.hp / m.max * 100), (m.chill > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.pois > 0 ? 4 : 0) | (m.elite ? 8 : 0) | (m.curse > 0 ? 16 : 0) | (m.mark > 0 ? 32 : 0)])
+      M: this.mons.map(m => [m.id, m.ty, +m.x.toFixed(1), +m.y.toFixed(1), Math.ceil(m.hp / m.max * 100), (m.chill > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.pois > 0 ? 4 : 0) | (m.elite ? 8 : 0) | (m.curse > 0 ? 16 : 0) | (m.mark > 0 ? 32 : 0) | (m.ward ? 64 : 0) | (m.broke > 0 ? 128 : 0)])
     }
+    if (this.ult) { const u = this.ult; o.U = [u.k, +Math.max(0, u.t).toFixed(1), u.m.id, u.p?.id || 0, u.S ? u.S.map((q, i) => [q[0], q[1], u.on?.[i] ? 1 : 0]) : 0, u.S ? +(u.prog / TEAM.seal.hold).toFixed(2) : u.L ? u.L.filter(o => o.hp > 0).length : 0] }
     if (this.quests.length) o.Q = this.quests.map(q => [q.id, q.k, q.x, q.y, q.st, q.k === 1 ? +q.prog.toFixed(2) : Math.ceil(q.wait), q.mobs.filter(m => m.hp > 0).length])
     if (this.pets.length) o.Z = this.pets.map(q => [q.id, q.k, +q.x.toFixed(1), +q.y.toFixed(1), +q.f.toFixed(2), q.own, q.at])
     if (this.bless > 0) o.b = Math.ceil(this.bless)

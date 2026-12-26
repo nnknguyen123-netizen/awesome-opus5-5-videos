@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import WebSocket from 'ws'
-import { Game, C, FIRE_MAX, WAVES, BOSS, MONS, MAX_MON, TOWER, BARREL, WELL, GATE, MORTAR, moveBody, buildCost } from '../public/sim.js'
+import { Game, C, FIRE_MAX, WAVES, BOSS, MONS, MAX_MON, TOWER, BARREL, WELL, GATE, MORTAR, moveBody, buildCost, HARD, inside } from '../public/sim.js'
 import { ROLES, TREES, ITEMS, WEAPON_COST, arms, itemCost, statsOf, WORN } from '../public/skills.js'
 import { Room } from '../public/room.js'
 
@@ -72,6 +72,22 @@ test('mọi đòn của trùm đều chạy và gây sát thương được', ()
     const g = new Game(3), p = g.addPlayer(1, 0); g.mons = []; g.roamT = g.questT = 99; g.phase = 1; g.wave = 10; g.left = 99; g.dirs = [0]; p.x = 1650; p.y = 1300; const m = g.spawn(ty, 1850, 1300); m.mi = D.boss.indexOf(op); m.st = 0; m.cd = 99; let got = false
     for (let i = 0; i < 80; i++) { p.hp = 500; g.fire = FIRE_MAX; g.step(); g.flush(); got ||= p.hp < 500 || p.down > 0 } assert.ok(got || op === 'summon' && g.mons.length > 1 || op === 'meteor', `${D.name} ${op}`)
   }
+})
+test('tuyệt kỹ của trùm: phối hợp đúng thì phá thế, sai thì trả giá, chơi một mình vẫn làm được', () => {
+  const at = (n, k) => { const g = new Game(5), P = []; g.hard = HARD[0]; for (let i = 0; i < n; i++) P.push(g.addPlayer(i + 1, i)); g.mons = []; g.nodes = []; g.roamT = g.questT = 99; g.phase = 1; g.wave = 10; g.left = 99; g.dirs = [0]; g.soft = 99; const m = g.spawn(10, 700, 700); m.st = 99; m.cd = 99; P.forEach((p, i) => { p.x = 620 + i * 60; p.y = 840; p.hp = g.maxHp(p) }); if (k) { m.tk = MONS[10].team.indexOf(k) - 1; assert.ok(g.team(m)); assert.equal(g.ult.k, k) } return [g, P, m] }
+  const go = (g, t, f) => { for (let i = 0; i < t * 30 && g.ult; i++) { f?.(); g.step(); g.snap(); g.flush() } }, lost = (g, p) => 1 - p.hp / g.maxHp(p)
+  { const [g, P, m] = at(3, 'share'); P.forEach(p => { p.x = g.ult.p.x; p.y = g.ult.p.y }); go(g, 5); assert.ok(m.broke > 0 && P.every(p => lost(g, p) > 0.1 && lost(g, p) < 0.4)) }
+  { const [g, P, m] = at(3, 'share'), t = g.ult.p; P.forEach(p => { if (p !== t) p.y = 1200 }); go(g, 5); assert.ok(!(m.broke > 0) && (t.down > 0 || lost(g, t) > 0.6)); assert.ok(P.every(p => p === t || lost(g, p) < 0.05)) }
+  { const [g, P] = at(3, 'spread'); P.forEach((p, i) => { p.x = 400 + i * 200 }); go(g, 5); assert.ok(P.every(p => lost(g, p) < 0.12)) } { const [g, P] = at(3, 'spread'); go(g, 5); assert.ok(P.every(p => lost(g, p) > 0.25)) }
+  for (const n of [2, 5]) { const [g, P, m] = at(n, 'seal'); assert.equal(g.ult.S.length, Math.min(4, n)); g.ult.S.forEach((q, i) => { P[i].x = q[0]; P[i].y = q[1] }); go(g, 3); assert.ok(m.stun > 4 && m.broke > 4 && !m.chan) } { const [g, P, m] = at(2, 'seal'); go(g, 13); assert.ok(!(m.broke > 0) && !m.chan && P.every(p => lost(g, p) > 0.2)) }
+  { const [g, P, m] = at(3, 'pillar'); const h = m.hp; g.hurtMon(m, 100, P[0]); assert.ok(h - m.hp < 20); const [c] = g.ult.L, x = c.x; g.shove(c, 0, 0, 90); g.step(); assert.equal(c.x, x); for (const o of g.ult.L) g.hurtMon(o, 1e6, P[0]); g.step(); assert.ok(m.broke > 4 && !m.ward && !g.mons.some(o => MONS[o.ty].fixed)) } { const [g, , m] = at(3, 'pillar'); m.hp = m.max / 2; go(g, 21); assert.ok(m.hp > m.max * 0.55 && !m.ward) }
+  { const [g, P] = at(3, 'cage'), t = g.ult.p, o = P.find(p => p !== t), c = g.ult.L[0]; assert.equal(g.speed(t), 0); t.x += 300; g.step(); assert.ok(Math.abs(t.x - c.x) < 1); const h = c.hp; g.hurtMon(c, 40, t); assert.equal(h - c.hp, 10); g.hurtMon(c, 1e6, o); g.step(); assert.ok(!t.held && g.speed(t) > 0 && !g.ult) } { const [g] = at(3, 'cage'), t = g.ult.p; go(g, 11); assert.ok(!t.held && lost(g, t) > 0.5) }
+  for (let i = 0; i < 2; i++) { const [g, P, m] = at(1); m.tk = i - 1; assert.ok(g.team(m)); assert.ok(['seal', 'pillar'].includes(g.ult.k)); if (g.ult.S) { [P[0].x, P[0].y] = g.ult.S[0]; go(g, 3); assert.ok(m.broke > 0) } else { assert.equal(g.ult.L.length, 2); g.hurtMon(m, 1e9, P[0]); g.hurtMon(m, 1e9, P[0]); g.step(); assert.ok(!g.ult && !g.mons.some(o => MONS[o.ty].fixed)) } }
+  { const [g, , m] = at(3); m.st = 0; m.hp = m.max * 0.7; g.boss(m, 0.1); assert.ok(g.ult) ; const u = g.ult; m.st = 0; m.hp = m.max * 0.2; g.boss(m, 0.1); assert.equal(g.ult, u) }
+})
+test('vùng né: quạt, vành khuyên, chùm tia chỉ trúng người đứng trong', () => {
+  const s = { x: 0, y: 0, a: 0, r: 300 }; assert.ok(inside({ ...s, k: 'cone', w: 0.6 }, 200, 50)); assert.ok(!inside({ ...s, k: 'cone', w: 0.6 }, 100, 200)); assert.ok(!inside({ ...s, k: 'cone', w: 0.6 }, -100, 0)); assert.ok(inside({ ...s, a: 3.1, k: 'cone', w: 0.6 }, -200, -20))
+  assert.ok(!inside({ ...s, k: 'donut', r0: 140 }, 100, 0)); assert.ok(inside({ ...s, k: 'donut', r0: 140 }, 0, 200)); assert.ok(inside({ ...s, k: 'beam', w: 34 }, 200, 20)); assert.ok(!inside({ ...s, k: 'beam', w: 34 }, 200, 60)); assert.ok(!inside({ ...s, k: 'beam', w: 34 }, -60, 0))
 })
 test('cửa hàng: trừ vàng của riêng mình, tăng chỉ số, đổi vũ khí, uống máu', () => {
   const g = new Game(2), p = g.addPlayer(1, 1), q = g.addPlayer(2, 0), hp = g.maxHp(p); p.gold = 20; g.action(1, { t: 'buy', k: 1 }); assert.equal(p.bag[1], 0, 'thiếu vàng')
