@@ -14,7 +14,7 @@ export function scene(rim = 1) {
   const r = new T.DirectionalLight('#86aaff', 4.2 * rim); r.position.set(3.5, 3, -4.5); const r2 = new T.DirectionalLight('#ff9a5a', 1.6 * rim); r2.position.set(-4, 1.5, -3)
   s.add(key, r, r2, new T.HemisphereLight('#8d9ab8', '#2a1c14', 0.8)); return s
 }
-export const MAKE = { hero0: H.knight, hero1: H.archer, hero2: H.smith, hero3: H.priest, hero4: H.assassin, mon0: Mo.ghoul, mon1: Mo.hound, mon2: Mo.warlock, mon3: Mo.demon, mon4: Mo.brute }
+export const MAKE = { hero0: () => H.knight(), hero1: () => H.archer(), hero2: () => H.smith(), hero3: () => H.priest(), hero4: () => H.assassin(), ...Object.fromEntries([H.knight, H.archer, H.smith, H.priest, H.assassin].flatMap((f, i) => [['hero' + i + 'b', () => f(1)], ['hero' + i + 'c', () => f(2)]])), mon0: Mo.ghoul, mon1: Mo.hound, mon2: Mo.warlock, mon3: Mo.demon, mon4: Mo.brute }
 export function cam(w, h, pitch = PITCH, ty = 0) { const c = new T.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 40); c.position.set(0, ty + Math.sin(pitch) * 12, Math.cos(pitch) * 12); c.lookAt(0, ty, 0); return c }
 const black = new T.MeshBasicMaterial({ color: 0, side: T.DoubleSide })
 export function shot(s, c, W, Hh, ss = 2, bloom = 5) { gl.setSize(W * ss, Hh * ss, false); gl.render(s, c); const o = document.createElement('canvas'); o.width = W; o.height = Hh; const g = o.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.filter = 'contrast(1.12) saturate(1.12)'; g.drawImage(gl.domElement, 0, 0, W, Hh)
@@ -37,14 +37,14 @@ function packer(W, maxH) { const cv = document.createElement('canvas'); cv.width
 const SIZES = { mon0: [12, 66, 4.2, 1], mon1: [12, 64, 4.6, 1.05], mon2: [8, 68, 4.6, 1], mon3: [8, 46, 9, 1.7], mon4: [8, 62, 6, 1.3] }
 const HIT_T = [0.26, 0.34, 0.41, 0.48, 0.56, 0.68, 0.81, 0.93], MON_T = [0.1, 0.24, 0.36, 0.44, 0.5, 0.6, 0.76, 0.92]
 window.sheet = name => {
-  const hero = name[0] === 'h', [D, px, view, sc] = SIZES[name] || [12, 69, 4.8, 1], walk = hero ? 10 : 12, n = Math.round(view * px), s = scene(), m = MAKE[name](), P = packer(4096, 4096), fr = []; s.add(m.j.root); m.j.root.scale.setScalar(sc); m.j.root.rotation.order = 'YXZ'; const c = cam(n / px, n / px)
+  const hero = name[0] === 'h', [D, px, view, sc] = SIZES[name] || [12, name[5] ? 66 : 69, name[5] ? 5.6 : 4.8, 1], walk = hero ? 10 : 12, n = Math.round(view * px), s = scene(), m = MAKE[name](), P = packer(4096, 4096), fr = []; s.add(m.j.root); m.j.root.scale.setScalar(sc); m.j.root.rotation.order = 'YXZ'; const c = cam(n / px, n / px)
   const go = (a, t, d) => { m.pose(a, t); m.j.root.rotation.y = Math.PI / 2 - d / D * Math.PI * 2; const o = shot(s, c, n, n, 2, px / 26); fr.push(P.put(o, crop(o))) }
   for (let d = 0; d < D; d++) { for (let i = 0; i < 4; i++) go('idle', i / 4, d); for (let i = 0; i < walk; i++) go('walk', i / walk, d); for (const t of hero ? HIT_T : MON_T) go('attack', t, d); if (hero) for (const t of HIT_T) go('runatk', t, d); go('hurt', 0, d) }
   if (hero) go('down', 0, 3); else for (let q = 0; q < 4; q++) for (let i = 0; i < 6; i++) go('die', (i + 1) / 6, (q + 0.5) * D / 4)
   return [P.done(0.77), { D, s: 42 / px, walk, F: 4 + walk + 8 + (hero ? 8 : 0) + 1, fr }]
 }
 window.strip = (name, a, n, dir = 1, size = 260) => { const o = document.createElement('canvas'); o.width = size * n; o.height = size; const g = o.getContext('2d'), s = scene(), m = MAKE[name](); g.fillStyle = '#4a4744'; g.fillRect(0, 0, o.width, size); s.add(m.j.root); m.j.root.rotation.order = 'YXZ'; for (let i = 0; i < n; i++) { m.pose(a, a === 'walk' || a === 'idle' ? i / n : a === 'die' ? (i + 1) / n : 0.08 + i / n * 0.88); m.j.root.rotation.y = Math.PI / 2 - dir / 8 * Math.PI * 2; g.drawImage(shot(s, cam(3, 3, PITCH, 0.9), size, size, 1), i * size, 0) } return o.toDataURL('image/png') }
-window.props = () => { const P = packer(1024, 4096), out = {}, px = 84; for (const k in PROPS) { const s = scene(0.8), g = PROPS[k](); s.add(g); const n = 460, c = cam(n / px, n / px), dirs = k === 'ballista' ? 16 : 1; for (let d = 0; d < dirs; d++) { if (dirs > 1) g.rotation.y = Math.PI / 2 - d / 16 * Math.PI * 2; const o = shot(s, c, n, n, 2, 3); out[dirs > 1 ? k + d : k] = P.put(o, crop(o)) } } return [P.done(0.88), { s: 42 / px, fr: out }] }
+window.props = () => { const P = packer(1024, 4096), out = {}, px = 84; for (const k in PROPS) { const s = scene(0.8), g = PROPS[k](); s.add(g); const n = 520, c = cam(n / px, n / px), dirs = /^(ballista|cannon)/.test(k) ? 16 : 1; for (let d = 0; d < dirs; d++) { if (dirs > 1) g.rotation.y = Math.PI / 2 - d / 16 * Math.PI * 2; const o = shot(s, c, n, n, 2, 3); out[dirs > 1 ? k + '_' + d : k] = P.put(o, crop(o)) } } return [P.done(0.88), { s: 42 / px, fr: out }] }
 window.ground = (k, n) => groundTile(k, n).toDataURL('image/webp', 0.82)
 window.portrait = i => { const s = scene(1.1), m = MAKE['hero' + i](); m.pose('idle', 0); m.j.root.rotation.y = i === 2 ? -0.55 : 0.45; m.j.root.scale.setScalar(i === 2 ? 0.94 : 1); s.add(m.j.root); return shot(s, cam(1.75, 2.45, 0.1, 1.08), 300, 420, 2, 6).toDataURL('image/webp', 0.88) }
 window.cover = (W = 1920, Hh = 1080) => {

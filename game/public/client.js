@@ -1,7 +1,8 @@
 import * as S from './sim.js'
 import { Room } from './room.js'
 import * as A from './art.js'
-import { TREES, PERK, canLearn, statsOf, calc, facts, grown } from './skills.js'
+import * as Snd from './sound.js'
+import { TREES, ITEMS, POT, WEAPON_COST, arms, itemCost, emptyTree, canLearn, statsOf, calc, facts, grown } from './skills.js'
 
 const $ = id => document.getElementById(id), { C, STEP, ROLES, BUILDS, MONS } = S
 const view = $('view'), map = $('map').getContext('2d')
@@ -15,24 +16,17 @@ const fit = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H 
 addEventListener('resize', fit)
 
 // ---------- Âm thanh ----------
-let ac = null, muted = store.get('localStorage', 'mute') === '1'
-addEventListener('pointerdown', () => { try { ac ??= new AudioContext(); ac.resume() } catch {} }, true)
-const lastS = {}
-function beep(name, f, f2, dur, type = 'triangle', vol = 0.12, noise) {
-  if (muted || !ac || ac.state !== 'running') return
-  const t = ac.currentTime; if (t - (lastS[name] || 0) < 0.05) return; lastS[name] = t
-  const a = ac.createGain(); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.001, t + dur); a.connect(ac.destination)
-  if (noise) { const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ac.createBufferSource(), l = ac.createBiquadFilter(); l.frequency.value = f; n.buffer = b; n.connect(l).connect(a); n.start() } else { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur); o.connect(a); o.start(); o.stop(t + dur) }
-}
-const snd = {
-  swing: () => beep('swing', 900, 0, 0.09, '', 0.07, 1), shot: () => beep('shot', 700, 240, 0.1, 'triangle', 0.06), hit: () => beep('hit', 220, 90, 0.09, 'square', 0.04), chop: () => beep('chop', 320, 120, 0.09, 'triangle', 0.16),
-  cast: id => { [[180, 90, 0.4, 'sawtooth', 0.08], [420, 900, 0.18, 'triangle', 0.1], [240, 480, 0.2, 'square', 0.05], [520, 1040, 0.45, 'sine', 0.12], [900, 260, 0.2, 'triangle', 0.09]].slice(id / 3 | 0, (id / 3 | 0) + 1).forEach(q => beep('cast' + (id / 3 | 0), ...q)) }, chest: () => beep('chest', 520, 1240, 0.3), built: () => beep('built', 160, 260, 0.14, 'square', 0.06), ouch: () => beep('ouch', 300, 110, 0.18, 'sawtooth', 0.08), night: () => beep('night', 130, 75, 1.4, 'sawtooth', 0.12), day: () => beep('day', 390, 780, 0.7), boom: () => beep('boom', 260, 0, 0.5, '', 0.3, 1), up: () => beep('up', 440, 990, 0.35)
-}
+let muted = store.get('localStorage', 'mute') === '1', tune = store.get('localStorage', 'music') !== '0'; Snd.mute(muted); Snd.music(tune)
+addEventListener('pointerdown', Snd.wake, true); addEventListener('keydown', Snd.wake, true)
+document.addEventListener('visibilitychange', () => Snd.mute(muted || document.hidden))
+const au = Snd.play
+const SWING = [['blade', 'heavy', 'thrust'], ['bow', 'xbow', 'gun'], ['heavy', 'flame', 'zap'], ['holy', 'heavy', 'dark'], ['blade', 'star', 'heavy']]
+const heroName = (role, w) => 'hero' + role + ['', 'b', 'c'][w || 0], look = ty => MONS[ty].look || [ty, 1, 0]
 
 // ---------- Trạng thái ----------
 let conn = null, solo = false, meId = 0, lobby = null, code = null, G = null, loaded = false, paused = false, ping = 0
-const newWorld = () => ({ nodes: [], builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], fx: [], zones: [], decals: [], blood: [], mon: {}, hero: {}, tree: {}, learn: [], stats: null, showAim: -1, cd: 0, castAt: [0, 0, 0], over: 0, shake: 0 })
-const input = { keys: new Set(), mx: 0, my: 0, mouse: [0, 0], down: false, hit: false, stick: null, aim: 0, build: -1, tap: 0 }
+const newWorld = () => ({ nodes: [], near: null, nk: 0, bosses: {}, builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], fx: [], zones: [], decals: [], blood: [], mon: {}, hero: {}, tree: {}, learn: [], stats: null, showAim: -1, cd: 0, castAt: [0, 0, 0], over: 0, shake: 0 })
+const input = { keys: new Set(), mx: 0, my: 0, mouse: [0, 0], down: false, hit: false, stick: null, aim: 0, build: -1, rot: 0, paint: null, tap: 0 }
 
 // ---------- Kết nối ----------
 let token = store.get('sessionStorage', 'token')
@@ -59,7 +53,7 @@ function local() {
   const r = new Room('', (Math.random() * 2 ** 31) | 0, 1); let last = performance.now(), acc = 0
   const timer = setInterval(() => { const n = performance.now(); acc = Math.min(200, acc + n - last); last = n; if (paused || document.hidden) { acc = 0; return } while (acc > 1000 / 30) { acc -= 1000 / 30; r.tick() } }, 8)
   queueMicrotask(() => r.join('solo', myName(), d => { onMsg(d); return true }))
-  return { send: o => r.onMsg('solo', o), close: () => clearInterval(timer), room: r }
+  return { send: o => { r.onMsg('solo', o); if (paused && r.game) { onMsg(r.game.snap(false)); r.game.flush() } }, close: () => clearInterval(timer), room: r }
 }
 const myName = () => $('name').value.trim() || 'Người chơi'
 const say = t => set($('msg'), t)
@@ -71,7 +65,7 @@ function onMsg(d) {
   if (d.t === 'err') { say(d.m); if (d.gone) { conn?.close(); conn = null; code = null; lobby = null; G = null; store.set('sessionStorage', 'code', null); show() } }
   if (d.t === 'pong') ping = Math.round(performance.now() - d.n)
   if (d.t === 'lobby') {
-    lobby = d; if (loaded) { A.want('hero' + (d.list.find(q => q.id === meId)?.role ?? 0)); for (const q of d.list) A.want('hero' + q.role) }
+    lobby = d; if (loaded) { const q = d.list.find(q => q.id === meId); A.want(heroName(q?.role ?? 0, q?.w)); for (const q of d.list) A.want(heroName(q.role, q.w)) }
     if (d.playing && !G) { G = newWorld(); if (A.R?.slow) setTimeout(() => toast('Trình duyệt đang tắt tăng tốc phần cứng nên game sẽ giật. Hãy bật trong Cài đặt, mục Hệ thống', 1), 4000); if (!store.get('localStorage', 'seen')) { store.set('localStorage', 'seen', '1'); help() } }
     if (!d.playing && G) { G = null; closePanel() }
     show()
@@ -82,10 +76,13 @@ function onMsg(d) {
 // ---------- Nhận trạng thái từ máy chủ ----------
 function snap(d) {
   const now = performance.now()
-  if (d.N) G.nodes = d.N.map((n, id) => ({ id, ty: n[0], x: n[1], y: n[2], r: n[3], hp: n[4], shake: 0 }))
+  if (d.N) G.nodes = d.N.map((n, id) => ({ id, ty: n[0], x: n[1], y: n[2], r: n[3], hp: n[4], shake: 0, cd: now + (n[5] || 0) * 1000 }))
   if (d.K) G.camps = d.K
-  if (d.B) { const old = G.builds; G.builds = d.B.map(b => ({ k: b[0], x: b[1], y: b[2], hp: b[3], aim: old.find(o => o.x === b[1] && o.y === b[2])?.aim })) }
-  if (d.X) { for (const x of d.X) G.tree[x[0]] = { lv: x[1], xp: x[2], pts: x[3], ranks: x[4] }; const q = d.P.find(p => p[0] === meId), T = G.tree[meId]; if (q && T) { T.ranks = [...T.ranks]; G.learn = G.learn.filter(l => T.ranks[l.k] < l.to && now - l.t < 3000); for (const l of G.learn) if (T.pts > 0) { T.ranks[l.k]++; T.pts-- } G.stats = statsOf(q[12], T.ranks) } if (treeOpen) drawTree() }
+  if (d.B) {
+    const old = G.builds, at = new Map(); G.builds = d.B.map(b => ({ k: b[0], x: b[1], y: b[2], hp: b[3], lv: b[4], o: b[5], aim: old.find(o => o.x === b[1] && o.y === b[2])?.aim }))
+    for (const b of G.builds) if (!b.k) at.set(b.x + ',' + b.y, b); G.walls = at; for (const b of at.values()) b.dir = wallDir(b.x, b.y, b.o)
+  }
+  if (d.X) { for (const x of d.X) G.tree[x[0]] = { lv: x[1], xp: x[2], pts: x[3], ranks: x[4], gold: x[5], bag: x[6], own: x[7], pot: x[8] }; const q = d.P.find(p => p[0] === meId), T = G.tree[meId]; if (q && T) { T.ranks = [...T.ranks]; G.learn = G.learn.filter(l => T.ranks[l.k] < l.to && now - l.t < 3000); for (const l of G.learn) if (T.pts > 0) { T.ranks[l.k]++; T.pts-- } G.stats = statsOf(q[12], T.ranks, T.bag, q[14]) } if (treeOpen) drawTree() }
   if (d.kills !== undefined) G.kills = d.kills
   d.pm = new Map(d.P.map(p => [p[0], p])); d.mm = new Map(d.M.map(m => [m[0], m]))
   G.last = d; G.snaps.push(d); if (G.snaps.length > 40) G.snaps.shift()
@@ -93,7 +90,8 @@ function snap(d) {
   const off = d.T - now
   if (G.off === null || off > G.off || G.off - off > 400) G.off = off; else G.off -= 0.15
   G.jit += ((G.off - off) - G.jit) * 0.08
-  const p = d.pm.get(meId)
+  const p = d.pm.get(meId); for (const q of d.P) A.want(heroName(q[12], q[14]))
+  if (shopOpen) drawShop()
   if (p) {
     const old = G.me && [G.me.x, G.me.y], me = { x: p[1], y: p[2] }
     G.pend = G.pend.filter(i => i.s > p[10])
@@ -103,7 +101,7 @@ function snap(d) {
   }
   for (const e of d.E || []) {
     if (e[0] === 'node') { const n = G.nodes[e[1]]; if (n) n.hp = e[2] }
-    if (e[0] === 'no') { if (e[1] === meId) toast(e[2], 1) } else if (LATE.has(e[0])) G.evq.push([d.T, e]); else onEvent(e)
+    if (e[0] === 'no') { if (e[1] === meId) { toast(e[2], 1); au('nope') } } else if (LATE.has(e[0])) G.evq.push([d.T, e]); else onEvent(e)
   }
   if (d.o && !G.over) { G.over = d.o; setTimeout(() => G?.over && ending(), 1500) }
   if (now - lastHud > 90) { lastHud = now; hud() }
@@ -117,7 +115,9 @@ const bleed = (x, y, r) => { G.blood.push({ x, y, r, k: Math.random() * 4 | 0, t
 const nameOf = id => lobby?.list.find(p => p.id === id)?.name || ''
 const heroOf = id => G.hero[id] ??= { w: 0, i: 0, at: 1, f: 0, hit: 0, vx: 0, vy: 0 }
 const knock = (m, p) => { const d = hyp(m.x - p.x, m.y - p.y) || 1; m.kx = (m.x - p.x) / d; m.ky = (m.y - p.y) / d; m.kn = 1 }
-const slash = (id, x, y, a, role) => { if (!ROLES[role].shot) fx({ k: 'arc', id, x, y, a, r: ROLES[role].reach + 6, vx: 0, vy: 0, life: 0.22, col: A.COL[role] }) }
+const slash = (id, x, y, a, role, w) => { const W = arms(role, w); au(SWING[role][w || 0], x, y, id === meId ? 1 : 0.6); if (W.reach) fx({ k: W.arc < 0.6 ? 'stab' : 'arc', id, x, y, a, r: W.reach + 6, vx: 0, vy: 0, life: W.dmg > 20 ? 0.3 : 0.22, col: A.COL[role] }) }
+// Vũ khí bắn rất nhanh thì giữ tay ở tư thế bắn, không vung lại từ đầu mỗi phát
+const kick = (h, W) => { h.at = W.cd < 0.3 && h.at < 1 ? 0.3 : 0 }
 const SKILL_COL = ['#8fc2ff', '#8dffa0', '#ff9a4a', '#ffe08a', '#c78bff']
 // Chỉ những động tác này chờ khớp với hình đang nội suy. Trúng đòn, chết, nổ hiện ngay khi tin về
 const LATE = new Set(['swing', 'shot'])
@@ -127,69 +127,96 @@ const smoky = (x, y, n, col, r, h = 10) => { for (let i = 0; i < (lite ? n / 2 :
 const sparks = (x, y, h, n, v, col) => { if (!calm) for (let i = 0; i < (lite ? n / 2 : n); i++) { const a = rnd(0, 6.3), q = rnd(0.4, 1) * v; fx({ k: 'spark', x, y: y * A.PY - h, vx: Math.cos(a) * q, vy: Math.sin(a) * q * 0.7 - v * 0.35, life: rnd(0.25, 0.6), col }) } }
 const wave = (x, y, r, col, life = 0.6) => fx({ k: 'ring', x, y, vx: 0, vy: 0, life, r, col })
 const allies = (x, y, r) => [...G.last.pm.values()].filter(p => p[6] !== 2 && hyp(p[1] - x, p[2] - y) < r)
-function cast(pid, id, x, y, a) { // mỗi chiêu một bộ hiệu ứng riêng
-  const T = G.tree[pid], s = statsOf(id / 3 | 0, T?.ranks || Array(12).fill(0)), col = SKILL_COL[id / 3 | 0]; heroOf(pid).at = 0
-  fx({ k: 'flare', x, y: y * A.PY - 30, vx: 0, vy: 0, life: 0.28, r: 58, col })
-  if (id === 0) { wave(x, y, 260, '#ff6a4a'); wave(x, y, 180, col, 0.4); fx({ k: 'icon', i: 'shield', x, y: y * A.PY - 84, vx: 0, vy: -26, life: 1.1, r: 30, col }); smoky(x, y, 6, '#6d6a66', 40); sparks(x, y, 30, 16, 260, '#9fcbff') }
-  if (id === 2) { wave(x, y, 100, col, 0.4); smoky(x, y, 6, '#7a6a58', 50) }
-  if (id === 3 || id === 4) { const ice = id === 4; for (let i = 0; i < 8; i++) { const b = a + rnd(-0.45, 0.45), v = rnd(120, 340); fx({ k: ice ? 'shard' : 'spark', x: x + Math.cos(b) * 20, y: (y + Math.sin(b) * 20) * A.PY - 26, vx: Math.cos(b) * v, vy: Math.sin(b) * v * A.PY, life: rnd(0.2, 0.45), col: ice ? '#a8e4ff' : '#c9ffb0', r: 7 }) } if (ice) for (let i = 1; i < 9; i++) for (let j = 0; j < (s.e >= 3 ? 3 : 1); j++) { const b = a + (s.e >= 3 ? (j - 1) * 0.2 : 0); decal({ k: 'frost', x: x + Math.cos(b) * i * 58, y: y + Math.sin(b) * i * 58, r: rnd(24, 36), life: 2.2, wait: i * 0.09 }) } }
-  if (id === 6) { wave(x, y, 260, '#ffb45a'); fx({ k: 'icon', i: 'hammer', x, y: y * A.PY - 84, vx: 0, vy: -20, life: 1, r: 28, col: '#ffc47a' }); for (const b of G.builds) if (hyp(b.x - x, b.y - y) < 260) { sparks(b.x, b.y, 26, 7, 170, '#ffd27a'); fx({ k: 'icon', i: 'hammer', x: b.x, y: b.y * A.PY - 66, vx: 0, vy: -24, life: 0.9, r: 13, col: '#ffc47a' }); fx({ k: 'beam', x: b.x, y: b.y, vx: 0, vy: 0, life: 0.6, w: 44, h: 90, col: '#ffa94a' }) } }
-  if (id === 7) for (const q of G.zones) if (q.kind === 'bomb' && q.fx === undefined) { q.fx = x; q.fy = y }
-  if (id === 8) for (const b of G.builds.filter(b => b.k === 3 && hyp(b.x - x, b.y - y) < 260)) { smoky(b.x, b.y, 6, '#4a4038', 24); sparks(b.x, b.y, 20, 14, 220, '#ff9a3a'); wave(b.x, b.y, 70, '#ff8a3a', 0.5) }
-  if (id === 9) { wave(x, y, 240, col, 0.7); for (const p of allies(x, y, 240)) { fx({ k: 'beam', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.9, w: 74, h: 250, col: '#ffe08a', pid: p[0] }); fx({ k: 'icon', i: 'cross', x: p[1], y: p[2] * A.PY - 84, vx: 0, vy: -24, life: 1.1, r: 20, col: '#fff0b0' }); for (let i = 0; i < 9; i++) fx({ k: 'dot', up: 1, x: p[1] + rnd(-24, 24), y: p[2] * A.PY - rnd(0, 30), vx: 0, vy: rnd(-90, -40), life: rnd(0.6, 1.1), col: '255,225,130' }) } }
-  if (id === 10) sparks(x, y, 34, 10, 180, '#ffe08a')
-  if (id === 11) { wave(x, y, 130, '#ffe9a0', 0.5); fx({ k: 'beam', x, y, vx: 0, vy: 0, life: 0.5, w: 60, h: 320, col: '#fff0b0' }); sparks(x, y, 40, 14, 260, '#fff2b8') }
-  if (id === 12) { wave(x, y, 70, col, 0.35); smoky(x, y, 5, '#7a6a80', 18); for (let i = 0; i < 9; i++) { const b = a + 3.14 + rnd(-0.5, 0.5), v = rnd(120, 300); fx({ k: 'spark', x, y: y * A.PY - rnd(8, 44), vx: Math.cos(b) * v, vy: Math.sin(b) * v * A.PY, life: 0.4, col: '#d9b0ff' }) } }
-  if (id === 13) { for (let i = 0; i < 3; i++) fx({ k: 'arc', id: pid, x, y, a: a + i * 2.09, r: 82, vx: 0, vy: 0, life: 0.34, col }); wave(x, y, 90, col, 0.35); sparks(x, y, 26, 14, 300, '#e6ccff') }
-  if (id === 14) { smoky(x, y, 14, '#2c2038', 26, 26); burst(x, y, '150,80,230', 16, 26); fx({ k: 'icon', i: 'hood', x, y: y * A.PY - 80, vx: 0, vy: -18, life: 0.9, r: 24, col }) }
-  snd.cast(id)
+function cast(pid, id, x, y, a) { // mỗi chiêu một bộ hiệu ứng riêng, chọn theo cách hoạt động của chiêu
+  const role = id / 9 | 0, w = (id / 3 | 0) % 3, T = G.tree[pid], s = statsOf(role, T?.ranks || emptyTree(), T?.bag, w), S = arms(role, w).skills[id % 3], c = calc(role, id % 3, s, 1), op = S.op, col = c.curse || c.dark || c.cost ? '#b46bff' : SKILL_COL[role], r = c.r || 100; heroOf(pid).at = 0
+  fx({ k: 'flare', x, y: y * A.PY - 30, vx: 0, vy: 0, life: 0.28, r: 58, col }); const icon = (i, q, h = 84, ix = x, iy = y, cl = col) => fx({ k: 'icon', i, x: ix, y: iy * A.PY - h, vx: 0, vy: -24, life: 1.1, r: q, col: cl })
+  au({ taunt: 'shout', rage: 'shout', slam: 'heavy', line: 'heavy', whirl: 'heavy', charge: 'dash', dash: 'dash', rain: 'rain', shots: SWING[role][w], bomb: 'fuse', frenzy: 'ward', repair: 'forge', overcharge: 'zap', turret: 'forge', firewall: 'flame', heal: c.ward ? 'ward' : 'heal', holy: c.curse ? 'ghost' : 'ward', bolts: c.dark ? 'ghost' : 'holy', hide: 'ghost', starstorm: 'star', blink: 'warp' }[op], x, y, 1.1)
+  if (op === 'taunt') { wave(x, y, r, '#ff6a4a'); wave(x, y, r * 0.7, col, 0.4); icon('shield', 30); smoky(x, y, 6, '#6d6a66', 40); sparks(x, y, 30, 16, 260, '#9fcbff') }
+  if (op === 'rage') { wave(x, y, r, '#ff3a1c'); wave(x, y, r * 0.6, '#ffb04a', 0.4); smoky(x, y, 8, '#5a1c14', 50); for (const p of allies(x, y, r)) { fx({ k: 'beam', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.7, w: 60, h: 170, col: '#ff4a2a', pid: p[0] }); sparks(p[1], p[2], 30, 9, 200, '#ff7a3a') } }
+  if (op === 'whirl') { wave(x, y, r, col, 0.4); smoky(x, y, 6, '#7a6a58', 50) }
+  if (op === 'charge' || op === 'dash' || op === 'blink') { wave(x, y, 70, col, 0.35); smoky(x, y, 5, '#7a6a80', 18); for (let i = 0; i < 9; i++) { const b = a + 3.14 + rnd(-0.5, 0.5), v = rnd(120, 300); fx({ k: 'spark', x, y: y * A.PY - rnd(8, 44), vx: Math.cos(b) * v, vy: Math.sin(b) * v * A.PY, life: 0.4, col: '#d9e0ff' }) } }
+  if (op === 'shots') {
+    const ice = c.look === 3; if (c.ring) { for (let i = 0; i < 3; i++) fx({ k: 'arc', id: pid, x, y, a: a + i * 2.09, r: 82, vx: 0, vy: 0, life: 0.34, col }); wave(x, y, 90, col, 0.35); sparks(x, y, 26, 14, 300, '#e6ccff') }
+    else for (let i = 0; i < 8; i++) { const b = a + rnd(-0.45, 0.45), v = rnd(120, 340); fx({ k: ice ? 'shard' : 'spark', x: x + Math.cos(b) * 20, y: (y + Math.sin(b) * 20) * A.PY - 26, vx: Math.cos(b) * v, vy: Math.sin(b) * v * A.PY, life: rnd(0.2, 0.45), col: ice ? '#a8e4ff' : c.look === 8 ? '#ffd08a' : '#c9ffb0', r: 7 }) }
+    if (c.look === 8) { smoky(x + Math.cos(a) * 34, y + Math.sin(a) * 34, 7, '#8a8580', 14, 26); fx({ k: 'flare', x: x + Math.cos(a) * 36, y: (y + Math.sin(a) * 36) * A.PY - 26, vx: 0, vy: 0, life: 0.14, r: 80, col: '#ffd08a' }) }
+    if (ice && !c.blast) for (let i = 1; i < 9; i++) for (let j = 0; j < c.n; j++) { const b = a + (j - (c.n - 1) / 2) * 0.2; decal({ k: 'frost', x: x + Math.cos(b) * i * 58, y: y + Math.sin(b) * i * 58, r: rnd(24, 36), life: 2.2, wait: i * 0.09 }) }
+  }
+  if (op === 'repair' || op === 'overcharge') { const zap = op === 'overcharge', cl = zap ? '#8fdcff' : '#ffc47a'; wave(x, y, r, cl); icon('hammer', 28, 84, x, y, cl); for (const b of G.builds) if (hyp(b.x - x, b.y - y) < r) { sparks(b.x, b.y, 26, 7, 170, cl); if (!zap) icon('hammer', 13, 66, b.x, b.y, cl); else if (b.k) fx({ k: 'zap', path: [x, y, b.x, b.y], x, y, vx: 0, vy: 0, life: 0.35 }); fx({ k: 'beam', x: b.x, y: b.y, vx: 0, vy: 0, life: 0.6, w: 44, h: 90, col: cl }) } }
+  if (op === 'bomb') for (const q of G.zones) if (q.kind === c.look && q.fx === undefined) { q.fx = x; q.fy = y }
+  if (op === 'turret') for (const b of G.builds.filter(b => b.k > 2 && hyp(b.x - x, b.y - y) < 260)) { smoky(b.x, b.y, 6, '#4a4038', 24); sparks(b.x, b.y, 20, 14, 220, b.k === 4 ? '#8fdcff' : '#ff9a3a'); wave(b.x, b.y, 70, b.k === 4 ? '#8fdcff' : '#ff8a3a', 0.5) }
+  if (op === 'frenzy' || op === 'starstorm') { wave(x, y, 90, col, 0.4); sparks(x, y, 30, 16, 260, '#d8ffd0') }
+  if (op === 'heal') { wave(x, y, r, col, 0.7); if (c.cost) { bleed(x, y, 40); burst(x, y, '#8a0f0c', 14, 26) } for (const p of allies(x, y, r)) { fx({ k: 'beam', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.9, w: 74, h: 250, col, pid: p[0] }); icon(c.ward ? 'shield' : 'cross', 20, 84, p[1], p[2], c.cost ? '#d9a0ff' : '#fff0b0'); for (let i = 0; i < 9; i++) fx({ k: 'dot', up: 1, x: p[1] + rnd(-24, 24), y: p[2] * A.PY - rnd(0, 30), vx: 0, vy: rnd(-90, -40), life: rnd(0.6, 1.1), col: c.cost ? '190,110,255' : '255,225,130' }) } }
+  if (op === 'holy') sparks(x, y, 34, 10, 180, col)
+  if (op === 'bolts') { wave(x, y, 130, col, 0.5); fx({ k: 'beam', x, y, vx: 0, vy: 0, life: 0.5, w: 60, h: 320, col }); sparks(x, y, 40, 14, 260, col) }
+  if (op === 'hide') { smoky(x, y, 14, '#2c2038', 26, 26); burst(x, y, '150,80,230', 16, 26); icon('hood', 24, 80) }
 }
 function blast(kind, x, y, r) { // khoảnh khắc chiêu nổ
   if (kind === 'slam') {
     decal({ k: 'crack', x, y, r: r * 1.05, life: 5, col: '#6fb4ff' }); wave(x, y, r, '#a9d0ff', 0.45); wave(x, y, r * 0.7, '#fff', 0.3); smoky(x, y, 12, '#75695c', r * 0.6, 4)
     for (let i = 0; i < 12; i++) { const a = i * 0.524 + rnd(-0.2, 0.2), d = r * rnd(0.35, 0.9); fx({ k: 'rock', x: x + Math.cos(a) * d, y: (y + Math.sin(a) * d) * A.PY, vx: Math.cos(a) * 50, vy: rnd(-260, -140), life: rnd(0.55, 0.9), r: rnd(3, 7), rot: rnd(0, 6), col: i % 2 ? '#6b625a' : '#4b443f' }) }
-    fx({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.25, r, col: '130,180,255' })
+    fx({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.25, r, col: '130,180,255' }); au('slam', x, y)
+  } else if (kind === 'cut') { for (let i = 0; i < 3; i++) fx({ k: 'arc', x, y, a: i * 2.09, r, vx: 0, vy: 0, life: 0.32, col: '#c78bff' }); wave(x, y, r, '#c78bff', 0.35); smoky(x, y, 7, '#2c2038', 26, 20); au('heavy', x, y); return
+  } else if (kind === 'ice') { wave(x, y, r, '#bfeaff', 0.4); fx({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.3, r, col: '110,190,255' }); for (let i = 0; i < 5; i++) decal({ k: 'frost', x: x + Math.cos(i * 1.26) * r * 0.5, y: y + Math.sin(i * 1.26) * r * 0.5, r: r * 0.36, life: 2.4 }); for (let i = 0; i < (lite ? 7 : 16); i++) { const a = rnd(0, 6.3), v = rnd(90, 330); fx({ k: 'shard', x, y: y * A.PY - 16, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 90, life: rnd(0.3, 0.6), r: rnd(6, 12), col: '#a8e4ff' }) } au('ice', x, y); return
+  } else if (kind === 'zap') { wave(x, y, r, '#8fdcff', 0.4); fx({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.3, r, col: '90,170,255' }); for (let i = 0; i < 7; i++) fx({ k: 'zap', path: [x, y, x + Math.cos(i * 0.9) * r, y + Math.sin(i * 0.9) * r], x, y, vx: 0, vy: 0, life: rnd(0.2, 0.45) }); sparks(x, y, 20, 16, 300, '#bfeaff'); au('zap', x, y, 1.5); return
+  } else if (kind === 'gas') { wave(x, y, r, '#b8ff6a', 0.4); smoky(x, y, 10, '#4c6a24', r * 0.5, 14); burst(x, y, '150,255,80', 18, 20, 1.5); burst(x, y, '#6b0c0a', 10, 20, 1.4); fx({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.3, r, col: '120,220,60' }); au('gas', x, y); G.shake = Math.max(G.shake, 0.35); return
+  } else if (kind === 'pop') { wave(x, y, r, '#ffc98a', 0.3); fx({ k: 'boom', x, y, r: r * 0.8, vx: 0, vy: 0, life: 0.35, col: '255,120,40' }); sparks(x, y, 14, 7, 240, '#ffc070'); au('boom', x, y, 0.45); return
   } else {
     decal({ k: 'scorch', x, y, r: r * 0.95, life: 7 }); smoky(x, y, 12, '#2a2320', r * 0.5, 24); sparks(x, y, 14, 26, 420, '#ffb04a'); wave(x, y, r * 1.15, '#ffd9a0', 0.35)
     for (let i = 0; i < 7; i++) { const a = rnd(0, 6.3); fx({ k: 'rock', x, y: y * A.PY - 8, vx: Math.cos(a) * rnd(60, 190), vy: rnd(-300, -150), life: rnd(0.5, 0.9), r: rnd(2, 5), rot: rnd(0, 6), col: '#231a16' }) }
     fx({ k: 'boom', x, y, r, vx: 0, vy: 0, life: 0.55, col: '255,110,30' }); fx({ k: 'flare', x, y: y * A.PY - 16, vx: 0, vy: 0, life: 0.22, r: r * 1.6, col: '#ffe0a0' })
   }
-  snd.boom(); G.shake = Math.max(G.shake, 0.8)
+  if (kind !== 'slam') au('boom', x, y); G.shake = Math.max(G.shake, 0.8)
 }
-function impact(m) { m.hit = 1; if (G.me) knock(m, G.me); m.pre = performance.now(); burst(m.x, m.y, '#7a0f0c', 6, 26); burst(m.x, m.y, '255,210,140', 3, 28); G.shake = Math.max(G.shake, 0.25); snd.hit() } // phản hồi tức thì, số máu thật do máy chủ báo sau
+const thud = (m, x, y, v) => au(MONS[m?.ty]?.hard || m?.ty === 10 ? 'metal' : look(m?.ty || 0)[0] ? 'flesh' : Math.random() < 0.5 ? 'bone' : 'flesh', x, y, v)
+function impact(m) { m.hit = 1; if (G.me) knock(m, G.me); m.pre = performance.now(); burst(m.x, m.y, '#7a0f0c', 6, 26); burst(m.x, m.y, '255,210,140', 3, 28); G.shake = Math.max(G.shake, 0.25); thud(m, m.x, m.y) } // phản hồi tức thì, số máu thật do máy chủ báo sau
 function onEvent(e) {
   const [t, a, b, c, d] = e
-  if (t === 'swing' && a !== meId) { heroOf(a).at = 0; const p = G.last.pm.get(a); if (p) slash(a, p[1], p[2], p[5], p[12]) }
-  if (t === 'shot' && !(e[7] === meId && e[6] < 2)) { G.shots.push({ x: a, y: b, a: c, v: d, life: e[5], kind: e[6] }); snd.shot() }
-  if (t === 'hit') { text(a, b, String(c), d ? '#ffcf4a' : '#f2e9d8', d ? 21 : 14); const m = G.mon[e[5]]; if (!(e[6] === meId && m && performance.now() - m.pre < 700)) { if (m) { m.hit = 0.8; const q = G.last.pm.get(e[6]); if (q) knock(m, { x: q[1], y: q[2] }) } burst(a, b, '#7a0f0c', d ? 8 : 4, 26); snd.hit() } }
-  if (t === 'die') { const m = G.mon[e[5]]; if (m) m.dead = 1; fx({ k: 'corpse', x: a, y: b, ty: c, f: m?.f || 0, vx: (m?.kx || 0) * 26, vy: (m?.ky || 0) * 26, life: c === 3 ? 4 : 2.2, sc: m?.sc }); bleed(a, b, c === 3 ? 95 : c === 4 ? 52 : 26 + Math.random() * 12); burst(a, b, '#6b0c0a', c === 3 ? 60 : 13, 24, 1.3); if (c > 1) burst(a, b, '255,120,40', c === 3 ? 70 : 12, 30, 1.4); if (d) text(a, b - 20, '+1 ngọc', '#7fe9ff') }
-  if (t === 'node') { const n = G.nodes[a]; if (n && c) { n.shake = 1; text(n.x, n.y, `+${c} ${['gỗ', 'đá', 'ngọc'][n.ty]}`, ['#e0b77c', '#cfd5de', '#7fe9ff'][n.ty]); burst(n.x, n.y, ['#6b4a30', '#8a8f98', '110,220,255'][n.ty], 7, 22); n.ty === 2 ? snd.chest() : snd.chop() } }
+  if (t === 'swing' && a !== meId) { const p = G.last.pm.get(a); if (p) { kick(heroOf(a), arms(p[12], p[14])); slash(a, p[1], p[2], p[5], p[12], p[14]) } }
+  if (t === 'shot' && !(e[7] === meId && e[9])) { G.shots.push({ x: a, y: b, a: c, v: d, life: e[5], kind: e[6], pierce: e[8] }); if (!e[9]) e[6] > 11 ? au('gun', a, b, 0.45) : e[6] === 2 || e[6] === 5 ? au('flame', a, b, 1.6) : !e[7] && au('bow', a, b, 0.55) }
+  if (t === 'hit') { if (e[6] === meId || d && G.fx.length < 120 || G.fx.length < 40) text(a, b, String(c), d ? '#ffcf4a' : '#f2e9d8', d ? 21 : 14); const m = G.mon[e[5]]; if (!(e[6] === meId && m && performance.now() - m.pre < 700)) { if (m) { m.hit = 0.8; const q = G.last.pm.get(e[6]); if (q) knock(m, { x: q[1], y: q[2] }) } if (G.fx.length < 200) burst(a, b, '#7a0f0c', d ? 8 : 4, 26); thud(m, a, b, 0.6) } if (d && e[6] === meId) au('crit', a, b) }
+  if (t === 'die') { const m = G.mon[e[5]], D = MONS[c], big = !!D.boss; if (m) m.dead = 1; fx({ k: 'corpse', x: a, y: b, ty: c, f: m?.f || 0, vx: (m?.kx || 0) * 26, vy: (m?.ky || 0) * 26, life: big ? 4 : 2.2, sc: m?.sc || look(c)[1] }); bleed(a, b, big ? 95 : c === 4 ? 52 : 26 + Math.random() * 12); burst(a, b, '#6b0c0a', big ? 60 : G.fx.length > 150 ? 5 : 13, 24, 1.3); if (big || c === 4 || c === 2) burst(a, b, '255,120,40', big ? 70 : 12, 30, 1.4); if (d) text(a, b - 20, '+1 ngọc', '#7fe9ff'); if (big) { au('roar', a, b); au('boom', a, b); G.shake = 1.2; smoky(a, b, 16, '#2a1a20', 60, 30) } else au(look(c)[0] === 1 ? 'yelp' : 'die', a, b) }
+  if (t === 'node') { const n = G.nodes[a]; if (n && c) { n.shake = 1; text(n.x, n.y, `+${c} ${['gỗ', 'đá', 'ngọc'][n.ty]}`, ['#e0b77c', '#cfd5de', '#7fe9ff'][n.ty]); burst(n.x, n.y, ['#6b4a30', '#8a8f98', '110,220,255'][n.ty], 7, 22); au(['chop', 'mine', 'chest'][n.ty], n.x, n.y) } }
   if (t === 'atk' && G.mon[a]) G.mon[a].at = 0
-  if (t === 'ouch') { heroOf(a).hit = 0.6; if (a === meId) { G.shake = Math.max(G.shake, 0.8); snd.ouch(); $('hurt').className = ''; void $('hurt').offsetWidth; $('hurt').className = 'on' } }
-  if (t === 'down') { const p = G.last.pm.get(a); if (p) bleed(p[1], p[2], 44); toast(a === meId ? 'Bạn đã gục! Chờ đồng đội đứng cạnh để cứu' : `${nameOf(a)} đã gục! Đứng cạnh để cứu`, 1); snd.ouch() }
-  if (t === 'raise') { const p = G.last.pm.get(a); if (p) { burst(p[1], p[2], '255,225,140', 24); fx({ k: 'ring', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.6, r: 70, col: '#ffe08a' }) } snd.up() }
+  if (t === 'ouch') { heroOf(a).hit = 0.6; if (a === meId) { G.shake = Math.max(G.shake, 0.8); au('ouch'); $('hurt').className = ''; void $('hurt').offsetWidth; $('hurt').className = 'on' } }
+  if (t === 'down') { const p = G.last.pm.get(a); if (p) bleed(p[1], p[2], 44); toast(a === meId ? 'Bạn đã gục! Chờ đồng đội đứng cạnh để cứu' : `${nameOf(a)} đã gục! Đứng cạnh để cứu`, 1); au('fall') }
+  if (t === 'raise') { const p = G.last.pm.get(a); if (p) { burst(p[1], p[2], '255,225,140', 24); fx({ k: 'ring', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.6, r: 70, col: '#ffe08a' }) } au('heal') }
   if (t === 'undying') { const p = G.last.pm.get(a); if (p) { text(p[1], p[2], 'Bất Khuất!', '#8fc2ff', 20); burst(p[1], p[2], '120,180,255', 26) } }
-  if (t === 'lv') { const p = G.last.pm.get(a); if (p) { fx({ k: 'ring', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.8, r: 80, col: '#ffd879' }); burst(p[1], p[2], '255,215,120', 18) } if (a === meId) { toast(`Lên cấp ${b}! Có điểm kỹ năng`, 1); snd.up() } }
-  if (t === 'built') { burst(a, b, '#8a7356', 12, 6); snd.built() }
-  if (t === 'crash') { burst(a, b, '#5b412c', 20, 20, 1.3); snd.boom(); G.shake = Math.max(G.shake, 0.6) }
-  if (t === 'feed') { burst(C, C, '255,190,80', 26, 40, 1.3); snd.up() }
-  if (t === 'up') { toast(`${nameOf(a)} nâng cấp ${S.UPS[b].name}`, 1); snd.up() }
+  if (t === 'lv') { const p = G.last.pm.get(a); if (p) { fx({ k: 'ring', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.8, r: 80, col: '#ffd879' }); burst(p[1], p[2], '255,215,120', 18) } if (a === meId) { toast(`Lên cấp ${b}! Có điểm kỹ năng`, 1); au('level') } }
+  if (t === 'built') { burst(a, b, '#8a7356', 12, 6); au('built', a, b) }
+  if (t === 'crash') { burst(a, b, '#5b412c', 20, 20, 1.3); au('crash', a, b); G.shake = Math.max(G.shake, 0.6) }
+  if (t === 'feed') { burst(C, C, '255,190,80', 26, 40, 1.3); au('feed', C, C) }
+  if (t === 'up') { toast(`${nameOf(a)} nâng cấp ${S.UPS[b].name}`, 1); au('grow') }
+  if (t === 'grow') { au('grow', a, b); fx({ k: 'beam', x: a, y: b, vx: 0, vy: 0, life: 0.8, w: 70, h: 220, col: '#ffd879' }); wave(a, b, 80, '#ffd879', 0.6); sparks(a, b, 30, 16, 260, '#ffd27a'); smoky(a, b, 6, '#7a6a58', 24); text(a, b - 60, S.TIER[c][d], '#ffd879', 18) }
+  if (t === 'buy' && a === meId) au('coin')
+  if (t === 'arm') { const p = G.last.pm.get(a); if (p) { wave(p[1], p[2], 70, A.COL[p[12]], 0.5); sparks(p[1], p[2], 34, 12, 220, A.COL[p[12]]); au('forge', p[1], p[2]); if (a === meId) toast(arms(p[12], b).name, 1) } }
+  if (t === 'pot') { const p = G.last.pm.get(a); if (p) { fx({ k: 'beam', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.7, w: 60, h: 160, col: '#ff5a4a', pid: a }); au('pot', p[1], p[2]) } }
+  if (t === 'arc') { fx({ k: 'zap', path: e.slice(1), x: a, y: b, vx: 0, vy: 0, life: 0.24 }); for (let i = 3; i < e.length; i += 2) sparks(e[i], e[i + 1], 20, 3, 170, '#bfeaff'); au('zap', a, b, 0.7) }
+  if (t === 'gate') { for (const [x, y] of [[b, c], [d, e[5]]]) { wave(x, y, 70, '#9a6bff', 0.5); burst(x, y, '160,110,255', 18, 26); fx({ k: 'beam', x, y, vx: 0, vy: 0, life: 0.5, w: 60, h: 190, col: '#9a6bff' }) } au('warp', d, e[5]) }
+  if (t === 'use') { const n = G.nodes[a], x = e[4], y = e[5]; if (n) { n.cd = performance.now() + b * 1000
+    if (n.ty === S.WELL) { wave(n.x, n.y, 320, '#ff5a5a', 0.8); au('heal', n.x, n.y); toast(`${nameOf(c)} dùng Giếng Máu, ai ở gần đều đầy máu`, 1) }
+    if (n.ty === S.SHRINE) { fx({ k: 'beam', x: n.x, y: n.y, vx: 0, vy: 0, life: 1.2, w: 90, h: 330, col: '#ffe08a' }); wave(n.x, n.y, 260, '#ffe08a', 0.9); au('level', n.x, n.y); toast(S.GIFTS[x], 1) }
+    if (n.ty === S.MORTAR) { n.shake = 1; smoky(n.x, n.y, 9, '#8a8580', 14, 40); fx({ k: 'flare', x: n.x, y: n.y * A.PY - 46, vx: 0, vy: 0, life: 0.2, r: 90, col: '#ffd08a' }); au('gun', n.x, n.y, 1.4) } } }
   if (t === 'skill') cast(a, b, c, d, e[5])
-  if (t === 'zone' && d >= 0 && e[5] > 0) G.zones.push({ kind: a, x: b, y: c, r: d, t: e[5], max: e[5] })
+  if (t === 'zone' && d >= 0 && e[5] > 0) G.zones.push({ kind: a, x: b, y: c, r: d, t: e[5], max: e[5], own: e[6], fx: e[7], fy: e[8] })
   if (t === 'boom') blast(a, b, c, d)
-  if (t === 'bolt') { fx({ k: 'bolt', x: a, y: b, vx: 0, vy: 0, life: 0.35, seed: Math.random() * 9 }); sparks(a, b, 6, 12, 300, '#fff0b0'); decal({ k: 'crack', x: a, y: b, r: 44, life: 3, col: '#ffe08a' }); wave(a, b, 60, '#ffe9a0', 0.35); snd.boom(); G.shake = Math.max(G.shake, 0.35) }
-  if (t === 'stomp') { G.zones.push({ kind: 'boss', x: a, y: b, r: c, t: d, max: d }); setTimeout(() => G && fx({ k: 'boom', x: a, y: b, r: c, vx: 0, vy: 0, life: 0.6, col: '255,80,20' }) || G && (snd.boom(), G.shake = 1), d * 1000) }
-  if (t === 'rise') { burst(a, b, '#3a2c22', 16, 4, 1.2); burst(a, b, '150,60,220', 10, 6); fx({ k: 'ring', x: a, y: b, vx: 0, vy: 0, life: 0.5, r: 40, col: '#a35cff' }); snd.boom() }
+  if (t === 'bolt' && c === 1) { fx({ k: 'maul', x: a, y: b, vx: 0, vy: 0, life: 0.45 }); decal({ k: 'crack', x: a, y: b, r: 70, life: 4, col: '#ffe08a' }); wave(a, b, 80, '#ffe9a0', 0.4); sparks(a, b, 6, 14, 300, '#fff0b0'); au('slam', a, b); G.shake = Math.max(G.shake, 0.6) }
+  else if (t === 'bolt' && c === 2) { fx({ k: 'wisp', x: a, y: b, vx: 0, vy: 0, life: 0.6, seed: Math.random() * 9 }); burst(a, b, '170,90,255', 9, 24); au('dark', a, b) }
+  else if (t === 'bolt') { fx({ k: 'bolt', x: a, y: b, vx: 0, vy: 0, life: 0.35, seed: Math.random() * 9 }); sparks(a, b, 6, 12, 300, '#fff0b0'); decal({ k: 'crack', x: a, y: b, r: 44, life: 3, col: '#ffe08a' }); wave(a, b, 60, '#ffe9a0', 0.35); au('thunder', a, b); G.shake = Math.max(G.shake, 0.35) }
+  if (t === 'stomp') { G.zones.push({ kind: 'boss', x: a, y: b, r: c, t: d, max: d }); setTimeout(() => G && fx({ k: 'boom', x: a, y: b, r: c, vx: 0, vy: 0, life: 0.6, col: '255,80,20' }), d * 1000); setTimeout(() => { if (!G) return; decal({ k: 'crack', x: a, y: b, r: c, life: 4, col: '#ff6a1c' }); au('boom', a, b); G.shake = 1 }, d * 1000); au('warn', a, b, 0.8) }
+  if (t === 'line') { G.zones.push({ kind: 'line', x: a, y: b, r: 60, a: c, l: d, w: e[5], t: e[6], max: e[6] }); au('snarl', a, b, 3) }
+  if (t === 'jump') { const m = G.mon[a]; if (m) m.jump = { t: 0, d: b }; au('snarl', c, d, 3) }
+  if (t === 'mad') { toast('Trùm nổi điên! Hạ nó mau!'); au('roar') }
+  if (t === 'rise') { burst(a, b, '#3a2c22', 16, 4, 1.2); burst(a, b, '150,60,220', 10, 6); fx({ k: 'ring', x: a, y: b, vx: 0, vy: 0, life: 0.5, r: 40, col: '#a35cff' }); au('groan', a, b, 2) }
   if (t === 'quest') {
     const Q = S.QUESTS[a]
-    if (b === 0) { toast(`${Q.name}! ${Q.note}`, 1); snd.chest() }
+    if (b === 0) { toast(`${Q.name}! ${Q.note}`, 1); au('chest') }
     if (b === 3) toast('Rương bị nguyền! Quái trồi lên từ đất', 1)
     if (b === 2) toast(`${Q.name} đã biến mất`, 1)
-    if (b === 1) { toast(a === 1 ? `Cả nhóm được ban phép: đánh mạnh và chạy nhanh hơn ${S.BLESS} giây` : a === 0 ? `Phá được lời nguyền! Nhận ngọc và gỗ` : a === 2 ? 'Đã hạ Đầu Lĩnh! Nhận ngọc, gỗ và đá' : 'Đã dẹp Bầy Săn! Nhận ngọc', 1); burst(c, d, '255,215,120', 34, 30, 1.5); fx({ k: 'ring', x: c, y: d, vx: 0, vy: 0, life: 0.8, r: 130, col: '#ffd879' }); snd.up() }
+    if (b === 1) { toast(a === 1 ? `Cả nhóm được ban phép: đánh mạnh và chạy nhanh hơn ${S.BLESS} giây` : a === 0 ? `Phá được lời nguyền! Nhận ngọc và gỗ` : a === 2 ? 'Đã hạ Đầu Lĩnh! Nhận ngọc, gỗ và đá' : 'Đã dẹp Bầy Săn! Nhận ngọc', 1); burst(c, d, '255,215,120', 34, 30, 1.5); fx({ k: 'ring', x: c, y: d, vx: 0, vy: 0, life: 0.8, r: 130, col: '#ffd879' }); au('level') }
   }
-  if (t === 'night') { toast(`Đêm ${a}. Chúng đang tới!`); snd.night() }
-  if (t === 'boss') setTimeout(() => toast('Chúa Tro đã trỗi dậy!'), 2200)
-  if (t === 'day') { toast(`Qua được đêm ${a}! Còn ${S.NIGHTS - a} đêm`); snd.day() }
+  if (t === 'wave') { toast(`Đợt ${a}: ${S.KIND[b]}`); au('wave') }
+  if (t === 'boss') setTimeout(() => { if (!G) return; toast(e.slice(1).map(k => MONS[k].name).filter((n, i, l) => l.indexOf(n) === i).join(' và ') + ' đã tới!'); au('roar') }, 2200)
+  if (t === 'day') { toast(`Hạ trùm đợt ${a}! Nghỉ ngơi, mua đồ, xây lại`); au('day') }
 }
 
 // ---------- Điều khiển ----------
@@ -200,21 +227,26 @@ addEventListener('keydown', e => {
   if (!playing() || e.target.tagName === 'INPUT') return
   if (KEY[e.code] || e.code === 'Space') { e.preventDefault(); input.keys.add(e.code) }
   if (e.repeat) return
-  if (/^Digit[123]$/.test(e.code)) pickBuild(+e.code[5] - 1)
+  if (/^Digit[1234]$/.test(e.code)) pickBuild(+e.code[5] - 1)
   const sk = { KeyQ: 0, KeyE: 1, KeyR: 2 }[e.code]; if (sk !== undefined) skill(sk)
   if (e.code === 'KeyK' || e.code === 'KeyT') openTree()
-  if (e.code === 'KeyF') conn.send({ t: 'feed' })
-  if (e.code === 'KeyU') upgrades()
+  if (e.code === 'KeyF') useNear()
+  if (e.code === 'KeyB' || e.code === 'KeyU') shop(e.code === 'KeyU' ? 2 : undefined)
+  if (e.code === 'KeyH') conn.send({ t: 'pot' })
+  if (e.code === 'KeyX') input.rot ^= 1
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') setCam(1.1)
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract') setCam(1 / 1.1)
 })
 addEventListener('keyup', e => input.keys.delete(e.code))
-addEventListener('blur', () => { input.keys.clear(); input.down = input.hit = false; input.stick = null; $('stick').style.display = 'none' })
+view.addEventListener('wheel', e => { if (playing()) setCam(e.deltaY < 0 ? 1.07 : 1 / 1.07) }, { passive: true })
+addEventListener('blur', () => { input.keys.clear(); input.paint = null; input.down = input.hit = false; input.stick = null; $('stick').style.display = 'none' })
 addEventListener('contextmenu', e => { if (G) { e.preventDefault(); pickBuild(-1) } })
 view.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') input.mouse = [e.clientX, e.clientY] })
 view.addEventListener('pointerdown', e => {
   const tch = e.pointerType === 'touch'; if (tch !== touch) { touch = tch; document.body.classList.toggle('touch', touch); hud() }
   document.activeElement?.blur?.()
   if (!playing()) return
-  if (!tch) { input.mouse = [e.clientX, e.clientY]; if (e.button) return; if (input.build >= 0) place(); else { input.down = true; input.tap = performance.now() + 350 } return }
+  if (!tch) { input.mouse = [e.clientX, e.clientY]; if (e.button) return; if (input.build >= 0) { input.paint = ''; place() } else { input.down = true; input.tap = performance.now() + 350 } return }
   if (input.stick || e.clientX > W * 0.6) return
   input.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }
   Object.assign($('stick').style, { display: 'block', left: e.clientX + 'px', top: e.clientY + 'px' }); $('stick').firstElementChild.style.transform = ''
@@ -224,23 +256,25 @@ addEventListener('pointermove', e => {
   let dx = e.clientX - s.x, dy = e.clientY - s.y; const l = hyp(dx, dy); if (l > 46) { dx *= 46 / l; dy *= 46 / l }
   s.dx = l < 8 ? 0 : dx / 46; s.dy = l < 8 ? 0 : dy / 46; $('stick').firstElementChild.style.transform = `translate(${dx}px,${dy}px)`
 })
-for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType !== 'touch') input.down = false; if (input.stick?.id === e.pointerId) { input.stick = null; $('stick').style.display = 'none' } })
-$('hit').addEventListener('pointerdown', e => { e.preventDefault(); if (!playing()) return; if (input.build >= 0) return place(); input.hit = true; input.tap = performance.now() + 350; try { $('hit').setPointerCapture(e.pointerId) } catch {} })
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('hit').addEventListener(t, () => { input.hit = false })
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType !== 'touch') { input.down = false; input.paint = null } if (input.stick?.id === e.pointerId) { input.stick = null; $('stick').style.display = 'none' } })
+$('hit').addEventListener('pointerdown', e => { e.preventDefault(); if (!playing()) return; if (input.build >= 0) { input.paint = ''; place() } else input.hit = true; input.tap = performance.now() + 350; try { $('hit').setPointerCapture(e.pointerId) } catch {} })
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('hit').addEventListener(t, () => { input.hit = false; input.paint = null })
 document.querySelectorAll('[data-s]').forEach((b, i) => {
   b.addEventListener('pointerdown', e => { e.preventDefault(); skill(i) }); b.addEventListener('click', e => { if (!e.detail) skill(i) })
   b.addEventListener('pointerenter', e => { if (G && e.pointerType !== 'touch') G.showAim = i }); b.addEventListener('pointerleave', () => { if (G) G.showAim = -1 })
 })
 
 const mine = () => G?.last?.pm.get(meId)
-const zoom = () => clamp(Math.sqrt(W * H) / (touch ? 560 : 780), 0.7, 2)
+let cam = clamp(+store.get('localStorage', 'cam') || 0.86, 0.55, 1.35) // người chơi tự chỉnh nhìn cao hay thấp
+const setCam = k => { cam = clamp(cam * k, 0.55, 1.35); store.set('localStorage', 'cam', cam.toFixed(3)) }
+const zoom = () => clamp(Math.sqrt(W * H) / (touch ? 560 : 780), 0.7, 2) * cam
 // Vị trí con trỏ so với nhân vật, đổi về tọa độ mặt đất
 const mouseW = () => { const z = zoom(); return [(input.mouse[0] - W / 2) / z, (input.mouse[1] - H / 2 - 14 * z) / z / A.PY] }
 const towers = () => G.builds.filter(b => b.k === 1).length
 function aimNow(auto) {
   const m = G.me, p = mine()
   if (!auto && !touch) return Math.atan2(...mouseW().reverse())
-  const R = ROLES[p[12]]; let best = null, bd = R.range ? R.range * (1 + (G.stats?.rng || 0)) : R.reach + 40
+  const R = arms(p[12], p[14]); let best = null, bd = R.range ? R.range * (1 + (G.stats?.rng || 0)) : R.reach + 40
   for (const q of G.last.M) { const d = hyp(q[2] - m.x, q[3] - m.y) - MONS[q[1]].r; if (d < bd) { bd = d; best = [q[2], q[3]] } }
   if (!best) { bd = 50; for (const n of G.nodes) if (n.hp > 0 && n.ty < 3) { const d = hyp(n.x - m.x, n.y - m.y) - n.r; if (d < bd) { bd = d; best = [n.x, n.y] } } }
   if (best && (auto || input.hit || performance.now() < input.tap)) return Math.atan2(best[1] - m.y, best[0] - m.x)
@@ -257,17 +291,34 @@ function skill(k) {
   if (p[7][k] > 0 || performance.now() < G.castAt[k]) return
   G.castAt[k] = performance.now() + 600; heroOf(meId).at = 0
   fx({ k: 'flare', x: G.me.x, y: G.me.y * PY - 30, vx: 0, vy: 0, life: 0.25, r: 46, col: SKILL_COL[p[12]] }) // phản hồi ngay khi bấm
-  let [a, d] = target(ROLES[p[12]].skills[k].aim); if (p[12] === 3 && k === 1 && touch) d = 0
+  const K = arms(p[12], p[14]).skills[k]; let [a, d] = target(K.aim); if (K.op === 'holy' && !K.v.curse && touch) d = 0
   conn.send({ t: 'skill', k, a: +a.toFixed(3), d: Math.round(d) })
 }
-function pickBuild(k) { input.build = input.build === k ? -1 : k; input.down = false; hud() }
+function pickBuild(k) { // bấm Tường lần nữa thì xoay ngang dọc, lần thứ ba mới tắt
+  if (k === 0 && input.build === 0 && !input.rot) input.rot = 1; else { input.build = input.build === k ? -1 : k; input.rot = 0 } input.down = false; input.paint = null; hud()
+}
+// Tường tự nối theo ô bên cạnh. Đứng riêng thì theo hướng đang chọn
+function wallDir(x, y, o) { const w = G.walls, c = S.CELL, h = w?.has(x - c + ',' + y) || w?.has(x + c + ',' + y), v = w?.has(x + ',' + (y - c)) || w?.has(x + ',' + (y + c)); return h && v ? 'p' : h ? 'h' : v ? 'v' : o ? 'v' : 'h' }
+function useNear() { if (!playing()) return; if (G.near) return conn.send({ t: 'use' }); if (hyp(G.me.x - C, G.me.y - C) > S.FIRE_REACH) return toast('Lại gần đống lửa để thêm củi', 1); if (G.last.f >= S.FIRE_MAX) return toast('Lửa đang cháy hết cỡ', 1); conn.send({ t: 'feed' }) }
 function ghost() {
   const m = G.me, snapc = v => Math.floor(v / S.CELL) * S.CELL + S.CELL / 2
   if (touch) return [snapc(m.x + Math.cos(input.aim) * 58), snapc(m.y + Math.sin(input.aim) * 58)]
   const [x, y] = mouseW(); return [snapc(m.x + x), snapc(m.y + y)]
 }
-const canPay = k => { const c = S.buildCost(k, mine()[12], towers(), G.stats?.bcost), r = G.last.r; return r[0] >= c[0] && r[1] >= c[1] }
-function place() { const [x, y] = ghost(); conn.send({ t: 'build', k: input.build, x, y }) }
+const afford = c => c && c.every((v, i) => G.last.r[i] >= v), canPay = k => afford(S.buildCost(k, mine()[12], towers(), G.stats?.bcost))
+function growAt() { // công trình sẽ được nâng cấp: dưới con trỏ, còn điện thoại thì cái gần nhất
+  const m = G.me, [x, y] = ghost(); if (!touch) return G.builds.find(b => b.k < 2 && b.x === x && b.y === y)
+  let best = null, bd = 120; for (const b of G.builds) if (b.k < 2 && b.lv < BUILDS[b.k].max) { const d = hyp(b.x - x, b.y - y) + (b.k ? 0 : 30) + b.lv * 12; if (hyp(b.x - m.x, b.y - m.y) < S.BUILD_REACH && d < bd) { bd = d; best = b } } return best
+}
+function place(quiet) {
+  if (input.build === 3) { const b = growAt(); if (!b) return quiet || toast(touch ? 'Đứng cạnh trụ hoặc tường để nâng cấp' : 'Chỉ chuột vào trụ hoặc tường để nâng cấp', 1); input.paint = b.x + ',' + b.y; return conn.send({ t: 'grow', x: b.x, y: b.y }) }
+  const [x, y] = ghost(); input.paint = x + ',' + y; conn.send({ t: 'build', k: input.build, x, y, o: input.rot })
+}
+function paint() { // giữ chuột hoặc giữ nút Đặt rồi kéo để xây liền một dãy
+  if (input.paint === null || input.build < 0 || input.build === 1) return
+  if (input.build === 3) { const b = growAt(); if (b && input.paint !== b.x + ',' + b.y && !touch) place(1); return }
+  const [x, y] = ghost(); if (input.paint !== x + ',' + y && S.canBuild(G, x, y) && hyp(x - G.me.x, y - G.me.y) <= S.BUILD_REACH && canPay(input.build)) place()
+}
 
 // Mỗi 1/30 giây: đọc phím, đoán trước vị trí của mình rồi gửi cho máy chủ
 function tick() {
@@ -283,17 +334,19 @@ function tick() {
   if (p[6] === 0) S.moveBody(G.me, x, y, p[8], G.nodes)
   G.pend.push(i); if (G.pend.length > 90) G.pend.shift()
   conn.send(i)
-  G.cd -= STEP
+  G.cd -= STEP; paint()
   if (atk && G.cd <= 0 && p[6] === 0) {
-    const R = ROLES[p[12]], st = G.stats || {}; G.cd = R.cd / (1 + (st.aspd || 0)); input.tap = 0; heroOf(meId).at = 0
-    if (R.shot) { for (const o of st.multi ? [-0.13, 0, 0.13] : [0]) G.shots.push({ x: G.me.x, y: G.me.y, a: input.aim + o, v: R.shot, life: R.range * (1 + (st.rng || 0)) / R.shot, kind: p[12] === 3 ? 1 : 0, pierce: st.pierce || 0, mine: 1 }); snd.shot() } else { slash(meId, G.me.x, G.me.y, input.aim, p[12]); snd.swing()
+    const R = arms(p[12], p[14]), st = G.stats || {}, fr = p[11] & 32; G.cd = R.cd / (1 + (st.aspd || 0)) / (fr ? 2 : 1); input.tap = 0; kick(heroOf(meId), R); slash(meId, G.me.x, G.me.y, input.aim, p[12], p[14])
+    if (R.shot) { for (const o of st.multi ? [-0.13, 0, 0.13] : [0]) G.shots.push({ x: G.me.x, y: G.me.y, a: input.aim + o + (R.spread ? (Math.random() - 0.5) * 2 * R.spread : 0), v: R.shot, life: R.range * (1 + (st.rng || 0)) / R.shot, kind: R.look || 0, pierce: (st.pierce || 0) + (R.pierce || 0), mine: 1 }); if (R.look === 8) { const X = G.me.x + Math.cos(input.aim) * 40, Y = G.me.y + Math.sin(input.aim) * 40; fx({ k: 'flare', x: X, y: Y * PY - 26, vx: 0, vy: 0, life: 0.12, r: 70, col: '#ffd08a' }); smoky(X, Y, 4, '#8a8580', 8, 26); G.shake = Math.max(G.shake, 0.5) } }
+    else if (R.chain) { let q = null, bd = R.range; for (const id in G.mon) { const m = G.mon[id], d = hyp(m.x - G.me.x, m.y - G.me.y) - MONS[m.ty].r; if (!m.dead && performance.now() - m.seen < 200 && d < bd && (d < 30 || S.angDiff(Math.atan2(m.y - G.me.y, m.x - G.me.x), input.aim) < 0.8)) { bd = d; q = m } } if (q) { impact(q); fx({ k: 'zap', path: [G.me.x, G.me.y, q.x, q.y], x: 0, y: 0, vx: 0, vy: 0, life: 0.2 }) } }
+    else {
       for (const id in G.mon) { const m = G.mon[id]; if (m.dead || performance.now() - m.seen > 200) continue; const d = hyp(m.x - G.me.x, m.y - G.me.y) - MONS[m.ty].r; if (d < R.reach && (d < 14 || S.angDiff(Math.atan2(m.y - G.me.y, m.x - G.me.x), input.aim) < R.arc)) impact(m) } }
   }
 }
 
 // ---------- Vẽ ----------
 const PY = A.PY, label = A.label, TAU = Math.PI * 2
-const ZCOL = { burn: '#ff7a2e', rain: '#8dffa0', holy: '#ffd879', bomb: '#ff7a2e', slam: '#8fc2ff' }
+const ZCOL = { spear: '#8fc2ff', mortar: '#ff9a4a', curse: '#a35cff', ice: '#9adcff', zap: '#8fdcff', shell: '#ff7a2e', burn: '#ff7a2e', rain: '#8dffa0', holy: '#ffd879', bomb: '#ff7a2e', slam: '#8fc2ff' }
 const TINT = ['90,170,255', '107,224,122', '255,138,58', '255,216,121', '185,107,255']
 const hpBar = (x, y, w, v, col) => { A.rect('#080508', x - w / 2 - 1.5, y - 1.5, w + 3, 6, 0.85); A.rect(col, x - w / 2, y, w * clamp(v, 0, 1), 3) }
 const lerp = (a, b, k) => a + (b - a) * k
@@ -310,6 +363,12 @@ function drawShot(s) {
     if (Math.random() < 0.6 && !lite) fx({ k: 'shard', x: s.x - vx * 20, y, vx: rnd(-50, 50), vy: rnd(-50, 30), life: 0.4, r: rnd(3, 6), col: '#a8e4ff' }); return
   }
   if (s.kind === 0 || s.kind === 6) { A.streak(s.x - vx * 44, y - vy * 44, s.x, y, 4, s.kind === 4 ? '190,120,255' : s.kind === 6 ? '120,255,140' : '255,220,160', 0.33, 1); A.streak(s.x - vx * 21, y - vy * 21, s.x, y, 3.4, '#17100c'); A.streak(s.x - vx * 21, y - vy * 21, s.x, y, 1.7, s.kind === 4 ? '#d9cdf0' : '#c9a97a'); return }
+  if (s.kind === 8) { A.streak(s.x - vx * 80, y - vy * 80, s.x, y, 5, '255,200,120', 0.35, 1); A.streak(s.x - vx * 16, y - vy * 16, s.x, y, 3.6, '#fff0c8', 1, 1); return } // đạn súng
+  if (s.kind === 9) { const g = clamp(s.life * 2.2, 0, 1), r = 26 - g * 17; A.puff(g > 0.5 ? '255,190,80' : '255,90,24', s.x, y, r, r, 0.5 + g * 0.3); A.puff('255,235,170', s.x, y, r * 0.4, r * 0.4, g); return } // lưỡi lửa
+  if (s.kind === 10) { const r = s.life * 17; A.puff('170,90,255', s.x, y, 44, 34, 0.5); for (let i = 0; i < 4; i++) A.shard(s.x + Math.cos(r + i * 1.571) * 13, y + Math.sin(r + i * 1.571) * 10, 24, 9, r + i * 1.571 + 0.5, i % 2 ? '#e6dcf5' : '#b9a2d8', 1, 0); return } // phi tiêu khổng lồ
+  if (s.kind === 11) { A.crescent(s.x - vx * 18, s.y - Math.sin(s.a) * 18, 34, s.a, 0.15, '#c78bff'); return } // trăng khuyết
+  if (s.kind > 11) { A.streak(s.x - vx * 40, y - vy * 40, s.x, y, 9, s.kind === 13 ? '180,70,255' : '255,120,40', 0.4, 1); A.disc('#17120f', s.x, y, 6, 6, 1); A.disc('#6a5a50', s.x - 2, y - 2, 2, 2, 1); return } // đạn pháo của trụ
+  if (s.kind === 7) { for (let i = 0; i < 5; i++) A.puff(i % 2 ? '120,50,230' : '80,20,150', s.x - vx * i * 9, y - vy * i * 9 + Math.sin(i * 2 + s.life * 26) * i, 15 - i * 2, undefined, 0.9 - i * 0.16); A.disc('#120618', s.x, y, 5, 5, 1); A.puff('190,255,120', s.x, y, 5); return } // đầu lâu tối
   const c = { 1: ['255,226,140', 15], 2: ['255,92,24', 17], 5: ['255,130,40', 13] }[s.kind]
   for (let i = 0; i < 6; i++) A.puff(c[0], s.x - vx * i * 7, y - vy * i * 7 + Math.sin(i * 2 + s.life * 30) * i * 0.7, c[1] * (1.25 - i * 0.14), undefined, 1 - i / 6)
   A.puff('255,255,235', s.x, y, 6)
@@ -362,7 +421,8 @@ function frame(now) {
   const world = () => A.R.camera(W, H, z, W / 2 - cx * z, H / 2 + 14 * z - cy * PY * z)
   const x0 = cx - W / 2 / z - 2, x1 = cx + W / 2 / z + 2, y0 = cy - (H / 2 + 14 * z) / z / PY - 2, y1 = cy + H / 2 / z / PY + 2, vis = (x, y, r = 90) => x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r * 1.8
   // Ánh sáng: đèn của khung trước tô thẳng vào đỉnh hình, nên lửa hắt màu cam thật lên mọi thứ
-  const nk = L.ph ? Math.min(1, (S.NIGHT - L.l) / 3, L.n < S.NIGHTS ? L.l / 3 : 1) : L.l < 10 ? (10 - L.l) / 25 : 0, amb = [[236, 38], [224, 43], [216, 74]].map(([a, b]) => lerp(a, b, nk))
+  const kd = S.kindOf(L.n), dark = L.ph ? [1, 0.5, 0.68, 0.84, 1][kd] : L.l < 10 ? (10 - L.l) / 25 : 0; G.nk = lerp(G.nk, dark, 1 - Math.exp(-dt * 0.8)); G.red = lerp(G.red || 0, L.ph && !kd ? 1 : 0, 1 - Math.exp(-dt)) // càng gần đợt trùm trời càng tối
+  const nk = G.nk, amb = [[236, 38 + 26 * G.red], [224, 43 - 8 * G.red], [216, 74 - 22 * G.red]].map(([a, b]) => lerp(a, b, nk))
   A.R.begin(); A.alpha(1); A.lighting(x0, y0, x1, y1, amb, G.lights || [], 0.42 + nk * 0.72); world()
   A.ground(S.SIZE, x0, y0, x1, y1); A.stones(C, C, 255); for (const c of G.camps) if (vis(c[0], c[1], 170)) A.stones(c[0], c[1], 165)
   for (const n of G.nodes) if (n.ty === 3 && vis(n.x, n.y, 120)) A.pond(n, calm ? 0 : t)
@@ -378,18 +438,28 @@ function frame(now) {
     return true
   })
   const lights = [], tops = [], list = [], fire = L.f / S.FIRE_MAX, flick = calm ? 1 : 1 + Math.sin(t * 9) * 0.025 + Math.sin(t * 23) * 0.015
-  const lamp = (x, y, r, col, a = 1) => { if (x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1) lights.push([x, y, r, col, a]) }
+  const lamp = (x, y, r, col, a = 1) => { if (lights.length < 70 && x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1) lights.push([x, y, r, col, a]) }
   lamp(C, C, (330 + 290 * fire) * flick, '255,176,104'); lamp(C, C, 210 * flick, '255,214,160', 0.8)
   G.zones = G.zones.filter(q => { // vùng chiêu trên mặt đất
-    q.t -= paused ? 0 : dt; if (q.t <= 0) return false; const a = Math.min(1, q.t * 2, (q.max - q.t) * 5), col = ZCOL[q.kind] || '#fff'
+    q.t -= paused ? 0 : dt; if (q.t <= 0) return false; if (q.own) { const h = q.own === meId ? [0, mx, my] : L.pm.get(q.own); if (h) { q.x = h[1]; q.y = h[2] } } const a = Math.min(1, q.t * 2, (q.max - q.t) * 5), col = ZCOL[q.kind] || '#fff'
     const u = 1 - q.t / q.max
-    if (q.kind === 'bomb') { // bom bay vòng cung từ tay thợ rèn tới đích
-      A.disc('#ff5a14', q.x, q.y * PY, q.r, q.r * PY, 0.14); A.sigil(q.x, q.y, q.r, t, '#ff7a2e', 0.35); A.ring(q.x, q.y, q.r * (1 - u), '#ffb070', 0.8); const X = lerp(q.fx ?? q.x, q.x, u), Y = lerp(q.fy ?? q.y, q.y, u) * PY - 24 * (1 - u) - Math.sin(u * Math.PI) * 120
-      tops.push(() => { A.disc('#17120f', X, Y, 9, 9, 1); A.disc('#5a4a40', X - 3, Y - 3, 3, 3, 0.9); A.flare(X + 6, Y - 9, 15, t * 20, '#ffd27a', 1); A.puff('255,130,40', X, Y, 26, 26, 0.6) }); if (Math.random() < 0.5 && !lite) fx({ k: 'smoke', x: X, y: Y, vx: 0, vy: -10, life: 0.5, r: 9, rot: t, col: '#5b5048' })
+    if (q.kind === 'line') { const X = q.x + Math.cos(q.a) * q.l, Y = q.y + Math.sin(q.a) * q.l; A.streak(q.x, q.y * PY, X, Y * PY, q.w * 1.7, '#ff280a', 0.16 + u * 0.2); A.streak(q.x, q.y * PY, lerp(q.x, X, u), lerp(q.y, Y, u) * PY, q.w * 1.7, '#ff5a1c', 0.22); return true }
+    if (q.kind === 'bomb' || q.kind === 'ice' || q.kind === 'zap' || q.kind === 'shell') { // bom bay vòng cung từ tay người ném tới đích
+      const hi = q.kind === 'shell' ? 420 : 120; A.disc(col, q.x, q.y * PY, q.r, q.r * PY, 0.14); A.sigil(q.x, q.y, q.r, t, col, 0.35); A.ring(q.x, q.y, q.r * (1 - u), col, 0.8); const X = lerp(q.fx ?? q.x, q.x, u), Y = lerp(q.fy ?? q.y, q.y, u) * PY - 24 * (1 - u) - Math.sin(u * Math.PI) * hi
+      tops.push(() => { A.disc('#17120f', X, Y, 9, 9, 1); A.disc('#5a4a40', X - 3, Y - 3, 3, 3, 0.9); A.flare(X + 6, Y - 9, 15, t * 20, q.kind === 'bomb' || q.kind === 'shell' ? '#ffd27a' : '#bfeaff', 1); A.puff(q.kind === 'bomb' || q.kind === 'shell' ? '255,130,40' : '100,180,255', X, Y, 26, 26, 0.6) }); if (Math.random() < 0.5 && !lite) fx({ k: 'smoke', x: X, y: Y, vx: 0, vy: -10, life: 0.5, r: 9, rot: t, col: '#5b5048' })
     } else if (q.kind === 'boss') { A.disc('#ff280a', q.x, q.y * PY, q.r, q.r * PY, 0.2); A.sigil(q.x, q.y, q.r, t * 2, '#ff4a1c', 0.85); A.ring(q.x, q.y, q.r * (1 - q.t / q.max), '#ff8a3a', 0.9) }
     else if (q.kind === 'slam') { A.ring(q.x, q.y, q.r * u, col, 0.7); A.crack(q.x, q.y, q.r * 0.8, 1, 0.3, col, u * 0.6) }
     else if (q.kind === 'burn') { A.puff('255,90,20', q.x, q.y * PY, q.r * 1.2, q.r * PY * 1.2, a * 0.45); for (let i = 0; i < 6; i++) { const b = i * 2.4 + q.x, d = q.r * [0.15, 0.7, 0.45][i % 3]; list.push([q.y + Math.sin(b) * d, () => A.flames(q.x + Math.cos(b) * d, q.y + Math.sin(b) * d, t + i, 0.3 * a, 0.42 * a + 0.05, 7)]) } }
-    else if (q.kind === 'rain') {
+    else if (q.kind === 'spear') { // giáo ánh sáng đâm lên từ đất
+      A.puff('80,150,255', q.x, q.y * PY, q.r * 1.3, q.r * PY * 1.3, a * 0.3); A.sigil(q.x, q.y, q.r, t, col, a * 0.7); A.ring(q.x, q.y, q.r, '#d8e8ff', a * 0.5)
+      for (let i = 0; i < (lite ? 7 : 13); i++) { const c = t * 2.4 + i * 0.618, p = c % 1, s = Math.floor(c) * 7.3 + i * 2.4, rr = Math.sqrt(Math.abs(Math.sin(s * 5))) * q.r, X = q.x + Math.cos(s) * rr, Y = q.y + Math.sin(s) * rr, h = Math.sin(Math.min(1, p * 2.4) * 1.57) * 62; list.push([Y, () => { A.streak(X, Y * PY, X + 3, Y * PY - h, 9, '110,170,255', a * (1 - p) * 0.6, 1); A.streak(X, Y * PY, X + 3, Y * PY - h, 3, '#dfe9f5', a * (1 - p)); A.shard(X + 3, Y * PY - h - 7, 20, 6, -1.57, '#cfe4ff', a * (1 - p) * 1.2) }]) }
+    } else if (q.kind === 'mortar') { // pháo dội từ trên trời
+      A.disc('#ff5a14', q.x, q.y * PY, q.r, q.r * PY, 0.12 * a); A.sigil(q.x, q.y, q.r, t, col, a * 0.5); A.ring(q.x, q.y, q.r, col, a * 0.6); q.b = (q.b || 0) - (paused ? 0 : dt)
+      if (q.b <= 0) { q.b = 0.13; const b = rnd(0, 6.3), d = Math.sqrt(Math.random()) * q.r * 0.9, X = q.x + Math.cos(b) * d, Y = q.y + Math.sin(b) * d; fx({ k: 'boom', x: X, y: Y, r: 52, vx: 0, vy: 0, life: 0.4, col: '255,110,30' }); fx({ k: 'fall', x: X, y: Y, vx: 0, vy: 0, life: 0.14 }); decal({ k: 'scorch', x: X, y: Y, r: 38, life: 3 }); sparks(X, Y, 10, 5, 240, '#ffb04a'); au('boom', X, Y, 0.5); G.shake = Math.max(G.shake, 0.4) }
+    } else if (q.kind === 'curse') { // vùng nguyền: khói tím và đầu lâu bay
+      A.shadow(q.x, q.y, q.r * 0.8, a * 0.6); A.puff('110,40,200', q.x, q.y * PY, q.r * 1.3, q.r * PY * 1.3, a * 0.5); A.sigil(q.x, q.y, q.r, -t, col, a * 0.9); A.sigil(q.x, q.y, q.r * 0.6, t * 2, '#7dff6a', a * 0.4)
+      for (let i = 0; i < (lite ? 6 : 12); i++) { const p = (t * 0.5 + i * 0.27) % 1, b = i * 2.4 + t * 0.4, m = q.r * 0.85 * ((i % 4 + 1) / 4); A.smoke(q.x + Math.cos(b) * m, (q.y + Math.sin(b) * m) * PY - p * 66, 16 + p * 14, i + t, i % 3 ? '#4a1f80' : '#2c5a20', a * (1 - p) * 0.6) }
+    } else if (q.kind === 'rain') {
       A.puff('70,200,110', q.x, q.y * PY, q.r * 1.3, q.r * PY * 1.3, a * 0.32); A.sigil(q.x, q.y, q.r, t, col, a * 0.7); A.ring(q.x, q.y, q.r, '#d8ffd0', a * 0.5)
       tops.push(() => { for (let i = 0; i < (lite ? 9 : 18); i++) { const c = t * 2.6 + i * 0.618, p = c % 1, s = Math.floor(c) * 7.3 + i * 2.4, rr = Math.sqrt(Math.abs(Math.sin(s * 5))) * q.r, X = q.x + Math.cos(s) * rr, Y = (q.y + Math.sin(s) * rr) * PY, h = (1 - p) * 300; A.streak(X + h * 0.16 + 7, Y - h - 44, X + h * 0.16, Y - h, 5, '120,255,140', a * 0.35, 1); A.streak(X + h * 0.16 + 4, Y - h - 26, X + h * 0.16, Y - h, 2, '#e8ffd8', a); if (p > 0.86) A.flare(X, Y - 2, 13, s, '#c9ffb0', a * (1 - p) * 6) } })
       if (Math.random() < dt * 9) { const b = rnd(0, 6.3), d = Math.sqrt(Math.random()) * q.r; decal({ k: 'arrow', x: q.x + Math.cos(b) * d, y: q.y + Math.sin(b) * d, life: 2.5 }) }
@@ -398,12 +468,21 @@ function frame(now) {
       for (let i = 0; i < 12; i++) { const b = i * TAU / 12 + t * 0.3, X = q.x + Math.cos(b) * q.r * 0.97, Y = q.y + Math.sin(b) * q.r * 0.97; list.push([Y, () => A.beam(X, Y, 30, 62 + Math.sin(t * 4 + i * 2) * 16, '#ffd879', a * 0.5)]) }
       for (let i = 0; i < 10; i++) { const p = (t * 0.6 + i * 0.27) % 1, b = i * 2.4, m = q.r * 0.8 * ((i % 4 + 1) / 4); A.flare(q.x + Math.cos(b) * m, (q.y + Math.sin(b) * m) * PY - p * 70, 9 * (1 - p) + 2, p * 3, '#fff0b8', a * (1 - p)) }
     }
-    lamp(q.x, q.y, q.r * 1.7, q.kind === 'boss' || q.kind === 'bomb' || q.kind === 'burn' ? '255,90,30' : q.kind === 'rain' ? '110,220,130' : '255,214,130', 0.8 * a); return true
+    lamp(q.x, q.y, q.r * 1.7, { rain: '110,220,130', holy: '255,214,130', slam: '130,180,255', spear: '130,180,255', ice: '120,190,255', zap: '120,190,255', curse: '170,90,255' }[q.kind] || '255,90,30', 0.8 * a); return true
   })
   list.push([C, () => { A.shadow(C, C, 48); A.prop('pit', C, C); A.flames(C, C, calm ? 2 : t, fire) }])
   for (const n of G.nodes) if (n.ty < 3 && (n.hp > 0 || n.ty === 2) && vis(n.x, n.y, 110)) {
     n.shake = Math.max(0, n.shake - dt * 5); const x = n.x + (calm ? 0 : Math.sin(t * 60) * n.shake * 3), key = n.ty === 2 ? 'chest' + (n.hp > 0 ? 0 : 1) : (n.ty ? 'rock' : 'tree') + n.id % 3
     list.push([n.y, () => { A.shadow(n.x, n.y, n.ty === 0 ? 26 : 22); A.prop(key, x, n.y, n.ty === 0 ? 1.02 + (n.id % 5) * 0.05 : n.ty === 1 ? 0.98 : 0.85) }]); if (n.ty === 2 && n.hp > 0) lamp(n.x, n.y, 60, '255,200,110', 0.4)
+  }
+  G.near = null; let nd = S.USE_REACH
+  for (const n of G.nodes) if (n.ty >= S.BARREL && n.hp > 0) { // vật tương tác
+    const d = hyp(n.x - me.x, n.y - me.y) - n.r, T = S.THINGS[n.ty]; if (T && d < nd) { nd = d; G.near = n } if (!vis(n.x, n.y, 130)) continue
+    n.shake = Math.max(0, n.shake - dt * 3); const rdy = (n.cd - now) / 1000, ok = rdy <= 0, ty = n.ty; lamp(n.x, n.y, ty === S.BARREL ? 50 : 130, ['255,120,50', '255,70,60', '255,214,130', '150,100,255', '255,170,90'][ty - 4], ok ? 0.8 : 0.3)
+    list.push([n.y, () => { A.shadow(n.x, n.y, n.r * 1.1); A.prop(['barrel', 'well', 'shrine', 'gate', 'mortar'][ty - 4], n.x - n.shake * 6, n.y)
+      if (ty === S.GATE) { const Y = n.y * PY - 34; A.puff('130,80,255', n.x, Y, 34, 42, 0.6); A.wind(n.x, n.y, 26, t * 5, '#c0a0ff', 0.8, 34) }
+      if (ok && (ty === S.WELL || ty === S.SHRINE)) { const c = ty === S.WELL ? '255,60,50' : '255,220,130'; A.puff(c, n.x, n.y * PY - (ty === S.WELL ? 24 : 40), 34, 26, 0.45 + Math.sin(t * 3) * 0.12); for (let i = 0; i < 4; i++) { const p = (t * 0.4 + i * 0.27) % 1; A.puff(c, n.x + Math.sin(i * 2.4 + t) * 16, n.y * PY - 24 - p * 50, 4, 4, 1 - p) } } }])
+    if (T && d < 170) tops.push(() => label(ok ? T.name : `${T.name} ${Math.ceil(rdy)}s`, n.x, n.y * PY - 72, 14, ok ? '#ffe2a0' : '#9a8f80'))
   }
   for (const q of L.Q || []) if (q[1] < 2) { // sự kiện nằm trên mặt đất
     const [, ty, x, y, st, pr] = q, R = S.QUESTS[ty].r, col = ty ? '#ffd879' : '#a35cff'; lamp(x, y, 190, ty ? '255,214,130' : '170,90,255', 1); if (!vis(x, y, 150)) continue
@@ -414,45 +493,52 @@ function frame(now) {
   }
   const mons = []
   for (const [id, m] of s1.mm) {
-    const o = s0.mm.get(id) || m, x = lerp(o[2], m[2], k), y = lerp(o[3], m[3], k), v = hyp(m[2] - o[2], m[3] - o[3]), ty = m[1], q = G.mon[id] ??= { w: id * 0.37 % 1, i: id * 0.61 % 1, f: Math.atan2(C - y, C - x), at: 1, hit: 0, kn: 0, sc: m[5] & 8 ? 1.32 : 1 }, go = v / Math.max(1, span) * 1000 > 12
+    const o = s0.mm.get(id) || m, x = lerp(o[2], m[2], k), y = lerp(o[3], m[3], k), v = hyp(m[2] - o[2], m[3] - o[3]), ty = m[1], q = G.mon[id] ??= { w: id * 0.37 % 1, i: id * 0.61 % 1, f: Math.atan2(C - y, C - x), at: 1, hit: 0, kn: 0, sc: look(ty)[1] * (m[5] & 8 ? 1.32 : 1) }, sp = look(ty)[0], D = MONS[ty], go = v / Math.max(1, span) * 1000 > 12
     if (go) q.f = turn(q.f, Math.atan2(m[3] - o[3], m[2] - o[2]), dt * 9)
-    if (!paused) { const sl = m[5] & 1 ? 0.5 : 1; if (go) q.w += dt * [0.95, 1.7, 0.6, 0.5, 0.72][ty] * sl; q.i += dt * 0.45; if (!(m[5] & 2)) q.at += dt * [1.7, 2.4, 1.7, 1.14, 1.26][ty] * sl; q.hit = Math.max(0, q.hit - dt * 7); q.kn = Math.max(0, q.kn - dt * 6) } q.x = x; q.y = y; q.ty = ty; q.seen = now
+    if (!paused) { const sl = m[5] & 1 ? 0.5 : 1; if (go) q.w += dt * [0.95, 1.7, 0.6, 0.5, 0.72][sp] * sl / Math.sqrt(q.sc); q.i += dt * 0.45; if (!(m[5] & 2)) q.at += dt * [1.7, 2.4, 1.7, 1.14, 1.26][sp] * sl; q.hit = Math.max(0, q.hit - dt * 7); q.kn = Math.max(0, q.kn - dt * 6) } q.x = x; q.y = y; q.ty = ty; q.seen = now
+    if (q.jump && (q.jump.t += paused ? 0 : dt) > q.jump.d) q.jump = null; const air = q.jump ? Math.sin(q.jump.t / q.jump.d * Math.PI) * 150 : 0
+    if (q.hp !== m[4]) { if (q.hp !== undefined) q.hpT = now; q.hp = m[4] } // thanh máu chỉ hiện khi vừa trúng đòn cho đỡ rối
     if (q.dead) continue
     mons.push([x, y, MONS[ty].r, q]); if (!vis(x, y, 130)) continue
     if (m[5] & 1) { A.puff('80,170,255', x, y * PY, 38, 28, 0.55); for (let i = 0; i < 4; i++) A.shard(x + Math.cos(i * 1.7 + id) * 17, (y + Math.sin(i * 1.7 + id) * 13) * PY - 4, 9 + i, 3, -1.57 + Math.cos(i * 1.7 + id) * 0.5, '#9adcff', 0.8) }
-    const act = q.at < 1 ? 'atk' : q.kn > 0.35 && ty !== 3 && ty !== 4 ? 'hurt' : go ? 'walk' : 'idle', nm = 'mon' + ty, fr = pose(q, nm, act, act === 'atk' ? q.at : act === 'walk' ? q.w : q.i, dt), kb = Math.sin(q.kn * Math.PI) * (ty === 3 ? 1.5 : ty === 4 ? 3 : 7), hov = ty === 2 ? 6 + Math.sin(t * 2 + id) * 3 : 0, big = (ty === 3 ? 96 : ty === 4 ? 78 : 58) * q.sc
-    list.push([y, () => { A.shadow(x, y, MONS[ty].r * (ty === 1 ? 1.7 : 1.35)); if (m[5] & 8) A.puff('255,50,20', x, y * PY, 52, 36, 0.4); A.unit(nm, x, y, q.f, fr, { flash: q.hit, z: hov, tint: m[5] & 1 ? '150,200,255' : m[5] & 8 ? '255,190,170' : 0, sc: q.sc, dx: (q.kx || 0) * kb, dy: (q.ky || 0) * kb, lean: (q.kx || 0) * q.kn * 5, sq: 1 - q.hit * 0.05 })
+    const act = q.at < 1 ? 'atk' : q.kn > 0.35 && !D.boss && ty !== 4 ? 'hurt' : go ? 'walk' : 'idle', nm = 'mon' + sp, fr = pose(q, nm, act, act === 'atk' ? q.at : act === 'walk' ? q.w : q.i, dt), kb = Math.sin(q.kn * Math.PI) * (D.boss ? 1.5 : ty === 4 ? 3 : 7), hov = air + (sp === 2 ? 6 + Math.sin(t * 2 + id) * 3 : 0), big = (sp === 3 ? 96 : sp === 4 ? 78 : 58) * q.sc
+    list.push([y, () => { A.shadow(x, y, MONS[ty].r * (sp === 1 ? 1.7 : 1.35)); if (m[5] & 16) A.puff('150,50,255', x, y * PY - 14, 34, 34, 0.5); if (D.blow) A.puff('130,255,60', x, y * PY - 22, 24, 24, 0.4 + Math.sin(t * 8 + id) * 0.2); if (D.boss) A.puff(D.look?.[2] || '255,90,30', x, y * PY, 70, 48, 0.4); if (m[5] & 8) A.puff('255,50,20', x, y * PY, 52, 36, 0.4); A.unit(nm, x, y, q.f, fr, { flash: q.hit, z: hov, tint: m[5] & 1 ? '150,200,255' : m[5] & 8 ? '255,190,170' : look(ty)[2], sc: q.sc, dx: (q.kx || 0) * kb, dy: (q.ky || 0) * kb, lean: (q.kx || 0) * q.kn * 5, sq: 1 - q.hit * 0.05 })
       if (m[5] & 4) for (let i = 0; i < 3; i++) { const p = (t + i / 3 + id * 0.1) % 1; A.puff('120,255,70', x + Math.sin(i * 3 + id) * 12, y * PY - 12 - p * 36, 6, 6, 1 - p) } }])
     if (m[5] & 2) tops.push(() => { for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.09; A.flare(x + Math.cos(a) * 15, y * PY - big + 6 + Math.sin(a) * 5, 9, t * 4 + i, '#ffe98a', 1) } })
-    if (ty === 3) { lamp(x, y, 260, '255,96,34', 0.9); if (Math.random() < 0.4 && !paused) fx({ k: 'dot', x: x + (Math.random() - 0.5) * 60, y: y * PY - 40 - Math.random() * 60, vx: 0, vy: -50, life: 0.8, col: '255,110,30', up: 1 }) } else { if (ty === 2) lamp(x, y, 90, '255,110,40', 0.7); if (m[5] & 8) { lamp(x, y, 130, '255,80,40', 0.6); tops.push(() => { label('Đầu Lĩnh', x, y * PY - big - 6, 14, '#ff8a6a'); hpBar(x, y * PY - big, 60, m[4] / 100, '#e0402a') }) } else if (m[4] < 100 || ty === 4) tops.push(() => hpBar(x, y * PY - big, ty === 4 ? 46 : 30, m[4] / 100, '#b3261e')) }
+    if (D.boss) { lamp(x, y, 260, D.look?.[2] || '255,96,34', 0.9); tops.push(() => { label(D.name, x, y * PY - big - 8, 16, '#ff9a7a'); hpBar(x, y * PY - big, 84, m[4] / 100, '#e0402a') }); if (Math.random() < 0.4 && !paused) fx({ k: 'dot', x: x + (Math.random() - 0.5) * 60, y: y * PY - 40 - Math.random() * 60, vx: 0, vy: -50, life: 0.8, col: '255,110,30', up: 1 }) } else { if (sp === 2) lamp(x, y, 90, '255,110,40', 0.7); if (m[5] & 8) { lamp(x, y, 130, '255,80,40', 0.6); tops.push(() => { label('Đầu Lĩnh', x, y * PY - big - 6, 14, '#ff8a6a'); hpBar(x, y * PY - big, 60, m[4] / 100, '#e0402a') }) } else if (now - (q.hpT || 0) < 1400) tops.push(() => hpBar(x, y * PY - big, ty === 4 ? 46 : 30, m[4] / 100, '#b3261e')) }
   }
   for (const id in G.mon) if (now - G.mon[id].seen > 3000) delete G.mon[id]
   for (const b of G.builds) if (b.k !== 2 && vis(b.x, b.y, 110)) {
-    if (b.k === 1) { let bd = BUILDS[1].range; for (const m of mons) { const d = hyp(m[0] - b.x, m[1] - b.y); if (d < bd) { bd = d; b.aim = Math.atan2(m[1] - b.y, m[0] - b.x) } } }
-    if (b.k !== 0) lamp(b.x, b.y, b.k === 3 ? 190 * flick : 120, b.k === 3 ? '255,130,50' : '255,190,120', b.k === 3 ? 1 : 0.6)
+    if (b.k === 1) { let bd = S.TOWER[b.lv].range; for (const m of mons) { const d = hyp(m[0] - b.x, m[1] - b.y); if (d < bd) { bd = d; b.aim = Math.atan2(m[1] - b.y, m[0] - b.x) } } }
+    if (b.k !== 0) lamp(b.x, b.y, b.k === 3 ? 190 * flick : 110 + (b.lv || 1) * 14, b.k === 3 ? '255,130,50' : b.k === 4 ? '120,190,255' : ['', '255,190,120', '150,200,255', '255,130,50', '190,90,255'][b.lv], b.k > 2 ? 1 : 0.55 + b.lv * 0.1)
     list.push([b.y + 6, () => drawBuild(b, t)]); if (b.hp < 100) tops.push(() => hpBar(b.x, b.y * PY + 16, 32, b.hp / 100, '#d9a441'))
   }
-  for (const f of G.fx) if (f.k === 'corpse') { if ((f.vx *= 0.9), (f.vy *= 0.9), vis(f.x, f.y, 130)) list.push([f.y - 8, () => { const e = f.t / (f.ty === 3 ? 1.3 : f.ty === 4 ? 0.75 : 0.5), a = Math.min(1, (f.life - f.t) * 1.8); A.shadow(f.x, f.y, MONS[f.ty].r * 1.5, a * 0.7); A.unit('mon' + f.ty, f.x, f.y, f.f, null, { die: Math.min(1, e), alpha: a, sc: f.sc }) }]) }
+  for (const f of G.fx) if (f.k === 'corpse') { if ((f.vx *= 0.9), (f.vy *= 0.9), vis(f.x, f.y, 130)) list.push([f.y - 8, () => { const D = look(f.ty), e = f.t / (MONS[f.ty].boss ? 1.3 : f.ty === 4 ? 0.75 : 0.5), a = Math.min(1, (f.life - f.t) * 1.8); A.shadow(f.x, f.y, MONS[f.ty].r * 1.5, a * 0.7); A.unit('mon' + D[0], f.x, f.y, f.f, null, { die: Math.min(1, e), alpha: a, sc: f.sc, tint: D[2] }) }]) }
   for (const [id, p] of s1.pm) {
     if (p[6] === 2) continue
     const o = s0.pm.get(id) || p, self = id === meId, far = hyp(p[1] - o[1], p[2] - o[2]), far2 = self ? input.mx || input.my : far > 0.5
-    const x = self ? mx : far > 200 ? p[1] : lerp(o[1], p[1], k), y = self ? my : far > 200 ? p[2] : lerp(o[2], p[2], k), q = self ? L.pm.get(id) : p, h = heroOf(id), fl = q[11], role = q[12], down = q[6] === 1
-    if (!paused) { const vx = self ? input.mx * q[8] : (p[1] - o[1]) / Math.max(1, span) * 1000, vy = self ? input.my * q[8] : (p[2] - o[2]) / Math.max(1, span) * 1000; h.vx = lerp(h.vx, vx, Math.min(1, dt * 7)); h.vy = lerp(h.vy, vy, Math.min(1, dt * 7)); const was = h.w; if (far2) h.w += dt * q[8] * 0.0092; if (Math.floor(h.w * 2) !== Math.floor(was * 2) && !down && !lite) for (let i = 0; i < 2; i++) fx({ k: 'dust', x: x - h.vx * 0.05, y: y + 3, vx: -h.vx * 0.08 + (Math.random() - 0.5) * 16, vy: -6, life: 0.5 }); h.i += dt * 0.42; h.at += dt / clamp(ROLES[role].cd * 0.9, 0.24, 0.5); h.hit = Math.max(0, h.hit - dt * 5); if (Math.random() < 0.3 && fl & 8 && !calm) fx({ k: 'ghost', x, y, f: h.f, role, vx: 0, vy: 0, life: 0.35 }) }
-    const aim = self ? input.aim : p[5]; let f = h.at < 1 || !far2 ? aim : self ? Math.atan2(input.my, input.mx) : Math.atan2(p[2] - o[2], p[1] - o[1]); if (fl & 2) f = t * 17; h.f = fl & 2 ? f : turn(h.f, f, dt * 18)
+    const x = self ? mx : far > 200 ? p[1] : lerp(o[1], p[1], k), y = self ? my : far > 200 ? p[2] : lerp(o[2], p[2], k), q = self ? L.pm.get(id) : p, h = heroOf(id), fl = q[11], role = q[12], wp = q[14] || 0, W = arms(role, wp), down = q[6] === 1
+    if (!paused) { const vx = self ? input.mx * q[8] : (p[1] - o[1]) / Math.max(1, span) * 1000, vy = self ? input.my * q[8] : (p[2] - o[2]) / Math.max(1, span) * 1000; h.vx = lerp(h.vx, vx, Math.min(1, dt * 7)); h.vy = lerp(h.vy, vy, Math.min(1, dt * 7)); const was = h.w; if (far2) h.w += dt * q[8] * 0.0092; if (Math.floor(h.w * 2) !== Math.floor(was * 2) && !down && !lite) for (let i = 0; i < 2; i++) fx({ k: 'dust', x: x - h.vx * 0.05, y: y + 3, vx: -h.vx * 0.08 + (Math.random() - 0.5) * 16, vy: -6, life: 0.5 }); h.i += dt * 0.42; h.at += dt / clamp(W.cd * 0.9, 0.24, 0.5); h.hit = Math.max(0, h.hit - dt * 5); if (Math.random() < 0.3 && fl & 8 && !calm) fx({ k: 'ghost', x, y, f: h.f, role, wp, vx: 0, vy: 0, life: 0.35 }) }
+    const aim = self ? input.aim : p[5]; let f = h.at < 1 || !far2 ? aim : self ? Math.atan2(input.my, input.mx) : Math.atan2(p[2] - o[2], p[1] - o[1]); if (fl & 66) f = t * 17; h.f = fl & 66 ? f : turn(h.f, f, dt * 18)
     lamp(x, y, 175, '255,214,170', 0.62); if (!vis(x, y)) continue
-    const nm = 'hero' + role, act = fl & 2 ? 'ratk' : h.at < 1 ? (far2 ? 'ratk' : 'atk') : h.hit > 0.3 ? 'hurt' : far2 ? 'walk' : 'idle', fr = pose(h, nm, act, fl & 2 ? 0.5 : h.at < 1 ? 0.26 + h.at * 0.74 : act === 'walk' ? h.w : h.i, dt), lu = h.at < 0.6 && !ROLES[role].shot ? Math.sin(h.at / 0.6 * Math.PI) * 7 : 0
+    const nm = heroName(role, wp), act = fl & 66 ? 'ratk' : h.at < 1 ? (far2 ? 'ratk' : 'atk') : h.hit > 0.3 ? 'hurt' : far2 ? 'walk' : 'idle', fr = pose(h, nm, act, fl & 66 ? 0.5 : h.at < 1 ? 0.26 + h.at * 0.74 : act === 'walk' ? h.w : h.i, dt), lu = h.at < 0.6 && W.reach ? Math.sin(h.at / 0.6 * Math.PI) * 7 : 0
     list.push([y, () => { A.shadow(x, y, 21); A.puff(TINT[role], x, y * PY, 30, 22, self ? 0.32 : 0.2)
       A.unit(nm, x, y, h.f, fr, { down, flash: h.hit * 0.8, lean: h.vx * 0.026, dx: Math.cos(h.f) * lu, dy: Math.sin(h.f) * lu, alpha: fl & 4 ? 0.35 : 1 })
-      if (fl & 2) { A.wind(x, y, 118, t * 13, '#a9cdff', 0.7, 6); A.wind(x, y, 92, t * 17 + 2, '#e4f0ff', 0.55, 30); for (let i = 0; i < 3; i++) A.crescent(x, y, 100 - i * 14, t * 15 + i * 2.1, 0.25, '#7db8ff') }
+      if (fl & 2) { const rr = W.skills[2].v.r || 100, c = wp === 1 ? '#ff7a5a' : role === 4 ? '#c78bff' : '#a9cdff'; A.wind(x, y, rr * 1.18, t * 13, c, 0.7, 6); A.wind(x, y, rr * 0.92, t * 17 + 2, '#e4f0ff', 0.55, 30); for (let i = 0; i < 3; i++) A.crescent(x, y, rr - i * 14, t * 15 + i * 2.1, 0.25, c) }
+      if (fl & 16) { A.puff('255,50,20', x, y * PY - 20, 40, 48, 0.32 + Math.sin(t * 9) * 0.08); A.ring(x, y, 28, '#ff5a3a', 0.5) }
+      if (fl & 32) A.wind(x, y, 36, t * 15, '#9dff8a', 0.8, 20)
       if (fl & 8) A.wind(x, y, 40, t * 12, '#c78bff', 0.5, 4)
       if (fl & 1) { const c = role === 0 ? '#8fc2ff' : '#ffe08a'; A.puff(role === 0 ? '110,180,255' : '255,220,130', x, y * PY - 26, 46, 54, (role === 0 ? 0.28 : 0.14) + Math.sin(t * 6) * 0.05); A.ring(x, y, 32, c, 0.6); for (let i = 0; i < 6; i++) { const b = t * 1.6 + i * 1.047; A.plate(x + Math.cos(b) * 34, y * PY - 30 + Math.sin(b) * 13, Math.abs(Math.sin(b)) * 24 + 6, 32, c, Math.sin(b) > 0 ? 0.85 : 0.3) } }
       if (fl & 4 && !lite) for (let i = 0; i < 4; i++) { const p = (t * 0.6 + i / 4) % 1; A.smoke(x + Math.sin(i * 2.4 + t) * 16, y * PY - 6 - p * 46, 13 + p * 10, i + t, '#3a2850', (1 - p) * 0.55) } }])
     if (fl & 2 && !paused && Math.random() < dt * 22) { const b = rnd(0, 6.3); sparks(x + Math.cos(b) * 80, y + Math.sin(b) * 80, 18, 2, 160, '#cfe4ff') }
-    tops.push(() => { const yy = y * PY; if (!self) label(nameOf(id), x, yy - 74, 14, A.COL[role]); if (down) { label(`${q[13]}`, x, yy - 34, 17, '#ff8a7a'); hpBar(x, yy - 30, 40, q[9], '#8ff0c4') } else if (!self || q[3] < q[4]) hpBar(x, yy - 70, 36, q[3] / q[4], '#c8322b') })
+    if (self && !down) { let c = 0; for (const m of mons) if (Math.abs(m[0] - x) < 60 && m[1] > y - 10 && m[1] < y + 70) c++; if (c > 2) tops.push(() => { A.ring(x, y, 26, A.COL[role], 0.9); A.unit(nm, x, y, h.f, fr, { alpha: 0.4 }) }) } // bị quái che kín vẫn thấy mình ở đâu
+    tops.push(() => { const yy = y * PY; if (!self) label(nameOf(id), x, yy - 74, 14, A.COL[role]); if (down) { label(`${q[13]}`, x, yy - 34, 17, '#ff8a7a'); hpBar(x, yy - 30, 40, q[9], '#8ff0c4') } else if (!self || q[3] < q[4]) hpBar(x, yy - 70, 36, q[3] / q[4], '#c8322b'); if (self && G.near && playing()) label(touch ? S.THINGS[G.near.ty].use : `F: ${S.THINGS[G.near.ty].use}`, x, yy - 88, 17, '#ffe2a0') })
   }
   list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]())
-  if (input.build >= 0 && playing() && !mine()?.[6]) { const [x, y] = ghost(), ok = S.canBuild(G, x, y) && hyp(x - me.x, y - me.y) <= S.BUILD_REACH && canPay(input.build); A.rect(ok ? '#78e68c' : '#ff3c28', x - 20, (y - 20) * PY, 40, 40 * PY, 0.38); if (input.build === 1) A.ring(x, y, BUILDS[1].range, '#cdbb90', 0.35, 1.5); A.alpha(0.6); drawBuild({ k: input.build, x, y }, t); A.alpha(1) }
-  const pc = mine(), aimed = input.mouse && !touch && playing() && pc && !pc[6] && ROLES[pc[12]].skills.find((s, i) => s.aim && i === G.showAim); if (aimed) { const q = target(aimed.aim); A.ring(me.x + Math.cos(q[0]) * q[1], me.y + Math.sin(q[0]) * q[1], calcR(pc[12]), '#fff0c0', 0.5) }
+  if (input.build === 3 && playing()) { const b = growAt(), c = b && S.growCost(b.k, b.lv, mine()[12], G.stats?.bcost); if (b) { A.ring(b.x, b.y, 34, c && afford(c) ? '#78e68c' : '#ff5a3a', 0.9); if (c && b.k) A.ring(b.x, b.y, S.TOWER[b.lv + 1].range, '#cdbb90', 0.3); tops.push(() => label(c ? `Lên ${S.TIER[b.k][b.lv + 1]}: ${['gỗ', 'đá', 'ngọc'].map((n, i) => c[i] ? `${c[i]} ${n}` : '').filter(Boolean).join(' ')}` : `${S.TIER[b.k][b.lv]}, cấp cao nhất`, b.x, b.y * PY - (b.k ? 104 : 60), 15, c && afford(c) ? '#b8ffb0' : '#ffb0a0')) } }
+  else if (input.build >= 0 && playing() && !mine()?.[6]) { const [x, y] = ghost(), ok = S.canBuild(G, x, y) && hyp(x - me.x, y - me.y) <= S.BUILD_REACH && canPay(input.build); A.rect(ok ? '#78e68c' : '#ff3c28', x - 20, (y - 20) * PY, 40, 40 * PY, 0.38); if (input.build === 1) A.ring(x, y, S.TOWER[1].range, '#cdbb90', 0.35, 1.5); A.alpha(0.6); drawBuild({ k: input.build, x, y, lv: 1, dir: wallDir(x, y, input.rot) }, t); A.alpha(1) }
+  const pc = mine(), aimed = input.mouse && !touch && playing() && pc && !pc[6] && arms(pc[12], pc[14]).skills.find((s, i) => s.aim && i === G.showAim); if (aimed) { const q = target(aimed.aim); A.ring(me.x + Math.cos(q[0]) * q[1], me.y + Math.sin(q[0]) * q[1], calc(pc[12], G.showAim, G.stats || statsOf(pc[12], emptyTree(), [], pc[14]), 1).r || 60, '#fff0c0', 0.5) }
+  sounds(now, L, me, z, mons)
 
   G.lights = lights; A.R.camera(W, H, 1, 0, 0)
   if (!calm && !lite) for (let i = 0; i < 4; i++) { const r = 300 * z, X = ((i * 397 + t * (9 + i * 3) - cx * z * 0.9) % (W + r * 2) + W + r * 2) % (W + r * 2) - r, Y = ((i * 263 - cy * PY * z * 0.9) % (H + r) + H + r) % (H + r) - r / 2; A.puff('150,165,190', X, Y, r, r * 0.45, 0.07 + nk * 0.03) } // sương trôi
@@ -460,7 +546,7 @@ function frame(now) {
   G.shots = G.shots.filter(s => {
     if (!paused) { s.x += Math.cos(s.a) * s.v * dt; s.y += Math.sin(s.a) * s.v * dt; s.life -= dt }
     if (s.life <= 0) return false
-    if (s.kind !== 2 && s.kind !== 3) for (const m of mons) if (hyp(m[0] - s.x, m[1] - s.y) < m[2] + 6 && s.last !== m[3]) { if (s.mine && s.last !== m[3]) impact(m[3]); s.last = m[3]; if ((s.pierce = (s.pierce || 0) - 1) < 0) return false }
+    if (s.kind !== 2) for (const m of mons) if (Math.abs(m[0] - s.x) < 70 && Math.abs(m[1] - s.y) < 70 && hyp(m[0] - s.x, m[1] - s.y) < m[2] + (s.kind === 10 ? 26 : 6) && !s.hits?.includes(m[3])) { (s.hits ??= []).push(m[3]); if (s.mine) impact(m[3]); if ((s.pierce = (s.pierce || 0) - 1) < 0) return false }
     if (s.kind === 2 && (hyp(s.x - C, s.y - C) < 30 || G.builds.some(b => b.k !== 2 && hyp(b.x - s.x, b.y - s.y) < 20))) return false
     if (vis(s.x, s.y)) drawShot(s); return true
   })
@@ -471,6 +557,11 @@ function frame(now) {
     else if (f.k === 'txt') { A.alpha(Math.min(1, a * 2)); label(f.s, f.x, f.y, f.size || 14, f.col); A.alpha(1) }
     else if (f.k === 'ring') A.ring(f.x, f.y, f.r * (1 - a * a), f.col, a, 5)
     else if (f.k === 'arc') { A.crescent(f.id === meId ? mx : f.x, f.id === meId ? my : f.y, f.r, f.a, u, f.col) }
+    else if (f.k === 'stab') { const X = f.id === meId ? mx : f.x, Y = f.id === meId ? my : f.y, r0 = f.r * 0.25, r1 = f.r * Math.min(1, 0.55 + u * 2), q = (r, w, c, al) => A.streak(X + Math.cos(f.a) * r0, (Y + Math.sin(f.a) * r0) * PY - 22, X + Math.cos(f.a) * r, (Y + Math.sin(f.a) * r) * PY - 22, w, c, al, 1); q(r1, 20 * a, f.col, a * 0.5); q(r1, 6 * a, '#fff', a) }
+    else if (f.k === 'zap') { for (let i = 2; i < f.path.length; i += 2) { const [ax, ay, bx, by] = [f.path[i - 2], f.path[i - 1] * PY - 26, f.path[i], f.path[i + 1] * PY - 20], n = 5; let px = ax, py = ay; for (let j = 1; j <= n; j++) { const e = j < n ? 13 : 0, qx = lerp(ax, bx, j / n) + rnd(-e, e), qy = lerp(ay, by, j / n) + rnd(-e, e); A.streak(px, py, qx, qy, 9, '70,150,255', a * 0.5, 1); A.streak(px, py, qx, qy, 2.4, '#e4f4ff', a, 1); px = qx; py = qy } A.puff('120,190,255', bx, by, 24, 24, a) } }
+    else if (f.k === 'maul') { const h = u < 0.35 ? (1 - u / 0.35) * 230 : 0; A.beam(f.x, f.y, 70, 260, '#ffe08a', a); A.emblem('hammer', f.x, f.y * PY - 34 - h, 42, '#fff0b0', Math.min(1, a * 1.6)) }
+    else if (f.k === 'wisp') { for (let i = 0; i < 4; i++) { const q = f.seed + i * 1.57 + u * 5, r = 60 * a; A.streak(f.x + Math.cos(q) * r, f.y * PY - 24 + Math.sin(q) * r * 0.6, f.x + Math.cos(q - 0.5) * r * 1.2, f.y * PY - 24 + Math.sin(q - 0.5) * r * 0.75, 7, '160,80,255', a, 1); A.puff('210,160,255', f.x + Math.cos(q) * r, f.y * PY - 24 + Math.sin(q) * r * 0.6, 12, 12, a) } }
+    else if (f.k === 'fall') A.streak(f.x + 30 * a, f.y * PY - 340 * a - 60, f.x + 20 * a, f.y * PY - 340 * a, 7, '255,190,110', 1, 1)
     else if (f.k === 'smoke') A.smoke(f.x, f.y, f.r * (0.6 + u * 1.3), f.rot + u, f.col, Math.min(1, u * 8) * a * 0.55)
     else if (f.k === 'spark') { f.vx *= 1 - dt * 2; f.vy += 260 * dt; A.streak(f.x - f.vx * 0.06, f.y - f.vy * 0.06, f.x, f.y, 2.2, f.col, Math.min(1, a * 2), 1) }
     else if (f.k === 'shard') { f.vy += 160 * dt; A.shard(f.x, f.y, f.r * (0.5 + a), 2.6, Math.atan2(f.vy, f.vx), f.col, a) }
@@ -480,7 +571,7 @@ function frame(now) {
     else if (f.k === 'beam') { const q = f.pid && (f.pid === meId ? [0, mx, my] : L.pm.get(f.pid)); A.beam(q ? q[1] : f.x, (q ? q[2] : f.y) + 6, f.w * (0.4 + a * 0.6), f.h, f.col, a) }
     else if (f.k === 'flash') A.puff(f.col, f.x, f.y * PY, f.r * 1.4, f.r * PY * 1.4, a * 0.8)
     else if (f.k === 'dust') A.disc('120,104,86', f.x, f.y * PY, 3 + u * 9, 2 + u * 6, a * 0.16)
-    else if (f.k === 'ghost') A.unit('hero' + f.role, f.x, f.y, f.f, A.clip('hero' + f.role, 'walk', 0.3), { alpha: a * 0.4 })
+    else if (f.k === 'ghost') A.unit(heroName(f.role, f.wp), f.x, f.y, f.f, A.clip(heroName(f.role, f.wp), 'walk', 0.3), { alpha: a * 0.4 })
     else if (f.k === 'bolt') A.bolt(f.x, f.y, u, f.seed)
     else if (f.k === 'boom') { for (let i = 0; i < 13; i++) { const q = i * 2.4, e = f.r * (0.25 + u * 0.75) * ((i % 3 + 1) / 3), m = f.r * 0.42 * (0.6 + a * 0.6); A.puff(i % 3 ? f.col : '255,215,150', f.x + Math.cos(q) * e, (f.y + Math.sin(q) * e) * PY - u * 34, m, m, a * 0.3) } A.ring(f.x, f.y, f.r * Math.sqrt(u), '#ffc98a', a) }
     return true
@@ -494,21 +585,30 @@ function frame(now) {
   A.R.end()
   if (now - lastMap > 100) { lastMap = now; minimap(L, me) }
 }
+const TOP = [0, 59, 62, 72, 80] // độ cao bệ súng của từng cấp trụ
 function drawBuild(b, t) {
-  if (b.k !== 2) A.shadow(b.x, b.y, b.k === 0 ? 24 : 27)
-  if (b.k === 0) A.prop('wall', b.x, b.y + 5)
-  if (b.k === 1) { A.prop('tower', b.x, b.y + 4); A.prop('ballista' + ((Math.round((b.aim ?? 1.57) / 6.2832 * 16) % 16) + 16) % 16, b.x, b.y + 4, 0.8, 59) }
+  if (b.k !== 2) A.shadow(b.x, b.y, b.k === 0 ? 24 : 27 + (b.lv || 1) * 3)
+  if (b.k === 0) A.prop('wall' + (b.dir || 'h') + b.lv, b.x, b.y + (b.dir === 'h' ? 5 : 0))
+  if (b.k === 1) { A.prop('tower' + b.lv, b.x, b.y + 4); A.prop((b.lv > 2 ? 'cannon_' : 'ballista_') + ((Math.round((b.aim ?? 1.57) / 6.2832 * 16) % 16) + 16) % 16, b.x, b.y + 4, 0.8 + b.lv * 0.04, TOP[b.lv]); if (b.lv === 3) A.flames(b.x, b.y + 8, t + b.x, 0.3, 0.22, 5); if (b.lv === 4) { A.puff('170,70,255', b.x, b.y * PY - 40, 34, 46, 0.35 + Math.sin(t * 3 + b.x) * 0.12); for (let i = 0; i < 3; i++) { const q = t * 1.4 + i * 2.09; A.flare(b.x + Math.cos(q) * 32, b.y * PY - 44 + Math.sin(q) * 12, 8, q, '#d09aff', 0.8) } } }
   if (b.k === 2) A.prop('trap', b.x, b.y)
   if (b.k === 3) { A.prop('forge', b.x, b.y); A.flames(b.x, b.y - 30 / A.PY, t + b.x, 0.5, 0.42, 12) }
+  if (b.k === 4) { A.prop('tesla', b.x, b.y); const Y = b.y * PY - 46; A.puff('100,180,255', b.x, Y, 30, 30, 0.6 + Math.sin(t * 17) * 0.2); for (let i = 0; i < 2; i++) { const q = Math.floor(t * 12 + i * 5) * 2.4; A.streak(b.x, Y, b.x + Math.cos(q) * 20, Y + Math.sin(q) * 14, 2, '#cfeaff', 0.9, 1) } }
+}
+// Tiếng quái gầm gừ quanh người chơi, nhạc theo tình hình trận đánh
+let moan = 0
+function sounds(now, L, me, z, mons) {
+  if (paused) return; Snd.listen(me.x, me.y, W / z * 0.6); if (now < moan) return; moan = now + 350 + Math.random() * 700
+  const p = mine(); Snd.scene(!L.ph ? 0 : L.M.some(m => MONS[m[1]].boss) ? 2 : 1, clamp(mons.length / 60, 0, 1), clamp(1.4 - hyp(me.x - C, me.y - C) / 420, 0, 1), p && !p[6] && p[3] < p[4] * 0.3)
+  const m = mons[Math.random() * mons.length | 0]; if (m) au(look(m[3].ty)[0] === 1 ? 'snarl' : 'groan', m[0], m[1])
 }
 function minimap(L, me) {
   const k = 240 / S.SIZE, dot = (x, y, r, c) => { map.fillStyle = c; map.beginPath(); map.arc(x * k, y * k, r, 0, 7); map.fill() }
   map.fillStyle = L.ph ? '#14141d' : '#2b2a22'; map.fillRect(0, 0, 240, 240)
-  for (const n of G.nodes) if (n.ty === 3) dot(n.x, n.y, n.r * k, '#29484a'); else if (n.hp > 0 && n.ty < 2) dot(n.x, n.y, 2.3, n.ty ? '#7d8088' : '#5f4a35')
+  for (const n of G.nodes) if (n.ty === 3) dot(n.x, n.y, n.r * k, '#29484a'); else if (n.hp > 0 && n.ty < 2) dot(n.x, n.y, 2.3, n.ty ? '#7d8088' : '#5f4a35'); else if (n.ty > 4) dot(n.x, n.y, 5, ['#ff6a5a', '#ffe08a', '#9a7aff', '#d8a070'][n.ty - 5])
   for (const c of G.camps) if (G.nodes.some(n => n.ty === 2 && n.hp > 0 && hyp(n.x - c[0], n.y - c[1]) < 60)) dot(c[0], c[1], 8, '#e3b341')
   for (const b of G.builds) dot(b.x, b.y, 2.5, '#d8cfb8')
   for (const q of L.Q || []) dot(q[2], q[3], 11 + Math.sin(performance.now() / 200) * 2, ['#a35cff', '#ffd879', '#ff5a3a', '#ff5a3a'][q[1]])
-  dot(C, C, 9, '#ff7a2e'); for (const m of L.M) dot(m[2], m[3], m[1] === 3 ? 12 : m[1] === 4 ? 6.5 : 4.5, '#d3222a')
+  dot(C, C, 9, '#ff7a2e'); for (const m of L.M) dot(m[2], m[3], MONS[m[1]].boss ? 12 : m[1] === 4 ? 6.5 : 4, '#d3222a')
   for (const p of L.P) if (p[6] !== 2) { const s = p[0] === meId; dot(s ? me.x : p[1], s ? me.y : p[2], s ? 8 : 7, '#fff'); dot(s ? me.x : p[1], s ? me.y : p[2], s ? 6 : 5, p[6] ? '#2b2130' : A.COL[p[12]]) }
 }
 
@@ -519,21 +619,27 @@ const teamEls = new Map()
 function hud() {
   set($('fps'), `${Math.round(fps)} fps`)
   const L = G?.last, p = mine(); if (!L || !p) return
-  set($('phase'), L.ph ? `Đêm ${L.n}/${S.NIGHTS}` : `Ngày ${L.n + 1}`)
-  const l = Math.ceil(L.l); set($('time'), L.ph && L.n === S.NIGHTS ? 'Hạ trùm!' : `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`)
+  const kd = S.kindOf(L.n), left = L.q + L.M.filter(m => !MONS[m[1]].boss).length
+  set($('phase'), L.ph ? `Đợt ${L.n}/${S.WAVES}` : L.n ? 'Nghỉ' : 'Chuẩn bị')
+  const l = Math.ceil(L.l); set($('time'), L.ph && !kd ? 'Hạ trùm!' : `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`)
+  set($('left'), L.ph ? `${S.KIND[kd]}, còn ${left} quái` : `Sắp tới đợt ${L.n + 1}: ${S.KIND[S.kindOf(L.n + 1)]}`)
   $('fireBar').firstElementChild.style.transform = `scaleX(${L.f / S.FIRE_MAX})`; set($('fireBar').lastElementChild, `Lửa ${L.f}`)
-  document.querySelectorAll('#res b').forEach((b, i) => set(b, String(L.r[i])))
-  document.querySelectorAll('[data-b]').forEach((b, i) => { const c = S.buildCost(i, p[12], towers(), G.stats?.bcost), txt = `${c[0]} gỗ${c[1] ? ` ${c[1]} đá` : ''}`; if (b.dataset.v !== txt) { b.dataset.v = txt; b.textContent = BUILDS[i].name; const s = document.createElement('small'); s.textContent = txt; b.append(s) } b.classList.toggle('on', input.build === i); b.classList.toggle('poor', !canPay(i)) })
-  set($('feed').lastElementChild, `${S.FEED_COST} gỗ`); $('feed').classList.toggle('poor', L.r[0] < S.FEED_COST)
-  set($('ups').lastElementChild, S.UPS.some((_, i) => L.u[i] < S.UP_MAX && L.r[2] >= S.upCost(L.u[i])) ? 'Đủ ngọc!' : `${L.r[2]} ngọc`)
+  const T = G.tree[meId]; document.querySelectorAll('#res b').forEach((b, i) => set(b, String(i < 3 ? L.r[i] : T?.gold ?? 0)))
+  document.querySelectorAll('[data-b]').forEach((b, i) => { const c = S.buildCost(i, p[12], towers(), G.stats?.bcost), txt = `${c[0]} gỗ${c[1] ? ` ${c[1]} đá` : ''}`; if (b.dataset.v !== txt) { b.dataset.v = txt; b.textContent = i ? BUILDS[i].name : ''; if (!i) { const w = document.createElement('span'); b.append(w) } const s = document.createElement('small'); s.textContent = txt; b.append(s) } if (!i) set(b.firstElementChild, input.build ? 'Tường' : input.rot ? 'Tường dọc' : 'Tường ngang'); b.classList.toggle('on', input.build === i); b.classList.toggle('poor', !canPay(i)) })
+  $('growBtn').classList.toggle('on', input.build === 3)
+  const nr = G.near && S.THINGS[G.near.ty], wait = nr ? Math.ceil((G.near.cd - performance.now()) / 1000) : 0; set($('feed').firstElementChild, nr ? nr.use : 'Thêm củi'); set($('feed').lastElementChild, nr ? wait > 0 ? `${wait}s` : G.near.ty === S.MORTAR ? `${S.SHELL} đá` : nr.name : `${S.FEED_COST} gỗ`); $('feed').classList.toggle('poor', nr ? wait > 0 : L.r[0] < S.FEED_COST); $('feed').classList.toggle('on', !!nr && wait <= 0)
+  const rich = T && ITEMS.some((q, i) => T.bag[i] < q.max && T.gold >= itemCost(i, T.bag[i])); set($('ups').lastElementChild, `${T?.gold ?? 0} vàng`); $('ups').classList.toggle('on', !!rich)
+  const pots = T?.pot || 0; set($('pot').querySelector('i'), String(pots)); $('pot').classList.toggle('lock', !pots); $('pot').classList.toggle('need', pots > 0 && !p[6] && p[3] < p[4] * 0.4)
   document.querySelectorAll('[data-s]').forEach((b, i) => {
-    const K = ROLES[p[12]].skills[i], has = !i || G.stats?.[i === 1 ? 'e' : 'r'], key = p[12] + '.' + i + '.' + (G.tree[meId]?.ranks || ''); if (b.dataset.v !== key) { b.dataset.v = key; b.querySelector('span').innerHTML = A.svg(A.SKILL_ICON[p[12]][i], A.COL[p[12]]); b.title = `${K.name}: ${K.note}\n` + facts(p[12], i, G.stats || statsOf(p[12], Array(12).fill(0)), baseDmg(p[12], G.stats)).map(f => f.join(': ')).join('\n'); b.setAttribute('aria-label', K.name) }
+    const K = arms(p[12], p[14]).skills[i], has = !i || G.stats?.[i === 1 ? 'e' : 'r'], key = p[12] + '.' + p[14] + '.' + i + '.' + (G.tree[meId]?.ranks || ''); if (b.dataset.v !== key) { b.dataset.v = key; b.querySelector('span').innerHTML = A.svg(K.icon, A.COL[p[12]]); b.title = `${K.name}: ${K.note}\n` + facts(p[12], i, G.stats || statsOf(p[12], emptyTree(), [], p[14]), baseDmg(p[12], G.stats, p[14])).map(f => f.join(': ')).join('\n'); b.setAttribute('aria-label', K.name) }
     b.classList.toggle('lock', !has); const cd = has ? clamp(p[7][i] / K.cd, 0, 1).toFixed(2) : '0'; if (b.dataset.c !== cd) { b.dataset.c = cd; b.style.setProperty('--cd', cd) } set(b.querySelector('b'), has && p[7][i] > 0 ? String(Math.ceil(p[7][i])) : '')
   })
   $('orb').style.setProperty('--hp', clamp(p[3] / p[4], 0, 1)); set($('orb').lastElementChild, `${p[3]}/${p[4]}`)
-  const T = G.tree[meId]; if (T) { set($('lv'), `Cấp ${T.lv}` + (L.b ? `, phép ${L.b}s` : '')); $('xp').firstElementChild.style.transform = `scaleX(${clamp(T.xp, 0, 1)})`; set($('treeBtn').querySelector('i'), T.pts ? String(T.pts) : ''); $('treeBtn').classList.toggle('has', T.pts > 0) }
+  if (T) { set($('lv'), `Cấp ${T.lv}` + (L.b ? `, phép ${L.b}s` : '')); $('xp').firstElementChild.style.transform = `scaleX(${clamp(T.xp, 0, 1)})`; set($('treeBtn').querySelector('i'), T.pts ? String(T.pts) : ''); $('treeBtn').classList.toggle('has', T.pts > 0) }
   set($('hit'), input.build >= 0 ? 'Đặt' : 'Đánh')
-  const boss = L.M.find(m => m[1] === 3); $('boss').hidden = !boss; if (boss) $('boss').lastElementChild.style.transform = `scaleX(${boss[4] / 100})`
+  const bs = L.M.filter(m => MONS[m[1]].boss).slice(0, 3), sig = bs.map(b => b[0]).join(); $('boss').hidden = !bs.length
+  if ($('boss').dataset.v !== sig) { $('boss').dataset.v = sig; $('boss').replaceChildren(...bs.map(b => { const e = document.createElement('div'), n = document.createElement('span'); n.textContent = MONS[b[1]].name; e.append(n, document.createElement('i')); return e })) }
+  bs.forEach((b, i) => { $('boss').children[i].lastElementChild.style.transform = `scaleX(${b[4] / 100})` })
   for (const q of L.P) {
     let e = teamEls.get(q[0]); if (!e) { e = document.createElement('div'); e.append(document.createElement('span'), document.createElement('i')); teamEls.set(q[0], e); $('team').append(e) }
     e.style.borderColor = A.COL[q[12]]; e.style.opacity = q[6] === 2 ? 0.45 : 1
@@ -541,82 +647,106 @@ function hud() {
   }
   for (const [id, e] of teamEls) if (!L.pm.has(id)) { e.remove(); teamEls.delete(id) }
 }
-$('bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !playing()) return; b.blur(); if (b.dataset.b) pickBuild(+b.dataset.b); else if (b.id === 'feed') { if (G.me && hyp(G.me.x - C, G.me.y - C) > S.FIRE_REACH) toast('Lại gần đống lửa để thêm củi', 1); else if (G.last.f >= S.FIRE_MAX) toast('Lửa đang cháy hết cỡ', 1); else conn.send({ t: 'feed' }) } else upgrades() })
+$('bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !playing()) return; b.blur(); if (b.dataset.b) pickBuild(+b.dataset.b); else if (b.id === 'growBtn') pickBuild(3); else if (b.id === 'feed') useNear(); else shop() })
+$('pot').innerHTML = A.svg(POT.icon, '#ff6a55') + '<i></i><kbd>H</kbd>'; $('pot').addEventListener('pointerdown', e => { e.preventDefault(); if (playing()) conn.send({ t: 'pot' }) })
 $('treeBtn').onclick = () => openTree()
 
 function panel(h, fill, acts) {
-  treeOpen = null; $('panel').className = ''; $('panel').hidden = false; input.keys.clear(); input.down = input.hit = false; $('panel').querySelector('h2').textContent = h
+  treeOpen = null; shopOpen = 0; $('panel').className = ''; $('panel').hidden = false; input.keys.clear(); input.down = input.hit = false; $('panel').querySelector('h2').textContent = h
   const b = $('body'); b.replaceChildren(); fill(b)
   $('acts').replaceChildren(...acts.map(([t, f, main]) => { const e = document.createElement('button'); e.textContent = t; if (main) e.className = 'main'; e.onclick = f; return e }))
 }
-function closePanel() { $('panel').hidden = true; treeOpen = null }
+function closePanel() { $('panel').hidden = true; treeOpen = null; shopOpen = 0 }
 // ---------- Cây kỹ năng ----------
 let treeOpen = null, pick = 0, armed = false // armed: người chơi đã tự chọn ô, chạm lần nữa vào ô đó là học
-function openTree(role) { // có role: xem trước ở sảnh. Không có: cây của mình trong ván
+function openTree(role, wv) { // có role: xem trước ở sảnh. Không có: cây của mình trong ván
   if (treeOpen) return closePanel()
-  const r = role ?? mine()?.[12]; if (r === undefined || G?.over) return
-  pick = 0; armed = false; panel(`Cây kỹ năng ${ROLES[r].name}`, () => {}, [['Đóng', closePanel]]); $('panel').className = 'tree'; treeOpen = { role: r, view: role !== undefined }; drawTree()
+  const q = mine(), r = role ?? q?.[12], w = role !== undefined ? wv || 0 : q?.[14]; if (r === undefined || G?.over) return
+  pick = 0; armed = false; panel(`Cây kỹ năng ${ROLES[r].name}`, () => {}, [['Đóng', closePanel]]); $('panel').className = 'tree'; treeOpen = { role: r, w, view: role !== undefined }; drawTree()
 }
 // Cộng điểm hiện ngay trên máy mình, máy chủ xác nhận sau
 function learn(k) {
   const T = G?.tree[meId], role = mine()?.[12]; if (!T || T.pts < 1 || !canLearn(role, T.ranks, k)) return
-  conn.send({ t: 'learn', k }); T.ranks = [...T.ranks]; T.ranks[k]++; T.pts--; G.learn.push({ k, to: T.ranks[k], t: performance.now() }); G.stats = statsOf(role, T.ranks)
-  snd.up(); hud(); drawTree(); $('body').querySelectorAll('.node')[k]?.classList.add('pop')
+  conn.send({ t: 'learn', k }); T.ranks = [...T.ranks]; T.ranks[k]++; T.pts--; G.learn.push({ k, to: T.ranks[k], t: performance.now() }); G.stats = statsOf(role, T.ranks, T.bag, mine()[14])
+  au('learn'); hud(); drawTree(); $('body').querySelectorAll('.node')[k]?.classList.add('pop')
 }
 let treeSig = '', treeImg = null
-const baseDmg = (role, s) => ROLES[role].dmg * (1 + 0.2 * (G?.last?.u?.[0] || 0) + (s?.dmg || 0))
-const calcR = role => calc(role, G.showAim, G.stats || statsOf(role, Array(12).fill(0)), 1).r || 60
+const baseDmg = (role, s, w) => (arms(role, w).pow || arms(role, w).dmg) * (1 + 0.15 * (G?.last?.u?.[0] || 0) + (s?.dmg || 0))
 function drawTree() {
-  const { role, view } = treeOpen, T = view ? { pts: 0, lv: 1, ranks: Array(12).fill(0) } : G.tree[meId]; if (!T) return
-  const sig = [role, view, pick, T.pts, T.lv, T.ranks, G?.last?.u?.[0]].join(); if (sig === treeSig && $('body').querySelector('.tw')) return // chỉ có điểm kinh nghiệm đổi thì giữ nguyên nút, để cú bấm không bị mất
+  const { role, view } = treeOpen, w = treeOpen.w = view ? treeOpen.w : mine()?.[14] ?? treeOpen.w, arm = arms(role, w), T = view ? { pts: 0, lv: 1, ranks: emptyTree() } : G.tree[meId]; if (!T) return
+  const sig = [role, w, view, pick, T.pts, T.lv, T.ranks, G?.last?.u?.[0]].join(); if (sig === treeSig && $('body').querySelector('.tw')) return // chỉ có điểm kinh nghiệm đổi thì giữ nguyên nút, để cú bấm không bị mất
   treeSig = sig
   const D = TREES[role], b = $('body'), mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e }, can = i => T.pts > 0 && canLearn(role, T.ranks, i)
-  const wrap = mk('div', 'tw'), side = mk('div', 'side'), img = treeImg?.kind === role ? treeImg : mk('img'); if (img !== treeImg) { img.src = `img/portrait${role}.webp?v=4`; img.alt = ''; img.kind = role; treeImg = img } side.append(img); if (!view) side.append(mk('b', 'pts', `${T.pts} điểm`), mk('span', '', `Cấp ${T.lv}`))
-  const qb = mk('button', 'qskill' + (pick < 0 ? ' on' : '')); qb.innerHTML = A.svg(A.SKILL_ICON[role][0], A.COL[role]); qb.append(mk('span', '', `Q ${ROLES[role].skills[0].name}`)); qb.onclick = () => { pick = -1; drawTree() }; side.append(qb)
-  const grid = mk('div', 'grid')
-  D.cols.forEach((c, x) => { const col = mk('div', 'col'); col.append(mk('h3', '', c)); for (let y = 0; y < 4; y++) { const i = x * 4 + y, n = D.nodes[i], e = mk('button', 'node' + (T.ranks[i] ? ' own' : '') + (can(i) ? ' can' : '') + (pick === i ? ' pick' : '') + (y === 3 ? ' key' : '') + (n.st.e || n.st.r ? ' act' : '') + (y && !T.ranks[i - 1] ? ' shut' : '')); e.style.setProperty('--c', A.COL[role]); e.innerHTML = A.svg(A.nodeIcon(role, i, n.st), T.ranks[i] ? A.COL[role] : '#8b8171'); e.append(mk('i', '', `${T.ranks[i]}/${n.max}`)); e.setAttribute('aria-label', `${n.name}, cấp ${T.ranks[i]} trên ${n.max}`); e.onclick = () => { if (armed && pick === i && can(i)) learn(i); else { armed = true; pick = i; drawTree() } }; col.append(e) } grid.append(col) })
+  const wrap = mk('div', 'tw'), side = mk('div', 'side'), img = treeImg?.kind === role ? treeImg : mk('img'); if (img !== treeImg) { img.src = `img/portrait${role}.webp?v=5`; img.alt = ''; img.kind = role; treeImg = img } side.append(img); if (!view) side.append(mk('b', 'pts', `${T.pts} điểm`), mk('span', '', `Cấp ${T.lv}`))
+  const qb = mk('button', 'qskill' + (pick < 0 ? ' on' : '')); qb.innerHTML = A.svg(arm.skills[0].icon, A.COL[role]); qb.append(mk('span', '', `Q ${arm.skills[0].name}`)); qb.onclick = () => { pick = -1; drawTree() }; side.append(qb)
+  const grid = mk('div', 'grid'), nm = n => n.st.e ? arm.skills[1].name : n.st.r ? arm.skills[2].name : n.name
+  D.cols.forEach((c, x) => { const col = mk('div', 'col'); col.append(mk('h3', '', c)); for (let y = 0; y < 4; y++) { const i = x * 4 + y, n = D.nodes[i], e = mk('button', 'node' + (T.ranks[i] ? ' own' : '') + (can(i) ? ' can' : '') + (pick === i ? ' pick' : '') + (y === 3 ? ' key' : '') + (n.st.e || n.st.r ? ' act' : '') + (y && !T.ranks[i - 1] ? ' shut' : '')); e.style.setProperty('--c', A.COL[role]); e.innerHTML = A.svg(A.nodeIcon(role, i, n.st, arm), T.ranks[i] ? A.COL[role] : '#8b8171'); e.append(mk('i', '', `${T.ranks[i]}/${n.max}`)); e.setAttribute('aria-label', `${nm(n)}, cấp ${T.ranks[i]} trên ${n.max}`); e.onclick = () => { if (armed && pick === i && can(i)) learn(i); else { armed = true; pick = i; drawTree() } }; col.append(e) } grid.append(col) })
   // Bảng chi tiết: chiêu thì liệt kê số liệu cấp này so với cấp sau, ô cộng chỉ số thì ghi tổng đang có
   const n = D.nodes[pick], info = mk('div', 'info'), txt = mk('div'), k = pick < 0 ? 0 : n.st.e ? 1 : n.st.r ? 2 : -1
   if (k >= 0) {
-    const K = ROLES[role].skills[k], rank = pick < 0 ? 1 : T.ranks[pick], next = pick >= 0 && rank > 0 && rank < n.max, now = [...T.ranks], then = [...T.ranks]; if (pick >= 0) { now[pick] = Math.max(1, rank); then[pick] = rank + 1 }
-    const F = r => { const s = statsOf(role, r); return facts(role, k, s, baseDmg(role, s)) }, A1 = F(now), B1 = next ? F(then) : A1, dl = mk('div', 'facts')
+    const K = arm.skills[k], rank = pick < 0 ? 1 : T.ranks[pick], next = pick >= 0 && rank > 0 && rank < n.max, now = [...T.ranks], then = [...T.ranks]; if (pick >= 0) { now[pick] = Math.max(1, rank); then[pick] = rank + 1 }
+    const F = r => { const s = statsOf(role, r, T.bag, w); return facts(role, k, s, baseDmg(role, s, w)) }, A1 = F(now), B1 = next ? F(then) : A1, dl = mk('div', 'facts')
     for (const [l, v] of B1) { const o = A1.find(f => f[0] === l)?.[1], e = mk('span', o !== v ? 'more' : ''); e.append(mk('small', '', l), mk('b', '', o === v ? v : o ? `${o.split(' ')[0]} → ${v}` : v)); dl.append(e) }
-    txt.append(mk('b', '', `${K.name} (chiêu ${'QER'[k]}${pick < 0 ? ', có sẵn' : rank ? `, cấp ${rank}${next ? ` → ${rank + 1}` : ''}` : ''})`), mk('p', '', K.note + '.'), dl); if (PERK[role][k]) txt.append(mk('p', 'perk' + (rank >= 3 ? ' on' : ''), `Cấp 3: ${PERK[role][k]}.`))
+    txt.append(mk('b', '', `${K.name} (chiêu ${'QER'[k]}${pick < 0 ? ', có sẵn' : rank ? `, cấp ${rank}${next ? ` → ${rank + 1}` : ''}` : ''})`), mk('p', '', K.note + '.'), dl); if (K.perk) txt.append(mk('p', 'perk' + (rank >= 3 ? ' on' : ''), `Cấp 3: ${K.perk}.`))
   } else { const rank = T.ranks[pick]; txt.append(mk('b', '', n.name), mk('p', '', (n.max > 1 ? grown(n, Math.max(1, rank)) : n.note) + '.')); if (n.max > 1 && rank && rank < n.max) txt.append(mk('p', 'perk on', `Cấp sau: ${grown(n, rank + 1)}.`)) }
   info.append(txt)
   if (!view && pick >= 0) { const full = T.ranks[pick] >= n.max, l = mk('button', 'main', full ? 'Đã tối đa' : pick % 4 && !T.ranks[pick - 1] ? 'Cần học ô phía trên' : T.pts < 1 ? 'Hết điểm' : 'Học'); l.disabled = !can(pick); l.onclick = () => learn(pick); info.append(l) }
   wrap.append(side, grid); b.replaceChildren(wrap, info)
 }
 const para = t => { const p = document.createElement('p'); p.textContent = t; return p }
-function upgrades() {
-  if (!G?.last) return
-  panel(`Nâng cấp cả nhóm (${G.last.r[2]} ngọc)`, b => S.UPS.forEach((u, i) => {
-    const lv = G.last.u[i], full = lv >= S.UP_MAX, e = document.createElement('button'), s = document.createElement('small'), c = document.createElement('span')
-    e.append(`${u.name} cấp ${lv}`); c.textContent = full ? 'Tối đa' : `${S.upCost(lv)} ngọc`; s.textContent = u.note; e.append(c, s); e.disabled = full || G.last.r[2] < S.upCost(lv)
-    e.onclick = () => { closePanel(); conn.send({ t: 'up', k: i }) }; b.append(e)
-  }), [['Đóng', closePanel]])
+// ---------- Cửa hàng ----------
+let shopOpen = 0, shopTab = 0, shopSig = ''
+function shop(tab = shopTab) { if (!G?.last || G.over) return; panel('Cửa hàng', () => {}, [['Đóng', closePanel]]); $('panel').className = 'shop'; shopOpen = 1; shopTab = tab; shopSig = ''; drawShop() }
+function drawShop() {
+  const T = G.tree[meId], p = mine(), L = G.last; if (!T || !p) return
+  const sig = [shopTab, T.gold, T.bag, T.own, T.pot, p[14], L.u, shopTab === 2 ? L.r[2] : 0].join('|'); if (sig === shopSig) return; shopSig = sig
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e }, b = $('body'), tabs = mk('div', 'tabs'), list = mk('div', 'goods')
+  ;['Đồ của mình', 'Vũ khí', 'Cả nhóm'].forEach((n, i) => { const e = mk('button', i === shopTab ? 'on' : '', n); e.onclick = () => { shopTab = i; au('click'); drawShop() }; tabs.append(e) })
+  tabs.append(mk('b', '', shopTab === 2 ? `${L.r[2]} ngọc` : `${T.gold} vàng`))
+  const row = (icon, name, lv, note, price, can, act) => { const e = mk('button', 'good'); e.innerHTML = A.svg(icon, A.COL[p[12]]); const q = mk('span'), h = mk('b', '', name); if (lv) h.append(mk('i', '', lv)); q.append(h, mk('small', '', note)); e.append(q, mk('em', can ? '' : 'poor', price)); e.disabled = !act; if (act) e.onclick = () => { if (can) act(); else { toast(shopTab === 2 ? 'Chưa đủ ngọc' : 'Chưa đủ vàng', 1); au('nope') } }; list.append(e) }
+  if (shopTab === 0) {
+    row(POT.icon, POT.name, `${T.pot}/${POT.max}`, POT.note + (touch ? '' : ' (phím H)'), T.pot >= POT.max ? 'Đầy túi' : `${POT.cost} vàng`, T.gold >= POT.cost, T.pot < POT.max && (() => conn.send({ t: 'buy', k: 9 })))
+    ITEMS.forEach((q, i) => { const lv = T.bag[i], full = lv >= q.max, c = itemCost(i, lv); row(q.icon, q.name, `${lv}/${q.max}`, q.note + (lv ? `. Đang có ${grown(q, lv).match(/\d+(,\d+)?%/)[0]}` : ''), full ? 'Tối đa' : `${c} vàng`, T.gold >= c, !full && (() => conn.send({ t: 'buy', k: i }))) })
+  }
+  if (shopTab === 1) ROLES[p[12]].weapons.forEach((W, w) => {
+    const on = p[14] === w, own = T.own[w], e = mk('div', 'arm' + (on ? ' on' : '')), h = mk('b', '', W.name), k = mk('div', 'kit'), a = mk('button', on || !own && T.gold < WEAPON_COST ? '' : 'main', on ? 'Đang dùng' : own ? 'Cầm lên' : `${WEAPON_COST} vàng`); a.disabled = on
+    W.skills.forEach((s, i) => { const q = mk('span'); q.innerHTML = A.svg(s.icon, A.COL[p[12]]); q.append(`${'QER'[i]} ${s.name}`); q.title = s.note; k.append(q) }); a.onclick = () => own || T.gold >= WEAPON_COST ? conn.send({ t: 'arm', w }) : (toast('Chưa đủ vàng', 1), au('nope'))
+    e.append(h, a, mk('small', 'pro', 'Mạnh: ' + W.pro), mk('small', 'con', 'Yếu: ' + W.con), k); list.append(e)
+  })
+  if (shopTab === 2) S.UPS.forEach((u, i) => { const lv = L.u[i], full = lv >= S.UP_MAX, c = S.upCost(lv); row(['sword', 'shield', 'tower'][i], u.name, `${lv}/${S.UP_MAX}`, u.note, full ? 'Tối đa' : `${c} ngọc`, L.r[2] >= c, !full && (() => conn.send({ t: 'up', k: i }))) })
+  b.replaceChildren(tabs, list)
 }
 function gfxButton() { const b = document.createElement('button'), s = document.createElement('small'), draw = () => { b.textContent = `Hình ảnh: ${GFX[gfx]}`; s.textContent = `Đang chạy ${Math.round(fps)} khung hình mỗi giây. Bấm để đổi nếu thấy giật.`; b.append(s) }; b.onclick = () => { gfx = (gfx + 1) % 3; store.set('localStorage', 'gfx', GFX[gfx]); quality(); draw() }; draw(); return b }
+function menu() {
+  const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t(); b.onclick = () => { f(); b.textContent = t() }; return b }
+  panel(solo ? 'Tạm dừng' : 'Menu', b => b.append(
+    mk(() => muted ? 'Âm thanh: tắt' : 'Âm thanh: bật', () => { muted = !muted; Snd.mute(muted); store.set('localStorage', 'mute', muted ? '1' : '0') }),
+    mk(() => tune ? 'Nhạc nền: bật' : 'Nhạc nền: tắt', () => { tune = !tune; Snd.music(tune); store.set('localStorage', 'music', tune ? '1' : '0') }),
+    gfxButton(), mk(() => 'Cách chơi', help), mk(() => 'Thoát ván', quit)), [['Chơi tiếp', closePanel, 1]])
+}
 function help() {
   panel('Cách chơi', b => b.append(
-    para('Giữ đống lửa cháy qua 7 đêm rồi hạ Chúa Tro. Lửa tắt là thua.'),
-    para('Ban ngày: đánh vào cây lấy gỗ, vào đá lấy đá. Rương và quái cho ngọc để nâng cấp. Chấm vàng trên bản đồ là hang có 2 rương và quái canh.'),
-    para('Ban ngày vẫn có quái đi săn và sự kiện: Rương Nguyền, Tế Đàn, Đầu Lĩnh, Bầy Săn. Mũi tên ở mép màn hình chỉ đường. Quái luôn vung tay lấy đà trước khi đánh nên lùi ra là né được.'),
-    para('Ban đêm: quái kéo tới từ rìa bản đồ. Xây tường, trụ và bẫy quanh lửa. Tà Sư bắn xa hơn trụ nên phải ra tận nơi hạ nó.'),
-    para('Hạ quái để lên cấp. Mỗi cấp có 1 điểm cho cây kỹ năng riêng của vai mình. Ô đầu của nhánh giữa và nhánh phải mở chiêu E và R.'),
+    para(`Giữ đống lửa cháy qua ${S.WAVES} đợt quái. Cứ 5 đợt có trùm, mỗi lần một mạnh hơn. Lửa tắt là thua.`),
+    para('Hạ trùm xong trời sáng, cả nhóm được nghỉ để gom gỗ đá, mua đồ và xây lại. Dọn sạch quái sớm thì đợt sau tới sớm.'),
+    para('Hạ quái để có vàng và cấp. Vàng của ai người đó tiêu: mua đồ tăng chỉ số, bình máu, vũ khí mới. Ngọc dùng chung để nâng trụ và nâng cả nhóm.'),
+    para('Mỗi vai có 3 vũ khí với bộ chiêu riêng. Đổi vũ khí trong Cửa hàng, điểm kỹ năng giữ nguyên.'),
+    para('Trên bản đồ có Giếng Máu, Miếu Cổ, Cổng Dịch Chuyển, Súng Cối và thùng thuốc nổ. Đứng gần rồi bấm Dùng, riêng thùng nổ thì đánh hoặc bắn vào.'),
+    para('Thây Nổ phát sáng xanh, chết là nổ nên đừng để nó tới gần tường. Vệt đỏ dưới đất là chỗ trùm sắp đánh, tránh ra ngay.'),
     para('Đồng đội gục thì đứng cạnh để cứu. Không ai cứu thì tự hồi sinh nhưng lửa mất 60 máu.'),
-    para(touch ? 'Kéo nửa trái màn hình để đi. Giữ nút Đánh, game tự ngắm mục tiêu gần nhất. Chọn công trình rồi bấm Đặt.' : 'WASD để đi, chuột để ngắm và đánh, giữ Space để tự ngắm. Q E R dùng chiêu, K mở cây kỹ năng, 1 2 3 xây, F thêm củi, U nâng cấp.'), gfxButton()
+    para(touch ? 'Kéo nửa trái màn hình để đi. Giữ nút Đánh, game tự ngắm. Bấm Tường lần nữa để xoay dọc, giữ nút Đặt rồi đi để xây cả dãy. Nút + và − chỉnh góc nhìn.' : 'WASD để đi, chuột để ngắm và đánh, giữ Space để tự ngắm. Q E R dùng chiêu, H uống máu, K cây kỹ năng, B cửa hàng. 1 2 3 để xây, 4 để nâng cấp trụ và tường, X xoay tường, giữ chuột kéo để xây cả dãy. F thêm củi hoặc dùng đồ vật. Lăn chuột để nhìn cao thấp.')
   ), [['Chơi thôi', closePanel, 1]])
 }
 function ending() {
-  const win = G.over === 1, host = lobby?.host === meId
-  panel(win ? 'Lửa vẫn cháy, cả nhóm thắng!' : 'Lửa tắt mất rồi', b => b.append(para(win ? 'Chúa Tro đã bị hạ sau 7 đêm.' : `Cả nhóm trụ được tới đêm ${G.last.n}.`), para(`Đã hạ ${G.kills || 0} quái.`), ...(host ? [] : [para('Chờ chủ phòng mở ván mới.')])), [['Thoát', leave], ...(host ? [['Chơi ván mới', () => conn.send({ t: 'again' }), 1]] : [])])
+  const win = G.over === 1; au(win ? 'win' : 'lose'); const host = lobby?.host === meId
+  panel(win ? 'Lửa vẫn cháy, cả nhóm thắng!' : 'Lửa tắt mất rồi', b => b.append(para(win ? `Ma Vương đã bị hạ sau ${S.WAVES} đợt, độ khó ${S.HARD[lobby?.hard ?? 1].name}.` : `Cả nhóm trụ được tới đợt ${G.last.n}/${S.WAVES}, độ khó ${S.HARD[lobby?.hard ?? 1].name}.`), para(`Đã hạ ${G.kills || 0} quái.`), ...(host ? [] : [para('Chờ chủ phòng mở ván mới.')])), [['Thoát', leave], ...(host ? [['Chơi ván mới', () => conn.send({ t: 'again' }), 1]] : [])])
 }
-$('help').onclick = help; $('mute').onclick = () => { muted = !muted; store.set('localStorage', 'mute', muted ? '1' : '0'); set($('mute'), muted ? 'Bật tiếng' : 'Tắt tiếng') }; if (muted) set($('mute'), 'Bật tiếng')
-$('quit').onclick = () => panel('Thoát ván này?', b => b.append(para(solo ? 'Ván đang chơi sẽ mất.' : 'Những người còn lại vẫn chơi tiếp.')), [['Ở lại', closePanel], ['Thoát', leave, 1]])
+$('menuBtn').onclick = menu; $('zin').onclick = () => setCam(1.12); $('zout').onclick = () => setCam(1 / 1.12)
+function quit() { panel('Thoát ván này?', b => b.append(para(solo ? 'Ván đang chơi sẽ mất.' : 'Những người còn lại vẫn chơi tiếp.')), [['Ở lại', closePanel], ['Thoát', leave, 1]]) }
 
-const cards = ROLES.map((r, i) => { const b = document.createElement('button'), c = document.createElement('img'), n = document.createElement('b'), j = document.createElement('span'), s = document.createElement('small'); c.src = `img/portrait${i}.webp?v=4`; c.alt = ''; n.textContent = r.name; j.textContent = r.job; b.append(c, n, j, s); b.style.setProperty('--c', A.COL[i]); b.onclick = () => conn?.send({ t: 'role', r: i }); $('roles').append(b); return [b, s] })
-$('see').onclick = () => { const r = lobby?.list.find(p => p.id === meId)?.role; if (r !== undefined) openTree(r) }
+const cards = ROLES.map((r, i) => { const b = document.createElement('button'), c = document.createElement('img'), n = document.createElement('b'), j = document.createElement('span'), s = document.createElement('small'); c.src = `img/portrait${i}.webp?v=5`; c.alt = ''; n.textContent = r.name; j.textContent = r.job; b.append(c, n, j, s); b.style.setProperty('--c', A.COL[i]); b.onclick = () => conn?.send({ t: 'role', r: i }); $('roles').append(b); return [b, s] })
+const armBtns = [0, 1, 2].map(w => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); b.append(n, s); b.onclick = () => conn?.send({ t: 'role', w }); $('arms').append(b); return [b, n, s] })
+const hardBtns = S.HARD.map((h, v) => { const b = document.createElement('button'); b.textContent = h.name; b.onclick = () => conn?.send({ t: 'hard', v }); $('hard').append(b); return b })
+$('see').onclick = () => { const q = lobby?.list.find(p => p.id === meId); if (q) openTree(q.role, q.w) }
 function show() {
   $('menu').hidden = !!G; $('hud').hidden = !G; $('home').hidden = !!lobby; $('lobby').hidden = !lobby
   if (!G) { teamEls.forEach(e => e.remove()); teamEls.clear(); input.build = -1 }
@@ -624,7 +754,8 @@ function show() {
   const me = lobby.list.find(p => p.id === meId), host = lobby.host === meId
   $('codeRow').hidden = solo; set($('codeText'), lobby.code)
   cards.forEach(([b, s], i) => { b.setAttribute('aria-pressed', me?.role === i); set(s, solo ? '' : lobby.list.filter(p => p.role === i).map(p => p.name).join(', ')) })
-  if (me) { const r = ROLES[me.role]; set($('roleNote'), `${r.hp} máu. Chiêu ${r.skills[0].name}: ${r.skills[0].note}. Học thêm ${r.skills[1].name} và ${r.skills[2].name} trong cây kỹ năng.`) }
+  if (me) { const W = arms(me.role, me.w); armBtns.forEach(([b, n, s], w) => { const q = arms(me.role, w); b.setAttribute('aria-pressed', me.w === w); b.style.setProperty('--c', A.COL[me.role]); set(n, q.name); set(s, q.pro) }); set($('roleNote'), `Điểm yếu: ${W.con.toLowerCase()}. Chiêu: ${W.skills.map(k => k.name).join(', ')}.`) }
+  hardBtns.forEach((b, i) => { b.setAttribute('aria-pressed', lobby.hard === i); b.disabled = !host && lobby.hard !== i })
   $('start').hidden = !host; set($('wait'), host ? '' : 'Chờ chủ phòng bắt đầu.')
 }
 $('create').onclick = () => connect({ t: 'create' }); $('solo').onclick = () => connect(null)
@@ -639,4 +770,4 @@ $('name').value = store.get('localStorage', 'name') || ''
   fetch('api/ping').then(r => r.json()).then(j => { if (j.game !== 'giu-lua') return off(); const c = store.get('sessionStorage', 'code'); if (c && !conn && (!inv || inv === c)) connect({ t: 'join', code: c }) }).catch(off)
 }
 fit(); show(); requestAnimationFrame(frame)
-A.load(view, k => { $('load').firstElementChild.style.transform = `scaleX(${k})` }, slow => A.sharp(zoom() * 0.64 * (slow || gfx === 1 ? 0.6 : best()))).then(() => { quality(); loaded = true; for (const q of lobby?.list || []) A.want('hero' + q.role); A.want('mon2').then(() => { A.want('mon4'); A.want('mon3') }); $('load').hidden = true }).catch(() => { $('load').lastElementChild.textContent = 'Không tải được hình hoặc trình duyệt tắt WebGL. Tải lại trang để thử lại.' })
+A.load(view, k => { $('load').firstElementChild.style.transform = `scaleX(${k})` }, slow => A.sharp(zoom() / cam * 0.6 * (slow || gfx === 1 ? 0.6 : best()))).then(() => { quality(); loaded = true; for (const q of lobby?.list || []) A.want(heroName(q.role, q.w)); A.want('mon2').then(() => { A.want('mon4'); A.want('mon3') }); $('load').hidden = true }).catch(() => { $('load').lastElementChild.textContent = 'Không tải được hình hoặc trình duyệt tắt WebGL. Tải lại trang để thử lại.' })

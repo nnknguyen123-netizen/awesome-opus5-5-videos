@@ -6,7 +6,7 @@ import { Room } from './public/room.js'
 
 const PORT = process.env.PORT || 3000, MAX_ROOMS = 40, KEEP = 5 * 60e3
 const FILES = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'] }
-for (const f of ['client', 'art', 'sim', 'room', 'skills', 'gl']) FILES[`/${f}.js`] = [f + '.js', 'text/javascript']
+for (const f of ['client', 'art', 'sim', 'room', 'skills', 'gl', 'sound']) FILES[`/${f}.js`] = [f + '.js', 'text/javascript']
 
 const server = http.createServer(async (q, s) => {
   const path = q.url.split('?')[0]
@@ -22,7 +22,7 @@ const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ'
 const newCode = () => { let c; do c = Array.from({ length: 4 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(c)); return c }
 
 let memo = [] // 5 người nhận cùng một gói thì chỉ đóng gói một lần
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 })
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048, perMessageDeflate: { threshold: 600, zlibDeflateOptions: { level: 1, memLevel: 7 }, serverNoContextTakeover: true, clientNoContextTakeover: true } })
 wss.on('connection', ws => {
   let room = null, token = null, count = 0
   ws.live = true

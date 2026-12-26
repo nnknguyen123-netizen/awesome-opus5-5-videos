@@ -1,31 +1,51 @@
 // Luật chơi. Chạy giống hệt nhau trên máy chủ và trong trình duyệt (chế độ một mình).
-import { ROLES, emptyTree, canLearn, statsOf, xpNeed, calc } from './skills.js'
+import { ROLES, ITEMS, POT, WEAPON_COST, arms, emptyTree, emptyBag, canLearn, statsOf, xpNeed, calc, itemCost } from './skills.js'
 export { ROLES }
 export const SIZE = 2600, C = SIZE / 2, CELL = 40, STEP = 1 / 30
-export const DAY = 80, NIGHT = 75, NIGHTS = 7, FIRE_MAX = 1000, FIRE_REACH = 170, BUILD_REACH = 190
-export const MAX_BUILD = 120, MAX_MON = 90
+// Một ván: chuẩn bị, rồi 40 đợt quái. Cứ 5 đợt có trùm, hạ trùm xong trời sáng để cả nhóm nghỉ, mua đồ và gom vật liệu
+export const PREP = 60, DAY = 42, WAVE = 30, WAVES = 40, FIRE_MAX = 1000, FIRE_REACH = 170, BUILD_REACH = 190
+export const MAX_BUILD = 170, MAX_MON = 150
+// Quái mạnh dần theo đợt
+export const grow = n => 1 + 0.1 * (n - 1) + 0.0048 * (n - 1) ** 2, bite = n => 1 + 0.045 * (n - 1)
+// Độ khó: num nhân số quái, hp nhân máu, dmg nhân sát thương quái
+export const HARD = [{ name: 'Thường', num: 0.8, hp: 0.72, dmg: 0.75 }, { name: 'Khó', num: 1, hp: 1, dmg: 1 }, { name: 'Ác Mộng', num: 1.3, hp: 1.3, dmg: 1.35 }]
 
 export const BUILDS = [
-  { name: 'Tường', w: 4, s: 0, hp: 220 },
-  { name: 'Trụ tên', w: 12, s: 8, hp: 200, range: 270, dmg: 12, cd: 0.8 },
-  { name: 'Bẫy gai', w: 3, s: 6, hp: 130 },
-  { name: 'Lò lửa', w: 0, s: 0, hp: 160, range: 200, dmg: 9, cd: 0.45 } // chỉ dựng bằng chiêu của Thợ Rèn
+  { name: 'Tường', w: 3, s: 0, hp: 220, max: 3 },
+  { name: 'Trụ tên', w: 12, s: 8, hp: 200, cd: 0.8, max: 4 },
+  { name: 'Bẫy gai', w: 3, s: 6, hp: 130, max: 1 },
+  { name: 'Lò lửa', w: 0, s: 0, hp: 160, range: 200, cd: 0.45, max: 1 }, // hai loại cuối chỉ dựng bằng chiêu của Thợ Rèn
+  { name: 'Trụ sét', w: 0, s: 0, hp: 160, range: 230, cd: 0.7, max: 1 }
 ]
+// Chỉ số theo cấp. cost: [gỗ, đá, ngọc] để lên cấp đó
+export const TOWER = [, { range: 270, dmg: 12, n: 1, hp: 1 }, { range: 290, dmg: 21, n: 1, hp: 1.8, cost: [18, 16, 2] }, { range: 315, dmg: 21, n: 2, hp: 2.8, cost: [26, 30, 5] }, { range: 345, dmg: 30, n: 2, hp: 4, splash: 62, cost: [40, 48, 9] }]
+export const WALL = [, { hp: 1 }, { hp: 2.4, cost: [0, 7, 0] }, { hp: 5, cost: [4, 12, 1] }]
+export const TIER = [['', 'Tường gỗ', 'Tường đá', 'Tường sắt'], ['', 'Trụ đá', 'Trụ thép', 'Trụ lửa', 'Trụ quỷ']]
+// look: [hình, cỡ, màu phủ]. boss: danh sách đòn đánh lần lượt
 export const MONS = [
-  { name: 'Thây Ma', hp: 32, spd: 55, dmg: 8, r: 15, xp: 1 },
-  { name: 'Quỷ Khuyển', hp: 26, spd: 108, dmg: 7, r: 16, xp: 1.3 },
-  { name: 'Tà Sư', xp: 2.2, hp: 42, spd: 45, dmg: 9, r: 16, range: 300 },
-  { name: 'Chúa Tro', hp: 5600, spd: 34, dmg: 45, r: 46, xp: 0 },
-  { name: 'Đồ Tể', hp: 170, spd: 44, dmg: 20, r: 26, xp: 5 }
+  { name: 'Thây Ma', hp: 30, spd: 58, dmg: 8, r: 15, xp: 1, gold: 1 },
+  { name: 'Quỷ Khuyển', hp: 24, spd: 112, dmg: 7, r: 16, xp: 1.2, gold: 1 },
+  { name: 'Tà Sư', xp: 2.2, hp: 42, spd: 46, dmg: 9, r: 16, range: 300, gold: 2 },
+  { name: 'Chúa Tro', hp: 2300, spd: 36, dmg: 36, r: 46, xp: 0, gold: 40, boss: ['stomp', 'summon', 'ring', 'meteor'] },
+  { name: 'Đồ Tể', hp: 165, spd: 46, dmg: 20, r: 26, xp: 5, gold: 4 },
+  { name: 'Thây Nổ', hp: 26, spd: 84, dmg: 30, r: 17, xp: 1.4, gold: 1, look: [0, 1.12, '140,255,90'], blow: 78 },
+  { name: 'Thây Giáp', hp: 92, spd: 50, dmg: 12, r: 17, xp: 2.4, gold: 2, look: [0, 1.2, '150,170,215'], hard: 1 },
+  { name: 'Đồ Tể Vương', hp: 1150, spd: 50, dmg: 30, r: 38, xp: 0, gold: 30, look: [4, 1.5, '255,170,150'], boss: ['charge', 'stomp', 'summon'] },
+  { name: 'Khuyển Chúa', hp: 1900, spd: 78, dmg: 26, r: 36, xp: 0, gold: 35, look: [1, 2.1, '255,150,120'], boss: ['leap', 'leap', 'summon', 'charge'] },
+  { name: 'Đại Tà Sư', hp: 2100, spd: 42, dmg: 20, r: 30, xp: 0, gold: 35, range: 330, look: [2, 1.75, '205,150,255'], boss: ['ring', 'aim', 'meteor', 'summon'] },
+  { name: 'Ma Vương Diệt Hỏa', hp: 5600, spd: 40, dmg: 44, r: 54, xp: 0, gold: 0, look: [3, 1.22, '215,150,255'], boss: ['stomp', 'ring', 'meteor', 'charge', 'summon', 'aim'] }
 ]
-export const UPS = [{ name: 'Vũ khí', note: '+20% sát thương' }, { name: 'Áo giáp', note: '+20% máu tối đa' }, { name: 'Trụ tên', note: '+25% sát thương trụ' }]
-export const UP_MAX = 5
-export const upCost = lv => 4 + lv * 4
+export const BOSS = { 5: [7], 10: [3], 15: [8, 7], 20: [9, 3], 25: [8, 8, 7], 30: [3, 9], 35: [7, 8, 9], 40: [10] }
+export const KIND = ['Trùm', 'Đợt quái', 'Bầy khuyển', 'Thủy triều', 'Tinh nhuệ'], kindOf = n => n % 5
+export const UPS = [{ name: 'Vũ khí', note: '+15% sát thương cả nhóm' }, { name: 'Áo giáp', note: '+15% máu tối đa cả nhóm' }, { name: 'Trụ', note: '+25% sát thương mọi trụ' }]
+export const UP_MAX = 8
+export const upCost = lv => 5 + lv * 6
 // Mỗi trụ đang có làm trụ kế tiếp đắt thêm, để nhóm phải tự ra đánh chứ không chỉ xây
-export const buildCost = (k, role, towers = 0, off = 0) => { const b = BUILDS[k], m = (role === 2 ? 0.7 : 1) - off, x = k === 1 ? towers : 0; return [Math.ceil((b.w + x * 5) * m), Math.ceil((b.s + x * 4) * m)] }
+export const buildCost = (k, role, towers = 0, off = 0) => { const b = BUILDS[k], m = (role === 2 ? 0.7 : 1) - off, x = k === 1 ? towers : 0; return [Math.ceil((b.w + x * 4) * m), Math.ceil((b.s + x * 3) * m), 0] }
+export const growCost = (k, lv, role, off = 0) => { const c = (k === 1 ? TOWER : WALL)[lv + 1]?.cost, m = (role === 2 ? 0.7 : 1) - off; return c && [Math.ceil(c[0] * m), Math.ceil(c[1] * m), c[2]] }
 export const FEED_COST = 8, FEED_HP = 60
-export const REVIVE = 2.5, RESPAWN = 22
-// Sự kiện ban ngày. wait: giây chờ có người tới, hết giờ thì biến mất
+export const REVIVE = 2.5, RESPAWN = 20
+// Sự kiện. wait: giây chờ có người tới, hết giờ thì biến mất
 export const QUESTS = [
   { name: 'Rương Nguyền', note: 'Lại gần để mở, hạ hết quái canh rương', r: 70, wait: 50 },
   { name: 'Tế Đàn', note: 'Đứng trong vòng để nhận phép cho cả nhóm', r: 95, wait: 50 },
@@ -34,8 +54,11 @@ export const QUESTS = [
 ]
 export const BLESS = 45
 
-export const TREE = 0, ROCK = 1, CHEST = 2, POND = 3
-const HITS = [4, 5, 1]
+// Từ BARREL trở đi là vật tương tác. Thùng nổ thì đánh vào, còn lại thì bấm nút Dùng khi đứng gần
+export const TREE = 0, ROCK = 1, CHEST = 2, POND = 3, BARREL = 4, WELL = 5, SHRINE = 6, GATE = 7, MORTAR = 8, USE_REACH = 62
+export const THINGS = { 5: { name: 'Giếng Máu', use: 'Uống', cd: 60 }, 6: { name: 'Miếu Cổ', use: 'Cầu phép', cd: 85 }, 7: { name: 'Cổng Dịch Chuyển', use: 'Bước qua', cd: 0 }, 8: { name: 'Súng Cối', use: 'Khai hỏa', cd: 11 } }
+export const GIFTS = ['Thần Lực: đánh mạnh và chạy nhanh hơn', 'Thần Hộ: cả nhóm có khiên', 'Thần Tài: cả nhóm nhận vàng'], SHELL = 5
+const HITS = [4, 5, 1, 1, 1]
 const hyp = Math.hypot
 export const angDiff = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 
@@ -63,12 +86,12 @@ export function moveBody(b, mx, my, spd, nodes) {
 }
 
 export class Game {
-  constructor(seed = 1) {
-    this.r = rng(seed); this.time = 0; this.night = 0; this.phase = 0; this.left = DAY
-    this.fire = FIRE_MAX; this.wood = 20; this.stone = 10; this.gem = 0; this.up = [0, 0, 0]
+  constructor(seed = 1, hard = 1) {
+    this.hard = HARD[hard] || HARD[1]; this.r = rng(seed); this.time = 0; this.wave = 0; this.phase = 0; this.left = PREP
+    this.fire = FIRE_MAX; this.wood = 45; this.stone = 28; this.gem = 0; this.up = [0, 0, 0]
     this.players = new Map(); this.mons = []; this.builds = []; this.shots = []; this.nodes = []
     this.ev = []; this.nid = 1; this.over = 0; this.buildsDirty = true; this.queue = 0; this.spawnT = 0; this.stomps = []; this.zones = []; this.past = []; this.treeDirty = true
-    this.stats = { kills: 0 }; this.quests = []; this.roamT = 9; this.questT = 14; this.lastQ = -1; this.bless = 0
+    this.stats = { kills: 0 }; this.quests = []; this.roamT = 9; this.questT = 14; this.lastQ = -1; this.bless = 0; this.timers = []; this.soft = 0
     this.gen()
   }
 
@@ -92,22 +115,33 @@ export class Game {
         put(ty, x, y, Math.round(rr)); made++
       }
     }
-    scatter(POND, 9, 55, 420, 30); scatter(CHEST, 7, 14, 480, 20)
-    scatter(TREE, 190, 17, 230, 16); scatter(ROCK, 75, 18, 260, 18)
+    // Vật tương tác: súng cối và cổng nhà gần lửa, giếng, miếu, cổng xa rải quanh bản đồ
+    const spot = (ty, a, d, rad) => put(ty, C + Math.cos(a) * d, C + Math.sin(a) * d, rad)
+    for (let i = 0; i < 4; i++) spot(MORTAR, i * Math.PI / 2, 330, 26)
+    spot(GATE, -Math.PI / 4, 235, 26)
+    const t0 = r() * 6.28; for (let i = 0; i < 3; i++) { spot(GATE, t0 + i * 2.09, 980, 26); spot(WELL, t0 + 1.05 + i * 2.09, i ? 620 : 420, 30); spot(SHRINE, t0 + 0.5 + i * 2.09, 640 + i * 40, 26) }
+    for (let i = 0; i < 7; i++) spot(BARREL, i * 0.9 + 0.35, 420 + r() * 110, 14)
+    scatter(POND, 9, 55, 420, 30); scatter(BARREL, 12, 14, 520, 24)
+    scatter(CHEST, 7, 14, 480, 20)
+    scatter(TREE, 185, 17, 230, 16); scatter(ROCK, 85, 18, 260, 18)
   }
 
   get alive() { return [...this.players.values()].filter(p => p.on) }
   get factor() { return 0.5 + 0.5 * Math.max(1, this.alive.length) }
-  maxHp(p) { return Math.round(ROLES[p.role].hp * (1 + 0.2 * this.up[1] + p.s.hp)) }
+  // Đông người thì trụ, nâng cấp và chiêu cộng hưởng nhau nên quái phải đông và trâu hơn hẳn
+  get crowd() { const n = Math.max(1, this.alive.length); return [0, 0.9, 1.7, 2.7, 3.7, 4.7][n] || 4.7 }
+  get tough() { return [0, 0.9, 1.1, 1.45, 1.9, 2.4][Math.max(1, this.alive.length)] || 2.4 }
+  maxHp(p) { return Math.round(ROLES[p.role].hp * (arms(p.role, p.w).hpx || 1) * (1 + 0.15 * this.up[1] + p.s.hp)) }
 
-  addPlayer(id, role) {
-    const a = id * 1.257, p = { id, role, x: C + Math.cos(a) * 80, y: C + Math.sin(a) * 80, aim: 0, atk: 0, hp: 1, down: 0, rev: 0, cd: 0, cds: [0, 0, 0], shield: 0, dash: 0, whirl: 0, hide: 0, und: 0, beat: 0, lv: 1, xp: 0, pts: 1, tree: emptyTree(), s: statsOf(role, emptyTree()), on: true, q: [], ack: 0, budget: 0 }
+  addPlayer(id, role, w = 0) {
+    const a = id * 1.257, p = { id, role, w, x: C + Math.cos(a) * 80, y: C + Math.sin(a) * 80, aim: 0, atk: 0, hp: 1, down: 0, rev: 0, cd: 0, cds: [0, 0, 0], shield: 0, dash: 0, whirl: 0, hide: 0, und: 0, beat: 0, lv: 1, xp: 0, pts: 1, gold: 20, bag: emptyBag(), own: [0, 1, 2].map(i => i === w ? 1 : 0), pot: 1, rage: 0, fren: 0, star: 0, chg: null, swap: 0, tp: 0, gate: 0, tree: emptyTree(), s: statsOf(role, emptyTree(), emptyBag(), w), on: true, q: [], ack: 0, budget: 0 }
     p.hp = this.maxHp(p); this.players.set(id, p); this.treeDirty = true; return p
   }
-  speed(p) { return ROLES[p.role].spd * (1 + p.s.spd + (this.bless > 0 ? 0.12 : 0)) * (p.dash > 0 ? 1.9 : 1) * (p.whirl > 0 && p.s.gale ? 1.25 : 1) }
+  refresh(p) { const was = this.maxHp(p); p.s = statsOf(p.role, p.tree, p.bag, p.w); if (!p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.max(0, this.maxHp(p) - was)); this.treeDirty = true }
+  speed(p) { return p.chg ? 0 : ROLES[p.role].spd * (arms(p.role, p.w).spdx || 1) * (1 + p.s.spd + (this.bless > 0 ? 0.12 : 0)) * (p.dash > 0 ? 1.9 : 1) * (p.whirl > 0 && p.s.gale ? 1.25 : 1) }
   gainXp(n) {
     n /= this.factor
-    for (const p of this.players.values()) { p.xp += n; while (p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; p.pts++; p.hp = p.down ? p.hp : Math.min(this.maxHp(p), p.hp + 30); this.ev.push(['lv', p.id, p.lv]) } }
+    for (const p of this.players.values()) { p.xp += n; while (p.xp >= xpNeed(p.lv)) { p.xp -= xpNeed(p.lv); p.lv++; p.pts++;  p.hp = p.down ? p.hp : Math.min(this.maxHp(p), p.hp + 30); this.ev.push(['lv', p.id, p.lv]) } }
     this.treeDirty = true
   }
 
@@ -124,12 +158,25 @@ export class Game {
     const p = this.players.get(id); if (!p || !p.on || this.over) return
     if (m.t === 'learn') { // học được cả khi đang gục
       if (p.pts < 1 || !canLearn(p.role, p.tree, m.k)) return
-      const was = this.maxHp(p); p.pts--; p.tree[m.k]++; p.s = statsOf(p.role, p.tree); if (!p.down) p.hp += this.maxHp(p) - was
-      this.treeDirty = true; return
+      p.pts--; p.tree[m.k]++; return this.refresh(p)
+    }
+    if (m.t === 'buy') { // cửa hàng cá nhân: 0-7 là đồ, 9 là bình máu
+      const k = m.k; if (k === 9) { if (p.pot >= POT.max) return; if (p.gold < POT.cost) return this.no(p, 'Chưa đủ vàng'); p.gold -= POT.cost; p.pot++; this.treeDirty = true; return this.ev.push(['buy', p.id, 9]) }
+      if (!Number.isInteger(k) || !ITEMS[k] || p.bag[k] >= ITEMS[k].max) return
+      const c = itemCost(k, p.bag[k]); if (p.gold < c) return this.no(p, 'Chưa đủ vàng')
+      p.gold -= c; p.bag[k]++; this.ev.push(['buy', p.id, k]); return this.refresh(p)
+    }
+    if (m.t === 'arm') { // đổi vũ khí, chưa có thì mua
+      const w = m.w; if (![0, 1, 2].includes(w) || w === p.w || p.swap > 0) return
+      if (!p.own[w]) { if (p.gold < WEAPON_COST) return this.no(p, 'Chưa đủ vàng'); p.gold -= WEAPON_COST; p.own[w] = 1 }
+      const part = p.hp / this.maxHp(p); p.w = w; p.swap = 1; p.whirl = p.fren = p.star = p.hide = 0; p.cds = p.cds.map(c => Math.max(c, 2)); this.refresh(p); if (!p.down) p.hp = Math.max(1, Math.round(this.maxHp(p) * part)); return this.ev.push(['arm', p.id, w])
     }
     if (p.down) return
     if (m.t === 'skill') this.skill(p, m.k ?? 0, Number.isFinite(m.a) ? m.a : p.aim, Number.isFinite(m.d) ? Math.max(0, m.d) : 0)
-    else if (m.t === 'build') this.build(p, m.k, m.x, m.y)
+    else if (m.t === 'build') this.build(p, m.k, m.x, m.y, m.o ? 1 : 0)
+    else if (m.t === 'grow') this.growBuild(p, m.x, m.y)
+    else if (m.t === 'use') this.use(p)
+    else if (m.t === 'pot') { if (p.pot < 1 || p.hp >= this.maxHp(p) || p.potT > this.time) return; p.pot--; p.potT = this.time + 6; p.hp = Math.min(this.maxHp(p), p.hp + this.maxHp(p) * 0.6); this.treeDirty = true; this.ev.push(['pot', p.id]) }
     else if (m.t === 'feed') {
       if (hyp(p.x - C, p.y - C) > FIRE_REACH || this.fire >= FIRE_MAX) return
       if (this.wood < FEED_COST) return this.no(p, 'Chưa đủ gỗ')
@@ -138,13 +185,13 @@ export class Game {
       const k = m.k; if (![0, 1, 2].includes(k) || this.up[k] >= UP_MAX) return
       if (this.gem < upCost(this.up[k])) return this.no(p, 'Chưa đủ ngọc')
       this.gem -= upCost(this.up[k]); this.up[k]++
-      if (k === 1) for (const q of this.players.values()) if (!q.down) q.hp += Math.round(ROLES[q.role].hp * 0.2)
+      if (k === 1) for (const q of this.players.values()) if (!q.down) q.hp += Math.round(ROLES[q.role].hp * 0.15)
       this.ev.push(['up', p.id, k])
     }
   }
   no(p, why) { this.ev.push(['no', p.id, why]) }
 
-  build(p, k, x, y) {
+  build(p, k, x, y, o) {
     if (![0, 1, 2].includes(k) || !Number.isFinite(x) || !Number.isFinite(y)) return
     x = Math.floor(x / CELL) * CELL + CELL / 2; y = Math.floor(y / CELL) * CELL + CELL / 2
     const [w, s] = buildCost(k, p.role, this.builds.filter(b => b.k === 1).length, p.s.bcost)
@@ -154,68 +201,112 @@ export class Game {
     if (this.wood < w || this.stone < s) return this.no(p, this.wood < w ? 'Chưa đủ gỗ' : 'Chưa đủ đá')
     this.wood -= w; this.stone -= s
     const hp = BUILDS[k].hp * ((p.role === 2 ? 1.4 : 1) + p.s.bhp)
-    this.builds.push({ id: this.nid++, k, x, y, hp, max: hp, cd: 0 }); this.buildsDirty = true
+    this.builds.push({ id: this.nid++, k, x, y, hp, max: hp, base: hp, cd: 0, lv: 1, o }); this.buildsDirty = true
     this.ev.push(['built', x, y])
   }
+  growBuild(p, x, y) { // nâng cấp một trụ hoặc một đoạn tường
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return
+    const b = this.builds.find(b => b.k < 2 && Math.abs(b.x - x) <= CELL / 2 && Math.abs(b.y - y) <= CELL / 2); if (!b) return
+    if (hyp(p.x - b.x, p.y - b.y) > BUILD_REACH) return this.no(p, 'Xa quá, lại gần hơn')
+    const c = growCost(b.k, b.lv, p.role, p.s.bcost); if (!c) return this.no(p, 'Đã cấp cao nhất')
+    if (this.wood < c[0] || this.stone < c[1] || this.gem < c[2]) return this.no(p, this.wood < c[0] ? 'Chưa đủ gỗ' : this.stone < c[1] ? 'Chưa đủ đá' : 'Chưa đủ ngọc')
+    this.wood -= c[0]; this.stone -= c[1]; this.gem -= c[2]; b.lv++; b.max = b.base * (b.k === 1 ? TOWER : WALL)[b.lv].hp; b.hp = b.max; this.buildsDirty = true; this.ev.push(['grow', b.x, b.y, b.k, b.lv])
+  }
+  // Dùng vật ở gần: giếng, miếu, cổng, súng cối
+  use(p) {
+    let n = null, bd = USE_REACH; for (const q of this.nodes) if (q.ty >= WELL) { const d = hyp(q.x - p.x, q.y - p.y) - q.r; if (d < bd) { bd = d; n = q } }
+    if (!n) return; const T = THINGS[n.ty]; if (n.cd > this.time) return this.no(p, `${T.name} còn ${Math.ceil(n.cd - this.time)} giây`)
+    let x = 0, y = 0
+    if (n.ty === WELL) for (const q of this.alive) if (hyp(q.x - n.x, q.y - n.y) < 320) { if (q.down) this.raise(q, 0.5); q.hp = this.maxHp(q) }
+    if (n.ty === SHRINE) { x = n.id % 3; if (x === 0) this.bless = Math.max(this.bless, 30); if (x === 1) for (const q of this.alive) q.shield = Math.max(q.shield, 14); if (x === 2) { for (const q of this.alive) q.gold += 25 + this.wave; this.treeDirty = true } }
+    if (n.ty === GATE) {
+      if (p.tp > 0) return; const G = this.nodes.filter(q => q.ty === GATE), home = G[0], out = G.slice(1), Q = this.quests[0]
+      const to = n !== home ? home : Q ? out.reduce((a, b) => hyp(a.x - Q.x, a.y - Q.y) < hyp(b.x - Q.x, b.y - Q.y) ? a : b) : out[p.gate++ % out.length]
+      this.ev.push(['gate', p.id, n.x, n.y, to.x, to.y]); p.x = to.x; p.y = to.y + to.r + 18; p.tp = 1.5; return
+    }
+    if (n.ty === MORTAR) {
+      if (this.stone < SHELL) return this.no(p, `Cần ${SHELL} đá để bắn`)
+      let best = null, bs = 0; for (const m of this.mons) if (m.hp > 0 && !m.camp && hyp(m.x - n.x, m.y - n.y) < 780) { let c = MONS[m.ty].boss ? 6 : 0; for (const o of this.mons) if (Math.abs(o.x - m.x) < 110 && Math.abs(o.y - m.y) < 110) c++; if (c > bs) { bs = c; best = m } }
+      if (!best) return this.no(p, 'Chưa có quái trong tầm'); this.stone -= SHELL; x = Math.round(best.x); y = Math.round(best.y)
+      this.zone('shell', x, y, 135, 0.95, { dmg: 85 * grow(Math.max(1, this.wave)), stun: 0.8, own: p.id, fx: n.x, fy: n.y })
+    }
+    n.cd = this.time + T.cd; this.ev.push(['use', n.id, T.cd, p.id, x, y])
+  }
+  blow(n) { // thùng thuốc nổ
+    if (n.hp <= 0) return; n.hp = 0; this.ev.push(['node', n.id, 0]); this.ev.push(['boom', 'barrel', n.x, n.y, 125])
+    const d = 70 * grow(Math.max(1, this.wave)); for (const m of this.mons) if (m.hp > 0 && hyp(m.x - n.x, m.y - n.y) < 125 + MONS[m.ty].r) this.hurtMon(m, d, n.by)
+    for (const p of this.alive) if (hyp(p.x - n.x, p.y - n.y) < 90) this.hurtPlayer(p, 14)
+    for (const o of this.nodes) if (o.ty === BARREL && o.hp > 0 && hyp(o.x - n.x, o.y - n.y) < 130) { o.by = n.by; this.later(0.18, () => this.blow(o)) }
+  }
+  later(t, f) { this.timers.push([this.time + t, f]) }
 
   skill(p, k, a, d) {
-    const R = ROLES[p.role], K = R.skills[k], s = p.s
-    if (!K || !([1, s.e, s.r][k]) || p.cds[k] > 0) return
-    const c = calc(p.role, k, s, this.dmg(p)), id = p.role * 3 + k, x = p.x, y = p.y; p.cds[k] = c.cd; p.hide = 0
-    d = Math.min(d, K.aim || 0); const tx = x + Math.cos(a) * d, ty = y + Math.sin(a) * d
+    const S = arms(p.role, p.w).skills[k], s = p.s
+    if (!S || !([1, s.e, s.r][k]) || p.cds[k] > 0 || p.chg) return
+    const pw = this.power(p), c = calc(p.role, k, s, pw), id = (p.role * 3 + p.w) * 3 + k, x = p.x, y = p.y, own = p.id
+    d = Math.min(d, S.aim || 0); const tx = x + Math.cos(a) * d, ty = y + Math.sin(a) * d, op = c.op
     const near = r => this.mons.filter(m => m.hp > 0 && hyp(m.x - x, m.y - y) < r + MONS[m.ty].r)
-    if (id === 0) { p.shield = c.t; for (const m of near(c.r)) { m.taunt = p.id; m.tt = p.shield; m.think = 0 } }
-    if (id === 1) { this.zone('slam', x, y, c.r, 0, { dmg: c.dmg, stun: c.stun, own: p.id }); if (c.again) this.zone('slam', x, y, c.r, 0.6, { dmg: c.again, stun: c.stun, own: p.id }) }
-    if (id === 2) p.whirl = c.t
-    if (id === 3) for (let i = 0; i < c.n; i++) this.shoot(x, y, a + (i - (c.n - 1) / 2) * 0.1, 560, c.r, c.dmg, 0, p.id, 6)
-    if (id === 4) for (let i = 0; i < c.n; i++) this.shoot(x, y, a + (i - (c.n - 1) / 2) * 0.2, 620, c.r, c.dmg, 0, p.id, 3, { pierce: 99, chill: c.chill })
-    if (id === 5) this.zone('rain', tx, ty, c.r, c.t, { dmg: c.dmg, every: c.every, chill: c.chill, own: p.id })
-    if (id === 6) { for (const b of this.builds) if (hyp(b.x - x, b.y - y) < c.r) b.hp = Math.min(b.max, b.hp + b.max * c.fix); this.buildsDirty = true }
-    if (id === 7) for (let i = 0; i < c.n; i++) this.zone('bomb', tx + (i ? Math.cos(a + i * 3 - 4.5) * 85 : 0), ty + (i ? Math.sin(a + i * 3 - 4.5) * 85 : 0), c.r, 0.65 + i * 0.15, { dmg: c.dmg, burn: c.burn, own: p.id })
-    if (id === 8) for (let i = 0; i < c.n; i++) this.forge(p, tx + i * CELL * 1.5, ty, c)
-    if (id === 9) for (const q of this.alive) if (hyp(q.x - x, q.y - y) < c.r) { if (q.down) this.raise(q, 0.5); q.hp = Math.min(this.maxHp(q), q.hp + c.heal); if (s.ward) q.shield = Math.max(q.shield, s.ward) }
-    if (id === 10) this.zone('holy', tx, ty, c.r, c.t, { dmg: c.dmg, heal: c.heal, every: c.every, own: p.id })
-    if (id === 11) for (const m of near(c.r).sort((m, n) => hyp(m.x - x, m.y - y) - hyp(n.x - x, n.y - y)).slice(0, c.n)) {
-      this.ev.push(['bolt', Math.round(m.x), Math.round(m.y)]); if (c.stun) this.stun(m, c.stun); this.hurtMon(m, c.dmg, p)
-      if (c.splash) for (const q of this.mons) if (q !== m && q.hp > 0 && hyp(q.x - m.x, q.y - m.y) < 80) this.hurtMon(q, c.splash, p)
-    }
-    if (id === 12) p.dash = c.t
-    if (id === 13) { this.fan(p.id, x, y, c); if (c.waves > 1) this.zone('fan', x, y, 0, 0.45, { fan: c, own: p.id }) }
-    if (id === 14) { p.hide = c.t; if (!p.down) p.hp = Math.min(this.maxHp(p), p.hp + c.heal); for (const m of this.mons) if (m.tg === p) m.think = 0 }
+    if (op === 'heal' && c.cost) { if (p.hp <= this.maxHp(p) * c.cost + 1) return this.no(p, 'Máu quá thấp để hiến tế'); p.hp -= this.maxHp(p) * c.cost }
+    p.cds[k] = c.cd; p.hide = 0
+    if (op === 'taunt') { p.shield = c.t; for (const m of near(c.r)) { m.taunt = own; m.tt = p.shield; m.think = 0 } }
+    if (op === 'slam') { const z = { stun: c.stun, knock: c.knock, own }; this.zone('slam', x, y, c.r, 0, { dmg: c.dmg, ...z }); if (c.again) this.zone('slam', x, y, c.r, 0.6, { dmg: c.again, ...z }) }
+    if (op === 'line') for (let j = 0; j < (c.again ? 2 : 1); j++) for (let i = 0; i < c.n; i++) { const e = 60 + i * c.r * 1.05; this.zone('slam', x + Math.cos(a) * e, y + Math.sin(a) * e, c.r, 0.02 + i * 0.09 + j * 0.6, { dmg: j ? c.again : c.dmg, stun: c.stun, own }) }
+    if (op === 'whirl') p.whirl = c.t
+    if (op === 'starstorm') p.star = c.t
+    if (op === 'frenzy') p.fren = c.t
+    if (op === 'rage') for (const q of this.alive) if (hyp(q.x - x, q.y - y) < c.r) q.rage = c.t
+    if (op === 'charge') { p.chg = { t: 0.32, a, hit: [], c }; p.shield = Math.max(p.shield, c.t) }
+    if (op === 'dash') p.dash = c.t
+    if (op === 'blink') { const q = { x: tx, y: ty }; moveBody(q, 0, 0, 0, this.nodes); this.ev.push(['gate', own, Math.round(x), Math.round(y), Math.round(q.x), Math.round(q.y), 1]); p.x = q.x; p.y = q.y; p.dash = 0.25; this.zone('cut', q.x, q.y, c.r, 0, { dmg: c.dmg, own }) }
+    if (op === 'hide') { p.hide = c.t; p.hp = Math.min(this.maxHp(p), p.hp + (c.heal || 0)); for (const m of this.mons) if (m.tg === p) m.think = 0 }
+    if (op === 'shots') { this.volley(p, a, c); if (c.waves > 1) this.later(0.4, () => p.on && !p.down && this.volley(p, c.ring ? a + 0.2 : p.aim, c)) }
+    if (op === 'rain') this.zone(c.look, tx, ty, c.r, c.t, { dmg: c.dmg, every: c.every, chill: c.chill, stun: c.stun, own })
+    if (op === 'holy') this.zone(c.curse ? 'curse' : 'holy', tx, ty, c.r, c.t, { dmg: c.dmg, heal: c.heal, every: c.every, chill: c.chill, curse: c.curse, follow: c.follow, own })
+    if (op === 'firewall') for (let i = 0; i < c.n; i++) { const e = (i - (c.n - 1) / 2) * c.r * (c.n > 4 ? 1.1 : 1.5); this.zone('burn', tx - Math.sin(a) * e, ty + Math.cos(a) * e, c.r, c.t, { dmg: c.dmg, every: c.every, chill: c.chill, own }) }
+    if (op === 'bomb') for (let i = 0; i < (c.n || 1); i++) this.zone(c.look, tx + (i ? Math.cos(a + i * 3 - 4.5) * 85 : 0), ty + (i ? Math.sin(a + i * 3 - 4.5) * 85 : 0), c.r, 0.65 + i * 0.15, { dmg: c.dmg, burn: c.burn, stun: c.stun, chill: c.chill, own })
+    if (op === 'repair' || op === 'overcharge') { for (const b of this.builds) if (hyp(b.x - x, b.y - y) < c.r) { b.hp = Math.min(b.max, b.hp + b.max * c.fix); if (op === 'overcharge') b.fast = c.t } this.buildsDirty = true }
+    if (op === 'turret') for (let i = 0; i < c.n; i++) this.forge(p, tx + i * CELL * 1.5, ty, c)
+    if (op === 'heal') for (const q of this.alive) if (hyp(q.x - x, q.y - y) < c.r) { if (q.down) this.raise(q, 0.5); if (!(c.cost && q === p && this.alive.length > 1)) q.hp = Math.min(this.maxHp(q), q.hp + c.heal); if (c.ward) q.shield = Math.max(q.shield, c.ward) }
+    if (op === 'bolts') { const L = near(c.r); L.sort(c.big ? (m, n) => n.hp - m.hp : (m, n) => hyp(m.x - x, m.y - y) - hyp(n.x - x, n.y - y)); for (const m of L.slice(0, c.n)) {
+      this.ev.push(['bolt', Math.round(m.x), Math.round(m.y), c.big ? 1 : c.dark ? 2 : 0]); if (c.stun) this.stun(m, c.stun); if (c.leech) p.hp = Math.min(this.maxHp(p), p.hp + Math.min(m.hp, c.dmg) * c.leech); this.hurtMon(m, c.dmg, p)
+      if (c.splash) for (const q of this.mons) if (q !== m && q.hp > 0 && hyp(q.x - m.x, q.y - m.y) < 80) this.hurtMon(q, c.splash, p) } }
     this.ev.push(['skill', p.id, id, Math.round(x), Math.round(y), +a.toFixed(2)])
   }
-  fan(own, x, y, c) { for (let i = 0; i < c.n; i++) this.shoot(x, y, i * 2 * Math.PI / c.n, 520, c.r, c.dmg, 0, own, 4) }
-  stun(m, t) { m.stun = Math.max(m.stun || 0, m.ty === 3 ? t * 0.3 : t) }
+  volley(p, a, c) { for (let i = 0; i < c.n; i++) this.shoot(p.x, p.y, a + (c.ring ? i * 2 * Math.PI / c.n : (i - (c.n - 1) / 2) * c.gap), c.v, c.r, c.dmg, 0, p.id, c.look, { pierce: c.pierce || 0, chill: c.chill, knock: c.knock, blast: c.blast, boom: c.boom, wide: c.wide }) }
+  stun(m, t) { const b = MONS[m.ty].boss; if (b && (m.ston || 0) > this.time) return; if (b) m.ston = this.time + 7; m.stun = Math.max(m.stun || 0, b ? t * 0.3 : t) }
+  shove(m, x, y, d) { if (MONS[m.ty].boss || m.elite) return; if (m.ty === 4) d *= 0.4; const l = hyp(m.x - x, m.y - y) || 1; m.x += (m.x - x) / l * d; m.y += (m.y - y) / l * d }
   forge(p, x, y, c) {
     let best = null, bd = 1e9
     for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const cx = (Math.floor(x / CELL) + i + 0.5) * CELL, cy = (Math.floor(y / CELL) + j + 0.5) * CELL, d = hyp(cx - x, cy - y); if (d < bd && canBuild(this, cx, cy)) { bd = d; best = [cx, cy] } }
     if (!best) return
-    const hp = BUILDS[3].hp; this.builds.push({ id: this.nid++, k: 3, x: best[0], y: best[1], hp, max: hp, cd: 0, ttl: c.t, dmg: c.dmg, balls: c.balls, own: p.id }); this.buildsDirty = true
+    const hp = BUILDS[c.b].hp * bite(Math.max(1, this.wave)); this.builds.push({ id: this.nid++, k: c.b, x: best[0], y: best[1], hp, max: hp, cd: 0, lv: 1, ttl: c.t, dmg: c.dmg, balls: c.balls, chain: c.chain, own: p.id }); this.buildsDirty = true
   }
   // Vùng tác dụng. every: đánh nhiều nhịp. Không có every: nổ một lần khi hết giờ
-  zone(kind, x, y, r, t, o) { this.zones.push({ kind, x, y, r, t, beat: 0, ...o }); this.ev.push(['zone', kind, Math.round(x), Math.round(y), Math.round(r), t]) }
+  zone(kind, x, y, r, t, o) { this.zones.push({ kind, x, y, r, t, beat: 0, ...o }); const e = ['zone', kind, Math.round(x), Math.round(y), Math.round(r), +t.toFixed(2)]; if (o.follow) e.push(o.own); if (o.fx) e.push(0, o.fx, o.fy); this.ev.push(e) }
   stepZones(dt) {
-    const hit = z => { for (const m of this.mons) if (m.hp > 0 && hyp(m.x - z.x, m.y - z.y) < z.r + MONS[m.ty].r) { if (z.stun) this.stun(m, z.stun); if (z.chill) m.chill = Math.max(m.chill || 0, z.chill); this.hurtMon(m, z.dmg, z.own) } if (z.heal) for (const q of this.alive) if (!q.down && hyp(q.x - z.x, q.y - z.y) < z.r) q.hp = Math.min(this.maxHp(q), q.hp + z.heal) }
+    const hit = z => { for (const m of this.mons) if (m.hp > 0 && hyp(m.x - z.x, m.y - z.y) < z.r + MONS[m.ty].r) { if (z.stun) this.stun(m, z.stun); if (z.chill) m.chill = Math.max(m.chill || 0, z.chill); if (z.curse) m.curse = 1.2; if (z.knock) this.shove(m, z.x, z.y, z.knock); this.hurtMon(m, z.dmg, z.own) } if (z.kind === 'shell' || z.kind === 'bomb') for (const n of this.nodes) if (n.ty === BARREL && n.hp > 0 && hyp(n.x - z.x, n.y - z.y) < z.r) this.blow(n); if (z.heal) for (const q of this.alive) if (!q.down && hyp(q.x - z.x, q.y - z.y) < z.r) q.hp = Math.min(this.maxHp(q), q.hp + z.heal) }
     const all = this.zones; this.zones = []
     for (const z of all) {
-      z.t -= dt
-      if (z.every) { if ((z.beat -= dt) <= 0) { z.beat = z.every; hit(z) } } else if (z.t <= 0) { if (z.kind === 'fan') { const p = this.players.get(z.own); if (p) this.fan(z.own, p.x, p.y, z.fan) } else { hit(z); this.ev.push(['boom', z.kind, Math.round(z.x), Math.round(z.y), Math.round(z.r)]); if (z.burn) this.zone('burn', z.x, z.y, z.r * 0.85, 3, { dmg: z.burn, every: 0.5, own: z.own }) } }
+      z.t -= dt; if (z.follow) { const p = this.players.get(z.own); if (p?.on && !p.down) { z.x = p.x; z.y = p.y } }
+      if (z.every) { if ((z.beat -= dt) <= 0) { z.beat = z.every; hit(z) } } else if (z.t <= 0) { hit(z); this.ev.push(['boom', z.kind, Math.round(z.x), Math.round(z.y), Math.round(z.r)]); if (z.burn) this.zone('burn', z.x, z.y, z.r * 0.85, 3, { dmg: z.burn, every: 0.5, own: z.own }) }
       if (z.t > 0) this.zones.push(z)
     }
   }
   raise(q, part) { q.down = 0; q.rev = 0; q.hp = Math.round(this.maxHp(q) * part); this.ev.push(['raise', q.id]) }
-  dmg(p) { return ROLES[p.role].dmg * (1 + 0.2 * this.up[0] + p.s.dmg + (this.bless > 0 ? 0.35 : 0)) }
+  boost(p) { return (1 + 0.15 * this.up[0] + p.s.dmg + (this.bless > 0 ? 0.35 : 0)) * (p.rage > 0 ? 1.3 : 1) }
+  dmg(p) { return arms(p.role, p.w).dmg * this.boost(p) }
+  power(p) { const W = arms(p.role, p.w); return (W.pow || W.dmg) * this.boost(p) } // sức mạnh của chiêu
 
   shoot(x, y, a, v, range, dmg, team, own, kind, more) {
     this.shots.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: range / v, dmg, team, own, pierce: 0, ...more })
-    this.ev.push(['shot', Math.round(x), Math.round(y), +a.toFixed(2), v, +(range / v).toFixed(2), kind, own])
+    this.ev.push(['shot', Math.round(x), Math.round(y), +a.toFixed(2), v, +(range / v).toFixed(2), kind, own, more?.pierce || 0, more?.main || 0])
   }
 
   spawn(ty, x, y, camp) {
     if (this.mons.length >= MAX_MON) return
-    const D = MONS[ty], n = Math.max(1, this.night)
-    let hp = D.hp * (ty === 3 ? this.factor * 1.175 - 0.525 : 1 + 0.38 * (n - 1)); if (camp) hp *= 1.8
-    const m = { id: this.nid++, ty, x, y, hp, max: hp, cd: 0.5, think: 0, tg: null, camp: camp || null, st: 5, su: 9, tt: 0 }
+    const D = MONS[ty], n = Math.max(1, this.wave)
+    let hp = D.hp * (D.boss ? (this.factor * 1.4 - 0.75) * (1 + 0.045 * n) : grow(n) * this.tough) * this.hard.hp; if (camp) hp *= 1.8
+    const m = { id: this.nid++, ty, x, y, hp, max: hp, cd: 0.5, think: 0, tg: null, camp: camp || null, st: 4, mi: 0, tt: 0 }
     this.mons.push(m); return m
   }
 
@@ -224,29 +315,40 @@ export class Game {
     const p = typeof own === 'number' ? this.players.get(own) : own; let crit = 0
     if (p) {
       const s = p.s; m.mad = 5
+      if (p.whirl > 0) { const v = arms(p.role, p.w).skills[2].v; if (v.leech && !p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.min(d, m.hp) * v.leech) }
       if (s.crit && this.r() < s.crit) { d *= 2; crit = 1 }
       if (s.shatter && m.chill > 0) d *= 1 + s.shatter
       if (s.exec && m.hp < m.max * 0.3) d *= 2
       if (s.leech && !p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.min(d, m.hp) * s.leech)
     }
+    if (m.curse > 0) d *= 1.3
+    if (MONS[m.ty].hard && d < m.max * 0.3) d *= 0.75 // giáp chặn bớt các đòn nhẹ
     m.hp -= d
     this.ev.push(['hit', Math.round(m.x), Math.round(m.y), Math.round(d), crit, m.id, p?.id || 0])
     if (m.hp <= 0) {
       this.stats.kills++
-      let g = 0
-      if (this.r() < (m.roam ? 0.07 : 0.16) || m.camp) { g = 1; this.gem++ }
+      const D = MONS[m.ty]; let g = 0
+      if (D.boss) { g = 1; this.gem += 5 + this.alive.length } else if (this.r() < (m.roam ? 0.06 : 0.1 / Math.sqrt(this.factor)) || m.camp) { g = 1; this.gem++ }
+      const v = D.gold * (m.elite ? 6 : m.camp ? 3 : 1) * (D.boss ? 1 : 1 / this.factor); for (const q of this.players.values()) q.gold += v
       this.ev.push(['die', Math.round(m.x), Math.round(m.y), m.ty, g, m.id])
-      this.gainXp(MONS[m.ty].xp * (m.camp ? 2 : m.elite ? 4 : m.roam ? 0.5 : 1))
-      if (m.ty === 3) this.finish(1)
+      this.gainXp(D.boss ? 20 * this.factor : D.xp * (m.camp ? 2 : m.elite ? 4 : m.roam ? 0.5 : 1))
+      if (D.blow) this.burst(m)
+      if (m.ty === 10) this.finish(1)
     }
   }
+  burst(m) { // Thây Nổ: chết là nổ, hại cả người lẫn tường
+    const D = MONS[m.ty], d = this.bite(m); this.ev.push(['boom', 'gas', Math.round(m.x), Math.round(m.y), D.blow])
+    for (const p of this.alive) if (hyp(p.x - m.x, p.y - m.y) < D.blow) this.hurtPlayer(p, d * 0.8)
+    for (const b of this.builds) if (hyp(b.x - m.x, b.y - m.y) < D.blow) this.hurtBuild(b, d)
+    if (hyp(C - m.x, C - m.y) < D.blow) this.hurtFire(d * 0.6)
+  }
   hurtPlayer(p, d) {
-    if (p.down || !p.on) return
+    if (p.down || !p.on || p.chg) return
     if (p.dash > 0 && p.s.ghost) return
     d *= (1 - p.s.arm) * (p.shield > 0 ? 0.5 : 1)
     if (d >= p.hp && p.s.undying && p.und <= 0) { p.und = 60; p.hp = 1; p.shield = 3; this.ev.push(['undying', p.id]); return }
     p.hp -= d; this.ev.push(['ouch', p.id])
-    if (p.hp <= 0) { p.hp = 0; p.down = RESPAWN; p.rev = 0; p.dash = p.shield = p.whirl = p.hide = 0; this.ev.push(['down', p.id]) }
+    if (p.hp <= 0) { p.hp = 0; p.down = RESPAWN; p.rev = 0; p.dash = p.shield = p.whirl = p.hide = p.rage = p.fren = p.star = 0; this.ev.push(['down', p.id]) }
   }
   hurtFire(d) { this.fire -= d; this.ev.push(['fire']); if (this.fire <= 0) { this.fire = 0; this.finish(2) } }
   hurtBuild(b, d) { b.hp -= d; this.buildsDirty = true; if (b.hp <= 0) this.ev.push(['crash', b.x, b.y]) }
@@ -254,59 +356,77 @@ export class Game {
 
   step() {
     if (this.over) return
-    const dt = STEP; this.time += dt; this.clock(dt); this.day(dt); this.past.push([this.time, new Map(this.mons.map(m => [m.id, [m.x, m.y]]))]); if (this.past.length > 18) this.past.shift()
+    const dt = STEP; this.time += dt; this.clock(dt); this.day(dt); if (this.timers.length) { const due = this.timers.filter(t => t[0] <= this.time); if (due.length) { this.timers = this.timers.filter(t => t[0] > this.time); for (const t of due) t[1]() } }
+    this.sort(); this.past.push([this.time, new Map(this.mons.map(m => [m.id, [m.x, m.y]]))]); if (this.past.length > 18) this.past.shift()
     for (const p of this.players.values()) this.stepPlayer(p, dt)
     for (const m of this.mons) this.stepMon(m, dt)
     this.stepBuilds(dt); this.stepShots(dt); this.stepZones(dt)
     this.stomps = this.stomps.filter(s => {
       if ((s.t -= dt) > 0) return true
-      for (const p of this.alive) if (hyp(p.x - s.x, p.y - s.y) < s.r) this.hurtPlayer(p, 40)
-      for (const b of this.builds) if (hyp(b.x - s.x, b.y - s.y) < s.r) this.hurtBuild(b, 90)
-      if (hyp(C - s.x, C - s.y) < s.r + 20) this.hurtFire(50)
+      for (const p of this.alive) if (hyp(p.x - s.x, p.y - s.y) < s.r) this.hurtPlayer(p, s.d)
+      for (const b of this.builds) if (hyp(b.x - s.x, b.y - s.y) < s.r) this.hurtBuild(b, s.d * 2.2)
+      if (hyp(C - s.x, C - s.y) < s.r + 20) this.hurtFire(s.d)
+      s.then?.()
       return false
     })
     this.mons = this.mons.filter(m => m.hp > 0)
     const n = this.builds.length; this.builds = this.builds.filter(b => b.hp > 0); if (n !== this.builds.length) this.buildsDirty = true
   }
 
+  // Chia quái vào ô lưới để tìm hàng xóm nhanh, vì đợt cuối có hơn trăm con
+  sort() { const g = this.grid = new Map(); for (const m of this.mons) { const k = (m.x / 52 | 0) * 1000 + (m.y / 52 | 0), l = g.get(k); l ? l.push(m) : g.set(k, [m]) } }
+
   clock(dt) {
-    this.left -= dt
-    if (this.phase === 0 && this.left <= 0) {
-      this.phase = 1; this.night++; for (const m of this.mons) m.roam = 0; this.left = NIGHT
-      this.queue = Math.round((10 + this.night * 7.5) * this.factor); this.spawnT = 1
-      this.dirs = [0, 1, 2].slice(0, 1 + (this.night > 1) + (this.night > 4)).map(() => this.r() * 6.283)
-      this.gap = NIGHT * 0.65 / this.queue
-      this.ev.push(['night', this.night])
-      if (this.night === NIGHTS) { const p = this.edge(); this.spawn(3, p[0], p[1]); this.ev.push(['boss']) }
-    } else if (this.phase === 1) {
-      if (this.queue > 0 && (this.spawnT -= dt) <= 0) {
-        this.spawnT = this.gap; this.queue--
-        const p = this.edge(), q = this.r(), n = this.night
-        this.spawn(n > 2 && q > 0.9 ? 4 : n > 2 && q < 0.22 ? 2 : n > 1 && q < 0.52 ? 1 : 0, p[0], p[1])
-      }
-      if (this.night === NIGHTS) { this.left = Math.max(0, this.left); return } // đêm cuối chỉ kết thúc khi hạ trùm
-      if (this.queue <= 0 && this.left > 4 && !this.mons.some(m => !m.camp)) this.left = 4 // dọn sạch sớm thì trời sáng sớm
-      if (this.left <= 0) {
-        this.phase = 0; this.quests = []; this.roamT = 7; this.questT = 6; this.left = DAY; this.queue = 0
-        for (const m of this.mons) if (!m.camp) { m.hp = 0; this.ev.push(['die', Math.round(m.x), Math.round(m.y), m.ty, 0, m.id]) }
-        for (const p of this.alive) if (p.down) this.raise(p, 0.6)
-        this.regrow(); this.ev.push(['day', this.night]); this.gainXp((8 + this.night) * this.factor)
-      }
+    this.left -= dt; const wild = () => this.mons.some(m => !m.camp && !m.roam)
+    if (this.phase === 0) { if (this.left <= 0) { this.phase = 1; this.quests = this.quests.filter(q => q.st); this.nextWave() } return }
+    const n = this.wave, k = kindOf(n), boss = !k
+    if (this.queue > 0 && (this.spawnT -= dt) <= 0 && this.mons.length < MAX_MON - 6) {
+      this.spawnT = this.gap; const c = Math.min(this.queue, this.clump); this.queue -= c; const p = this.edge()
+      for (let i = 0; i < c; i++) this.spawn(this.pickMon(n, k), p[0] + (this.r() - 0.5) * 90, p[1] + (this.r() - 0.5) * 90)
     }
+    if (boss) { // đợt trùm chỉ kết thúc khi hạ trùm. Kéo dài quá thì trùm nổi điên
+      this.left = Math.max(0, this.left); this.bossT += dt
+      if (this.queue <= 0 && (this.soft -= dt) <= 0) { this.soft = 5.5; this.queue = Math.round(1 + this.factor * (1 + n * 0.03)) }
+      if (this.bossT > 100 && !this.mad) { this.mad = 1; this.ev.push(['mad']) }
+      if (this.mons.some(m => MONS[m.ty].boss)) return
+      this.phase = 0; this.left = DAY; this.queue = 0; this.quests = []; this.roamT = 7; this.questT = 5
+      for (const m of this.mons) if (!m.camp) { m.hp = 0; this.ev.push(['die', Math.round(m.x), Math.round(m.y), m.ty, 0, m.id]) }
+      for (const p of this.alive) if (p.down) this.raise(p, 0.6)
+      this.fire = Math.min(FIRE_MAX, this.fire + 150); this.regrow(); this.reward(2); this.ev.push(['day', n]); return
+    }
+    if (this.queue <= 0 && this.left > 4 && !wild()) this.left = 4 // dọn sạch sớm thì đợt sau tới sớm
+    if (this.left <= 0) { this.reward(1); this.nextWave() }
+  }
+  reward(k) { const n = this.wave; this.gainXp((2 + n * 0.25) * this.factor * k); this.wood += 4 + Math.round(this.alive.length * 2 * k); this.stone += 3 + Math.round(this.alive.length * 1.5 * k); for (const p of this.players.values()) p.gold += (5 + n * 0.5) * k; this.treeDirty = true }
+  nextWave() {
+    const n = ++this.wave, k = kindOf(n), f = this.crowd; this.left = WAVE; this.spawnT = 0.6; this.bossT = this.mad = 0; this.soft = 9
+    this.queue = Math.round((10 + n * 1.6) * f * this.hard.num * [0.6, 1, 1.1, 1.7, 0.85][k]); if (n < 4) this.queue = Math.round(this.queue * (0.6 + n * 0.1))
+    const D = k === 3 ? 6 : Math.min(4, 1 + (n > 2) + (n > 11) + (n > 21)), a = this.r() * 6.283; this.dirs = Array.from({ length: D }, (_, i) => k === 3 ? a + i * 1.047 : this.r() * 6.283)
+    this.clump = Math.max(1, Math.round(this.queue / 11)); this.gap = WAVE * 0.6 / Math.ceil(this.queue / this.clump)
+    this.ev.push(['wave', n, k])
+    if (!k) { const L = BOSS[n]; L.forEach((ty, i) => { const p = this.edge(); const m = this.spawn(ty, p[0], p[1]) || (this.mons.splice(this.mons.findIndex(m => !MONS[m.ty].boss), 1), this.spawn(ty, p[0], p[1])); m.st = 3 + i * 1.6 }); this.ev.push(['boss', ...L]) }
+  }
+  pickMon(n, k) {
+    const q = this.r()
+    if (k === 2) return q < 0.72 ? 1 : n > 6 && q < 0.86 ? 5 : 0
+    if (k === 3) return q < 0.7 ? 0 : q < 0.85 ? 1 : n > 7 ? 5 : 0
+    if (k === 4) return q < 0.16 + n * 0.003 ? 4 : q < 0.36 ? 2 : n > 7 && q < 0.68 ? 6 : q < 0.8 ? 1 : 0
+    return n > 8 && q > 0.93 ? 4 : n > 3 && q < 0.13 ? 2 : n > 7 && q < 0.24 ? 5 : n > 11 && q < 0.4 ? 6 : n > 1 && q < 0.6 ? 1 : 0
   }
   // ---------- Ban ngày: quái đi săn và sự kiện ----------
   day(dt) {
     if (this.bless > 0) this.bless -= dt
-    if (this.phase === 0 && this.left > 7) {
+    const n = this.wave, rest = this.phase === 0
+    if (rest && this.left > 7) {
       const busy = this.quests.some(q => q.st) || this.mons.some(m => m.roam && this.alive.some(p => hyp(p.x - m.x, p.y - m.y) < 700))
       this.calm = busy ? 0 : (this.calm || 0) + dt; if (this.calm > 6) this.roamT = Math.min(this.roamT, 0) // yên quá 6 giây thì thả tốp mới
       if ((this.roamT -= dt) <= 0) { // tốp nhỏ lần theo người chơi, luân phiên từng người
-        this.roamT = (12 - Math.min(4, this.night)) * (0.8 + this.r() * 0.5)
+        this.roamT = (12 - Math.min(5, n / 6)) * (0.8 + this.r() * 0.5)
         const who = this.alive.filter(p => !p.down), roam = this.mons.filter(m => m.roam).length
-        if (who.length && roam < 4 + this.factor * 4) { const n = 1 + Math.round(this.r() * 1.5 + this.factor * 0.7); this.pack(who[Math.floor(this.r() * who.length)], n, () => { const q = this.r(); return this.night > 2 && q > 0.93 ? 4 : this.night > 1 && q < 0.18 ? 2 : q < 0.45 && this.night ? 1 : 0 }) }
+        if (who.length && roam < 4 + this.factor * 4) { const n = 1 + Math.round(this.r() * 1.5 + this.factor * 0.7); this.pack(who[Math.floor(this.r() * who.length)], n, () => { const q = this.r(); return n > 9 && q > 0.93 ? 4 : n > 4 && q < 0.18 ? 2 : q < 0.45 && n ? 1 : 0 }) }
       }
-      if (!this.quests.length && this.left > 24 && (this.questT -= dt) <= 0) this.newQuest()
     }
+    if (!this.quests.length && (rest ? this.left > 20 : kindOf(n) && n < WAVES) && (this.questT -= dt) <= 0) { this.newQuest(); if (!rest) this.questT += 26 } // trong đợt cũng có sự kiện, ai dư sức thì ra lấy
     this.quests = this.quests.filter(q => this.stepQuest(q, dt))
   }
   // Thả một tốp ngoài tầm nhìn, cùng một hướng
@@ -320,24 +440,23 @@ export class Game {
     return out
   }
   newQuest() {
-    let k; do k = Math.floor(this.r() * (this.night ? 4 : 3)); while (k === this.lastQ); this.lastQ = k
+    let k; do k = Math.floor(this.r() * (this.wave ? 4 : 3)); while (k === this.lastQ); this.lastQ = k
     const who = this.alive.filter(p => !p.down), p = who[Math.floor(this.r() * who.length)]; if (!p) return
     this.questT = 12 + this.r() * 8; let x = 0, y = 0
     for (let i = 0; i < 40; i++) { const a = this.r() * 6.283, d = 330 + this.r() * 200; x = Math.round(p.x + Math.cos(a) * d); y = Math.round(p.y + Math.sin(a) * d); if (x > 120 && y > 120 && x < SIZE - 120 && y < SIZE - 120 && hyp(x - C, y - C) > 260 && this.nodes.every(n => n.hp <= 0 && n.ty !== POND || hyp(n.x - x, n.y - y) > n.r + 34)) break; if (i === 39) return }
     const q = { id: this.nid++, k, x, y, st: 0, prog: 0, wait: QUESTS[k].wait, mobs: [], t: 0 }
-    if (k === 2) { const n = Math.max(1, this.night), m = this.spawn(n > 2 ? 4 : this.r() < 0.5 ? 0 : 1, x, y); if (!m) return; m.elite = m.roam = 1; m.hp = m.max = m.hp * (n > 2 ? 2.2 : 6) * (0.6 + 0.4 * this.factor); q.mobs = [m, this.spawn(0, x + 40, y), this.spawn(n > 1 ? 1 : 0, x - 40, y)].filter(Boolean); for (const o of q.mobs) o.roam = 1; q.st = 1 }
-    if (k === 3) { q.mobs = this.pack(p, Math.round(2 + this.factor * 1.6 + this.night * 0.4), () => 1, 700); if (!q.mobs.length) return; q.x = Math.round(q.mobs[0].x); q.y = Math.round(q.mobs[0].y); q.st = 1 }
+    if (k === 2) { const n = Math.max(1, this.wave), m = this.spawn(n > 5 ? 4 : this.r() < 0.5 ? 0 : 1, x, y); if (!m) return; m.elite = m.roam = 1; m.hp = m.max = m.hp * (n > 5 ? 2.2 : 6) * (0.6 + 0.4 * this.factor); q.mobs = [m, this.spawn(0, x + 40, y), this.spawn(n > 1 ? 1 : 0, x - 40, y)].filter(Boolean); for (const o of q.mobs) o.roam = 1; q.st = 1 }
+    if (k === 3) { q.mobs = this.pack(p, Math.round(2 + this.factor * 1.6 + this.wave * 0.1), () => 1, 700); if (!q.mobs.length) return; q.x = Math.round(q.mobs[0].x); q.y = Math.round(q.mobs[0].y); q.st = 1 }
     this.quests.push(q); this.ev.push(['quest', k, 0, q.x, q.y])
   }
   ringMobs(q, n, ty) { for (let i = 0, a = this.r() * 6.283; i < n; i++) { const x = q.x + Math.cos(a + i * 6.283 / n) * 190, y = q.y + Math.sin(a + i * 6.283 / n) * 190, m = this.spawn(ty(i), x, y); if (m) { m.roam = 1; q.mobs.push(m); this.ev.push(['rise', Math.round(x), Math.round(y)]) } } }
   stepQuest(q, dt) {
-    const near = q.k < 2 ? this.alive.filter(p => !p.down && hyp(p.x - q.x, p.y - q.y) < QUESTS[q.k].r) : [], n = Math.max(1, this.night), dead = q.mobs.every(m => m.hp <= 0)
-    const end = ok => { this.ev.push(['quest', q.k, ok ? 1 : 2, q.x, q.y]); if (ok) { this.gainXp((3 + n) * this.factor); for (const p of this.alive) if (!p.down) p.hp = Math.min(this.maxHp(p), p.hp + 25) } return false }
-    if (this.phase === 1 && q.k < 2) return end(0)
+    const near = q.k < 2 ? this.alive.filter(p => !p.down && hyp(p.x - q.x, p.y - q.y) < QUESTS[q.k].r) : [], n = 1 + this.wave / 5, dead = q.mobs.every(m => m.hp <= 0)
+    const end = ok => { this.ev.push(['quest', q.k, ok ? 1 : 2, q.x, q.y]); if (ok) { this.gainXp((3 + n) * this.factor); for (const p of this.alive) { if (!p.down) p.hp = Math.min(this.maxHp(p), p.hp + 25); p.gold += 8 + this.wave * 0.6 } } return false }
     if (q.st === 0 && !near.length) { q.wait -= dt; return q.wait > 0 || end(0) }
     if (q.k === 0) {
       if (q.st === 0) { q.st = 1; this.ringMobs(q, Math.round(2 + this.factor), () => 0); this.ev.push(['quest', 0, 3, q.x, q.y]) }
-      else if (dead) { if (q.st === 1) { q.st = 2; this.ringMobs(q, Math.round(2 + this.factor * 1.3), i => n > 2 && !i ? 4 : i % 2) } else { this.gem += 2 + this.alive.length; this.wood += 6; return end(1) } }
+      else if (dead) { if (q.st === 1) { q.st = 2; this.ringMobs(q, Math.round(2 + this.factor * 1.3), i => n > 2.4 && !i ? 4 : i % 2) } else { this.gem += 2 + this.alive.length; this.wood += 6; return end(1) } }
     }
     if (q.k === 1) {
       q.st = 1; if (near.length) q.prog += dt / 7; else if ((q.prog -= dt / 14) < 0) { q.prog = 0; q.st = 0 }
@@ -348,11 +467,11 @@ export class Game {
     return true
   }
   edge() {
-    const a = this.dirs[Math.floor(this.r() * this.dirs.length)] + (this.r() - 0.5) * 0.7, d = 720 + this.r() * 130
+    const a = this.dirs[Math.floor(this.r() * this.dirs.length)] + (this.r() - 0.5) * 0.7, d = 720 + this.r() * 110
     return [C + Math.cos(a) * d, C + Math.sin(a) * d]
   }
   regrow() {
-    for (const [ty, k] of [[TREE, 34], [ROCK, 16], [CHEST, 3]]) {
+    for (const [ty, k] of [[TREE, 34], [ROCK, 16], [CHEST, 4], [BARREL, 9]]) {
       const dead = this.nodes.filter(n => n.ty === ty && n.hp <= 0)
       for (let i = 0; i < k && dead.length; i++) {
         const n = dead.splice(Math.floor(this.r() * dead.length), 1)[0]
@@ -364,12 +483,22 @@ export class Game {
 
   stepPlayer(p, dt) {
     if (!p.on) return
-    for (const k of ['cd', 'shield', 'dash', 'whirl', 'hide', 'und']) if (p[k] > 0) p[k] -= dt
+    for (const k of ['cd', 'shield', 'dash', 'whirl', 'hide', 'und', 'rage', 'fren', 'star', 'swap', 'tp']) if (p[k] > 0) p[k] -= dt
     for (let k = 0; k < 3; k++) if (p.cds[k] > 0) p.cds[k] -= dt
-    if ((p.whirl > 0 || p.dash > 0 && p.s.ghost) && (p.beat -= dt) <= 0) {
-      p.beat = 0.3; const w = p.whirl > 0, c = w && calc(p.role, 2, p.s, this.dmg(p)), r = w ? c.r : 48, dm = w ? c.dmg : this.dmg(p) * 1.2
-      if (w && c.top) for (const m of this.mons) { const d = hyp(m.x - p.x, m.y - p.y); if (m.ty !== 3 && d < 190 && d > 46) { m.x += (p.x - m.x) / d * 16; m.y += (p.y - m.y) / d * 16 } }
-      for (const m of this.mons) if (m.hp > 0 && hyp(m.x - p.x, m.y - p.y) < r + MONS[m.ty].r) this.hurtMon(m, dm, p)
+    const W = arms(p.role, p.w)
+    if (p.chg) { // lao tới húc văng quái
+      const g = p.chg; for (let i = 0; i < 2; i++) moveBody(p, Math.cos(g.a), Math.sin(g.a), 420, this.nodes)
+      for (const m of this.mons) if (m.hp > 0 && !g.hit.includes(m.id) && hyp(m.x - p.x, m.y - p.y) < g.c.r + MONS[m.ty].r) { g.hit.push(m.id); this.hurtMon(m, g.c.dmg, p); this.shove(m, p.x, p.y, 60); this.stun(m, 0.6) }
+      if ((g.t -= dt) <= 0) p.chg = null
+    }
+    if ((p.whirl > 0 || p.star > 0 || p.dash > 0 && p.s.ghost) && (p.beat -= dt) <= 0) {
+      p.beat = 0.3; const w = p.whirl > 0, c = (w || p.star > 0) && calc(p.role, 2, p.s, this.power(p)); if (c) p.beat = c.every
+      if (p.star > 0) this.volley(p, this.r() * 6, { ...c, ring: 1, v: 480, look: 4 })
+      else {
+        const r = w ? c.r : 48, dm = w ? c.dmg : this.dmg(p) * 1.2
+        if (w && c.pull) for (const m of this.mons) { const d = hyp(m.x - p.x, m.y - p.y); if (!MONS[m.ty].boss && d < c.r + 95 && d > 46) { m.x += (p.x - m.x) / d * 16; m.y += (p.y - m.y) / d * 16 } }
+        for (const m of this.mons) if (m.hp > 0 && hyp(m.x - p.x, m.y - p.y) < r + MONS[m.ty].r) this.hurtMon(m, dm, p)
+      }
     }
     p.budget = Math.min(12, p.budget + (p.q.length > 4 ? 1.25 : 1)) // rút dần hàng chờ sau khi mạng khựng
     while (p.q.length && p.budget >= 1) {
@@ -395,36 +524,47 @@ export class Game {
   back(p) { return Math.max(0, Math.min(0.45, this.time - (p.seen ?? this.time))) }
   at(m, ago) { return ago > 0.02 && this.past[Math.max(0, this.past.length - 1 - Math.round(ago / STEP))]?.[1].get(m.id) || [m.x, m.y] }
   attack(p) {
-    const R = ROLES[p.role], s = p.s; p.cd = R.cd / (1 + s.aspd)
+    const W = arms(p.role, p.w), s = p.s, ago = this.back(p), fr = p.fren > 0; p.cd = W.cd / (1 + s.aspd) / (fr ? 2 : 1)
     let dm = this.dmg(p); if (p.hide > 0) { dm *= 2 + s.r; p.hide = 0 }
     this.ev.push(['swing', p.id])
-    if (R.shot) for (const o of s.multi ? [-0.13, 0, 0.13] : [0]) this.shoot(p.x, p.y, p.aim + o, R.shot, R.range * (1 + s.rng), dm * (o ? 0.6 : 1), 0, p.id, p.role === 3 ? 1 : 0, { pierce: s.pierce, ago: this.back(p) })
-    else for (const m of this.mons) {
-      const [qx, qy] = this.at(m, this.back(p)), d = hyp(qx - p.x, qy - p.y) - MONS[m.ty].r
-      if (d < R.reach && (d < 14 || angDiff(Math.atan2(qy - p.y, qx - p.x), p.aim) < R.arc)) {
-        this.hurtMon(m, dm, p); if (s.poison) { m.pois = 4; m.poisD = s.poison; m.poisBy = p.id }
-        if (m.ty < 3 && !m.elite) { const l = hyp(m.x - p.x, m.y - p.y) || 1; m.x += (m.x - p.x) / l * 12; m.y += (m.y - p.y) / l * 12 }
+    if (W.shot) for (const o of s.multi ? [-0.13, 0, 0.13] : [0]) this.shoot(p.x, p.y, p.aim + o + (W.spread ? (this.r() - 0.5) * 2 * W.spread : 0), W.shot, W.range * (1 + s.rng), dm * (o ? 0.6 : 1), 0, p.id, W.look || 0, { pierce: s.pierce + (W.pierce || 0) + (fr && s.r >= 3 ? 1 : 0), ago, main: 1 })
+    else if (W.chain) this.arc(p.x, p.y, W.range, W.chain, dm, p, p.aim)
+    else { let n = 0; for (const m of this.mons) {
+      const [qx, qy] = this.at(m, ago), d = hyp(qx - p.x, qy - p.y) - MONS[m.ty].r
+      if (d < W.reach && (d < 14 || angDiff(Math.atan2(qy - p.y, qx - p.x), p.aim) < W.arc)) {
+        n++; this.hurtMon(m, dm, p); if (s.poison) { m.pois = 4; m.poisD = s.poison * (1 + this.wave * 0.03); m.poisBy = p.id }
+        this.shove(m, p.x, p.y, W.dmg > 20 ? 18 : 12)
       }
-    }
+    } if (n && W.mend) for (const q of this.alive) if (!q.down && hyp(q.x - p.x, q.y - p.y) < 170) q.hp = Math.min(this.maxHp(q), q.hp + W.mend * Math.min(n, 4)) }
     const n = nodeInReach(this.nodes, p.x, p.y, p.aim); if (!n) return
+    if (n.ty === BARREL) { n.by = p.id; return this.blow(n) }
+    if (W.cd < 0.3 && (p.dig = (p.dig || 0) + W.cd) < 0.45) return; p.dig = 0 // vũ khí bắn nhanh không được gom đồ nhanh hơn
     n.hp--; const x = (p.role === 4 ? 3 : 2) + s.gath
     if (n.ty === TREE) this.wood += x
     if (n.ty === ROCK) this.stone += x
     if (n.ty === CHEST) this.gem += p.role === 4 ? 4 : 3
     this.ev.push(['node', n.id, n.hp, n.ty === CHEST ? (p.role === 4 ? 4 : 3) : x])
   }
+  arc(x, y, r, n, dm, own, aim) { // sét lan từ con này sang con kia
+    const path = [Math.round(x), Math.round(y)], hit = []; let cx = x, cy = y, reach = r
+    while (hit.length < n) { let best = null, bd = reach; for (const m of this.mons) { if (m.hp <= 0 || hit.includes(m)) continue; const d = hyp(m.x - cx, m.y - cy) - MONS[m.ty].r; if (d < bd && (hit.length || aim === undefined || d < 30 || angDiff(Math.atan2(m.y - cy, m.x - cx), aim) < 0.8)) { bd = d; best = m } } if (!best) break; hit.push(best); cx = best.x; cy = best.y; path.push(Math.round(cx), Math.round(cy)); reach = 135 }
+    if (hit.length) this.ev.push(['arc', ...path]); for (const m of hit) this.hurtMon(m, dm, own); return hit.length
+  }
 
   stepMon(m, dt) {
     if (m.hp <= 0) return
     const D = MONS[m.ty]
     if (m.pois > 0) { m.pois -= dt; m.poisT = (m.poisT || 0) - dt; if (m.poisT <= 0) { m.poisT = 1; this.hurtMon(m, m.poisD, m.poisBy); if (m.hp <= 0) return } }
+    if (m.curse > 0) m.curse -= dt
     if (m.stun > 0) { m.stun -= dt; return }
-    const slow = m.chill > 0 ? (m.chill -= dt, m.ty === 3 ? 0.8 : 0.45) : 1
+    if (m.run) return this.rush(m, dt)
+    const slow = m.chill > 0 ? (m.chill -= dt, D.boss ? 0.8 : 0.45) : 1
     if (m.wind > 0) { // đang vung tay: đứng lại, hết đà mới tính trúng nên né được
       if ((m.wind -= dt * slow) > 0) return
-      const t = m.wt, dm = D.dmg * (1.15 + 0.1 * this.night) * (m.elite ? 1.5 : 1)
+      const t = m.wt, dm = this.bite(m)
+      if (D.blow) { m.hp = 0; this.ev.push(['die', Math.round(m.x), Math.round(m.y), m.ty, 0, m.id]); return this.burst(m) }
       if (D.range) { if (t) this.shoot(m.x, m.y, Math.atan2(t.y - m.y, t.x - m.x), 260, D.range + 80, dm, 1, 0, 2) }
-      else if (t === FIRE) this.hurtFire(m.ty === 3 ? dm * 0.4 : dm)
+      else if (t === FIRE) this.hurtFire(D.boss ? dm * 0.5 : dm)
       else if (t?.k !== undefined) { if (t.hp > 0) this.hurtBuild(t, dm * 1.6) }
       else if (t && t.on && !t.down && hyp(t.x - m.x, t.y - m.y) < D.r + 13 + 24) { this.hurtPlayer(t, dm); if (t.s.thorn) this.hurtMon(m, t.s.thorn, t) }
       return
@@ -438,13 +578,13 @@ export class Game {
     if (m.camp && !t) { if (hyp(m.x - m.camp[0], m.y - m.camp[1]) > 90) t = { x: m.camp[0], y: m.camp[1], home: 1 }; else return }
     const fx = t.x - m.x, fy = t.y - m.y, d = hyp(fx, fy) || 1
     const tr = t === FIRE ? 30 : t.k !== undefined ? 20 : 13, gap = d - tr - D.r
-    if (m.ty === 3) this.boss(m, dt)
+    if (D.boss) this.boss(m, dt)
     const reach = D.range || 8
     if (gap > reach) {
       let vx = fx / d, vy = fy / d
       // bầy quái tự tách nhau ra
-      for (const o of this.mons) if (o !== m) { const ax = m.x - o.x, ay = m.y - o.y; if (Math.abs(ax) < 26 && Math.abs(ay) < 26) { const l = hyp(ax, ay) || 1; if (l < 26) { vx += ax / l * 0.5; vy += ay / l * 0.5 } } }
-      m.x += vx * D.spd * slow * dt; m.y += vy * D.spd * slow * dt
+      const gx = m.x / 52 | 0, gy = m.y / 52 | 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const l = this.grid.get((gx + i) * 1000 + gy + j); if (l) for (const o of l) if (o !== m) { const ax = m.x - o.x, ay = m.y - o.y; const w = Math.min(50, (D.r + MONS[o.ty].r) * 0.85); if (Math.abs(ax) < w && Math.abs(ay) < w) { const l = hyp(ax, ay) || 1; if (l < w) { vx += ax / l * 0.5; vy += ay / l * 0.5 } } } }
+      const sp = D.spd * slow * (D.boss ? 1 + 0.35 * (this.mad || 0) : 1 + Math.min(0.25, this.wave * 0.006)); m.x += vx * sp * dt; m.y += vy * sp * dt
       for (const n of this.nodes) if (n.ty === POND) {
         const ax = m.x - n.x, ay = m.y - n.y, l = hyp(ax, ay), r = n.r + D.r
         if (l < r) { m.x = n.x + ax / l * r - ay / l * D.spd * dt; m.y = n.y + ay / l * r + ax / l * D.spd * dt }
@@ -454,11 +594,11 @@ export class Game {
         const ax = m.x - b.x, ay = m.y - b.y, r = 18 + D.r
         if (Math.abs(ax) >= r || Math.abs(ay) >= r) continue
         const l = hyp(ax, ay) || 1
-        if (l < r) { m.x = b.x + ax / l * r; m.y = b.y + ay / l * r; if (m.cd <= 0) { m.cd = 1; this.ev.push(['atk', m.id]); this.hurtBuild(b, D.dmg * 1.6) } }
+        if (l < r) { m.x = b.x + ax / l * r; m.y = b.y + ay / l * r; if (m.cd <= 0) { m.cd = 1; this.ev.push(['atk', m.id]); if (D.blow) { m.wind = 0.3; m.wt = b } else this.hurtBuild(b, this.bite(m) * 1.5) } }
       }
     } else if (m.cd <= 0 && !t.home) {
-      m.cd = D.range ? 1.8 : m.ty === 4 ? 1.4 : 1; this.ev.push(['atk', m.id])
-      m.wind = m.ty === 3 ? 0.42 : m.ty === 4 ? 0.38 : m.ty === 1 ? 0.2 : 0.28; m.wt = t; m.cd -= m.wind
+      m.cd = D.range ? 1.8 : m.ty === 4 || D.boss ? 1.4 : 1; this.ev.push(['atk', m.id])
+      m.wind = D.boss || D.blow ? 0.42 : m.ty === 4 ? 0.38 : m.ty === 1 ? 0.2 : 0.28; m.wt = t; m.cd -= m.wind
     }
   }
   pick(m) {
@@ -469,36 +609,54 @@ export class Game {
       return best
     }
     if (m.roam) { let best = null, bd = 1300; for (const p of this.alive) if (!p.down && !(p.hide > 0)) { const d = hyp(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; best = p } } return best }
-    let best = FIRE, bd = m.ty === 1 ? 460 : m.ty === 3 ? 130 : 170
+    let best = FIRE, bd = m.ty === 1 ? 460 : MONS[m.ty].boss ? 210 : 170
     for (const p of this.alive) if (!p.down && !(p.hide > 0)) { const d = hyp(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; best = p } }
     if (m.ty === 2 && best === FIRE) { bd = 380; for (const b of this.builds) if (b.k !== 2) { const d = hyp(b.x - m.x, b.y - m.y); if (d < bd) { bd = d; best = b } } }
     if (best.k !== undefined && best.hp <= 0) return FIRE
     return best
   }
+  bite(m) { return MONS[m.ty].dmg * this.hard.dmg * bite(Math.max(1, this.wave)) * (m.elite ? 1.5 : 1) * (this.mad && MONS[m.ty].boss ? 1.5 : 1) }
+  circle(x, y, r, t, d, then) { this.stomps.push({ x, y, r, t, d, then }); this.ev.push(['stomp', Math.round(x), Math.round(y), r, t]) }
+  // Mỗi trùm lần lượt tung các đòn trong danh sách. Dưới nửa máu thì ra đòn nhanh hơn
   boss(m, dt) {
-    if ((m.st -= dt) <= 0) {
-      m.st = 6; let tx = m.x, ty = m.y, bd = 330
-      for (const p of this.alive) if (!p.down) { const d = hyp(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; tx = p.x; ty = p.y } }
-      this.stomps.push({ x: tx, y: ty, r: 115, t: 1.4 }); this.ev.push(['stomp', Math.round(tx), Math.round(ty), 115, 1.4])
-    }
-    if ((m.su -= dt) <= 0) { m.su = 13; for (let i = 0; i < 1 + Math.round(this.factor); i++) this.spawn(i % 2, m.x + Math.cos(i * 2) * 60, m.y + Math.sin(i * 2) * 60) }
+    if ((m.st -= dt) > 0) return
+    const D = MONS[m.ty], d = this.bite(m) * 1.05, low = m.hp < m.max / 2, who = this.alive.filter(p => !p.down).sort((a, b) => hyp(a.x - m.x, a.y - m.y) - hyp(b.x - m.x, b.y - m.y)), p = who[0], near = p && hyp(p.x - m.x, p.y - m.y) < 480 ? p : null, X = near ? near.x : m.x + (C - m.x) * 0.3, Y = near ? near.y : m.y + (C - m.y) * 0.3
+    let op = D.boss[m.mi++ % D.boss.length]; m.st = (low ? 3.1 : 4.6) * (this.mad ? 0.7 : 1); this.ev.push(['atk', m.id])
+    if (op === 'stomp') { this.circle(X, Y, 118, 1.25, d); if (low) for (let i = 0; i < 4; i++) this.circle(X + Math.cos(i * 1.57 + 0.8) * 185, Y + Math.sin(i * 1.57 + 0.8) * 185, 80, 1.6, d * 0.8) }
+    if (op === 'ring') for (let j = 0; j < (low ? 2 : 1); j++) this.later(j * 0.55, () => { if (m.hp > 0) for (let i = 0, n = 14; i < n; i++) this.shoot(m.x, m.y, (i + j / 2) * 6.283 / n, 210, 520, d * 0.6, 1, 0, 2) })
+    if (op === 'aim') for (let j = 0; j < (low ? 5 : 3); j++) this.later(0.25 + j * 0.28, () => { if (m.hp > 0) { const q = who.find(q => !q.down) || { x: C, y: C }, a = Math.atan2(q.y - m.y, q.x - m.x); for (const o of [-0.18, 0, 0.18]) this.shoot(m.x, m.y, a + o, 330, 560, d * 0.6, 1, 0, 2) } })
+    if (op === 'meteor') { for (const q of who) this.circle(q.x, q.y, 92, 1.5, d); for (let i = 0; i < 3 + this.factor * (low ? 3 : 1.5); i++) this.circle(X + (this.r() - 0.5) * 620, Y + (this.r() - 0.5) * 620, 92, 1.4 + this.r() * 0.9, d) }
+    if (op === 'summon') for (let i = 0; i < 2 + Math.round(this.factor * (low ? 2 : 1.3)); i++) { const x = m.x + Math.cos(i * 2) * 75, y = m.y + Math.sin(i * 2) * 75; if (this.spawn(m.ty === 8 ? 1 : m.ty === 9 ? (i % 3 ? 0 : 2) : i % 2, x, y)) this.ev.push(['rise', Math.round(x), Math.round(y)]) }
+    if (op === 'charge') { const a = Math.atan2(Y - m.y, X - m.x), l = Math.min(520, hyp(X - m.x, Y - m.y) + 130); m.run = { w: 0.85, t: l / 620, a, hit: [], d }; this.ev.push(['line', Math.round(m.x), Math.round(m.y), +a.toFixed(2), Math.round(l), MONS[m.ty].r + 12, 0.85]) }
+    if (op === 'leap') { this.circle(X, Y, 112, 0.95, d, () => { if (m.hp > 0) { m.x = X; m.y = Y } }); m.run = { w: 0.95, t: 0, up: 1, hit: [] }; this.ev.push(['jump', m.id, 0.95, Math.round(X), Math.round(Y)]) }
+  }
+  rush(m, dt) { // trùm lấy đà rồi lao thẳng, húc mọi thứ trên đường
+    const g = m.run; if ((g.w -= dt) > 0) return
+    if ((g.t -= dt) <= 0) { m.run = null; return }
+    m.x += Math.cos(g.a) * 620 * dt; m.y += Math.sin(g.a) * 620 * dt; const r = MONS[m.ty].r + 18
+    for (const p of this.alive) if (!g.hit.includes(p) && hyp(p.x - m.x, p.y - m.y) < r) { g.hit.push(p); this.hurtPlayer(p, g.d) }
+    for (const b of this.builds) if (!g.hit.includes(b) && hyp(b.x - m.x, b.y - m.y) < r + 10) { g.hit.push(b); this.hurtBuild(b, g.d * 3) }
+    if (!g.fire && hyp(C - m.x, C - m.y) < r + 20) { g.fire = 1; this.hurtFire(g.d) }
   }
 
   stepBuilds(dt) {
     for (const b of this.builds) {
       if (b.ttl && (b.ttl -= dt) <= 0) { b.hp = 0; continue }
+      if (b.fast > 0) b.fast -= dt
       if (b.k === 0 || (b.cd -= dt) > 0) continue
       if (b.k !== 2) {
-        const T = BUILDS[b.k]
+        const B = BUILDS[b.k], T = b.k === 1 ? TOWER[b.lv] : B, y = b.y - 14
         let best = null, bd = T.range
-        for (const m of this.mons) { const d = hyp(m.x - b.x, m.y - b.y); if (d < bd) { bd = d; best = m } }
-        if (best) {
-          const boss = b.k === 1 && this.alive.some(p => p.s.fort && !p.down && hyp(p.x - b.x, p.y - b.y) < 280), y = b.y - 14
-          b.cd = T.cd / (boss ? 1.5 : 1); for (const o of b.balls > 1 ? [-0.12, 0.12] : [0]) this.shoot(b.x, y, Math.atan2(best.y - y, best.x - b.x) + o, b.k === 1 ? 620 : 420, T.range + 60, b.k === 1 ? T.dmg * (1 + 0.25 * this.up[2]) : b.dmg, 0, b.k === 1 ? 0 : b.own, b.k === 1 ? 0 : 5)
-        } else b.cd = 0.15
+        for (const m of this.mons) if (m.hp > 0) { const d = hyp(m.x - b.x, m.y - b.y); if (d < bd) { bd = d; best = m } }
+        if (!best) { b.cd = 0.15; continue }
+        const fort = b.k === 1 && this.alive.some(p => p.s.fort && !p.down && hyp(p.x - b.x, p.y - b.y) < 280)
+        b.cd = B.cd / (fort ? 1.5 : 1) / (b.fast > 0 ? 2 : 1)
+        if (b.k === 4) { this.arc(b.x, b.y - 10, T.range, b.chain, b.dmg, b.own); continue }
+        const n = b.k === 1 ? T.n : b.balls || 1, a = Math.atan2(best.y - y, best.x - b.x)
+        for (let i = 0; i < n; i++) this.shoot(b.x, y, a + (i - (n - 1) / 2) * (b.k === 1 ? 0.1 : 0.24), b.k === 1 ? 620 : 420, T.range + 60, b.k === 1 ? T.dmg * (1 + 0.25 * this.up[2]) : b.dmg, 0, b.k === 1 ? 0 : b.own, b.k === 1 ? (b.lv > 3 ? 13 : b.lv > 2 ? 12 : 0) : 5, T.splash && { blast: T.splash, boom: T.dmg * 0.5 * (1 + 0.25 * this.up[2]) })
       } else {
         let any = false
-        for (const m of this.mons) if (hyp(m.x - b.x, m.y - b.y) < 24 + MONS[m.ty].r) { this.hurtMon(m, 12); any = true }
+        for (const m of this.mons) if (hyp(m.x - b.x, m.y - b.y) < 24 + MONS[m.ty].r) { this.hurtMon(m, 12 * (1 + this.wave * 0.06)); any = true }
         if (any) { b.cd = 0.6; this.hurtBuild(b, 5) }
       }
     }
@@ -506,7 +664,13 @@ export class Game {
   stepShots(dt) {
     const fly = s => {
       s.x += s.vx * dt; s.y += s.vy * dt; if ((s.life -= dt) <= 0) return false
-      if (s.team === 0) { for (const m of this.mons) { const q = s.ago ? this.at(m, s.ago) : [m.x, m.y]; if (m.hp > 0 && hyp(q[0] - s.x, q[1] - s.y) < MONS[m.ty].r + 9 && !s.hit?.includes(m.id)) { if (s.chill) m.chill = s.chill; this.hurtMon(m, s.dmg, s.own); if (s.pierce-- > 0) { (s.hit ??= []).push(m.id); continue } return false } } } else {
+      if (s.team === 0) {
+        for (const n of this.nodes) if (n.ty === BARREL && n.hp > 0 && Math.abs(n.x - s.x) < 20 && Math.abs(n.y - s.y) < 20) { n.by = s.own; this.blow(n); return false }
+        const w = s.wide || 9; for (const m of this.mons) { const D = MONS[m.ty]; if (m.hp <= 0 || Math.abs(m.x - s.x) > 170 || Math.abs(m.y - s.y) > 170) continue; const q = s.ago ? this.at(m, s.ago) : [m.x, m.y]; if (hyp(q[0] - s.x, q[1] - s.y) < D.r + w && !s.hit?.includes(m.id)) {
+          if (s.chill) m.chill = s.chill; if (s.knock) this.shove(m, s.x - s.vx, s.y - s.vy, s.knock); this.hurtMon(m, s.dmg, s.own)
+          if (s.blast) { this.ev.push(['boom', s.chill ? 'ice' : 'pop', Math.round(s.x), Math.round(s.y), s.blast]); for (const o of this.mons) if (o.hp > 0 && o !== m && hyp(o.x - s.x, o.y - s.y) < s.blast + MONS[o.ty].r) { if (s.chill) o.chill = s.chill; this.hurtMon(o, s.boom, s.own) } return false }
+          if (s.pierce-- > 0) { (s.hit ??= []).push(m.id); continue } return false } }
+      } else {
         for (const p of this.alive) if (!p.down && hyp(p.x - s.x, p.y - s.y) < 18) { this.hurtPlayer(p, s.dmg); return false }
         for (const b of this.builds) if (b.k !== 2 && b.hp > 0 && hyp(b.x - s.x, b.y - s.y) < 22) { this.hurtBuild(b, s.dmg * 1.6); return false }
         if (hyp(C - s.x, C - s.y) < 32) { this.hurtFire(s.dmg); return false }
@@ -519,15 +683,15 @@ export class Game {
 
   snap(full) {
     const R = Math.round, o = {
-      t: 's', T: R(this.time * 1000), ph: this.phase, n: this.night, l: +this.left.toFixed(1), f: R(this.fire), r: [this.wood, this.stone, this.gem], u: this.up, o: this.over,
-      P: [...this.players.values()].map(p => [p.id, +p.x.toFixed(1), +p.y.toFixed(1), Math.ceil(p.hp), this.maxHp(p), +p.aim.toFixed(2), !p.on ? 2 : p.down ? 1 : 0, p.cds.map(c => +Math.max(0, c).toFixed(1)), Math.round(this.speed(p) * 100) / 100, p.down ? +(p.rev / REVIVE).toFixed(2) : 0, p.ack, (p.shield > 0 ? 1 : 0) | (p.whirl > 0 ? 2 : 0) | (p.hide > 0 ? 4 : 0) | (p.dash > 0 ? 8 : 0), p.role, R(p.down)]),
-      M: this.mons.map(m => [m.id, m.ty, +m.x.toFixed(1), +m.y.toFixed(1), Math.ceil(m.hp / m.max * 100), (m.chill > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.pois > 0 ? 4 : 0) | (m.elite ? 8 : 0)])
+      t: 's', T: R(this.time * 1000), ph: this.phase, n: this.wave, q: this.queue, l: +this.left.toFixed(1), f: R(this.fire), r: [this.wood, this.stone, this.gem], u: this.up, o: this.over,
+      P: [...this.players.values()].map(p => [p.id, +p.x.toFixed(1), +p.y.toFixed(1), Math.ceil(p.hp), this.maxHp(p), +p.aim.toFixed(2), !p.on ? 2 : p.down ? 1 : 0, p.cds.map(c => +Math.max(0, c).toFixed(1)), Math.round(this.speed(p) * 100) / 100, p.down ? +(p.rev / REVIVE).toFixed(2) : 0, p.ack, (p.shield > 0 ? 1 : 0) | (p.whirl > 0 ? 2 : 0) | (p.hide > 0 ? 4 : 0) | (p.dash > 0 || p.chg ? 8 : 0) | (p.rage > 0 ? 16 : 0) | (p.fren > 0 ? 32 : 0) | (p.star > 0 ? 64 : 0), p.role, R(p.down), p.w]),
+      M: this.mons.map(m => [m.id, m.ty, +m.x.toFixed(1), +m.y.toFixed(1), Math.ceil(m.hp / m.max * 100), (m.chill > 0 ? 1 : 0) | (m.stun > 0 ? 2 : 0) | (m.pois > 0 ? 4 : 0) | (m.elite ? 8 : 0) | (m.curse > 0 ? 16 : 0)])
     }
     if (this.quests.length) o.Q = this.quests.map(q => [q.id, q.k, q.x, q.y, q.st, q.k === 1 ? +q.prog.toFixed(2) : Math.ceil(q.wait), q.mobs.filter(m => m.hp > 0).length])
     if (this.bless > 0) o.b = Math.ceil(this.bless)
-    if (full || this.treeDirty) o.X = [...this.players.values()].map(p => [p.id, p.lv, +(p.xp / xpNeed(p.lv)).toFixed(2), p.pts, p.tree])
-    if (full || this.buildsDirty) o.B = this.builds.map(b => [b.k, b.x, b.y, Math.ceil(b.hp / b.max * 100)])
-    if (full) { o.N = this.nodes.map(n => [n.ty, n.x, n.y, n.r, n.hp]); o.K = this.camps; o.kills = this.stats.kills } else o.E = this.ev
+    if (full || this.treeDirty) o.X = [...this.players.values()].map(p => [p.id, p.lv, +(p.xp / xpNeed(p.lv)).toFixed(2), p.pts, p.tree, Math.floor(p.gold), p.bag, p.own, p.pot])
+    if (full || this.buildsDirty) o.B = this.builds.map(b => [b.k, b.x, b.y, Math.ceil(b.hp / b.max * 100), b.lv, b.o || 0])
+    if (full) { o.N = this.nodes.map(n => [n.ty, n.x, n.y, n.r, n.hp, Math.max(0, R((n.cd || 0) - this.time))]); o.K = this.camps; o.kills = this.stats.kills } else o.E = this.ev
     if (this.over) o.kills = this.stats.kills
     return o
   }
@@ -543,7 +707,7 @@ export function canBuild(g, x, y) {
 export function nodeInReach(nodes, x, y, aim) {
   let best = null, bd = 50
   for (const n of nodes) {
-    if (n.hp <= 0 || n.ty === POND) continue
+    if (n.hp <= 0 || n.ty === POND || n.ty > BARREL) continue
     const d = hyp(n.x - x, n.y - y) - n.r
     if (d < bd && angDiff(Math.atan2(n.y - y, n.x - x), aim) < 1) { bd = d; best = n }
   }

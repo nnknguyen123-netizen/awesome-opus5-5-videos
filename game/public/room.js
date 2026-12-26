@@ -4,7 +4,7 @@ export const MAX_PLAYERS = 5
 export const cleanName = s => (String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, 14) || 'Người chơi')
 
 export class Room {
-  constructor(code, seed, every = 2) { this.every = every; this.code = code; this.seed = seed; this.members = new Map(); this.game = null; this.tickN = 0; this.nextId = 1; this.idleAt = 0 }
+  constructor(code, seed, every = 2) { this.every = every; this.hard = 1; this.code = code; this.seed = seed; this.members = new Map(); this.game = null; this.tickN = 0; this.nextId = 1; this.idleAt = 0 }
   get online() { return [...this.members.values()].filter(m => m.send) }
   get host() { return this.online[0]?.id }
 
@@ -18,11 +18,11 @@ export class Room {
         this.members.delete(gone[0]); this.game?.players.delete(gone[1].id)
       }
       const used = new Set([...this.members.values()].map(x => x.role))
-      m = { id: this.nextId++, role: Math.max(0, ROLES.findIndex((_, i) => !used.has(i))) }
+      m = { id: this.nextId++, role: Math.max(0, ROLES.findIndex((_, i) => !used.has(i))), w: 0 }
       this.members.set(token, m)
     }
     m.name = cleanName(name); m.send = send; m.full = true
-    if (this.game) { const p = this.game.players.get(m.id) || this.game.addPlayer(m.id, m.role); p.on = true; p.q = []; p.ack = 0; p.atk = 0 }
+    if (this.game) { const p = this.game.players.get(m.id) || this.game.addPlayer(m.id, m.role, m.w); p.on = true; p.q = []; p.ack = 0; p.atk = 0 }
     send({ t: 'you', id: m.id, code: this.code }); this.lobby(); return m
   }
   leave(token, forever) {
@@ -32,17 +32,18 @@ export class Room {
     this.lobby()
   }
   lobby() {
-    const o = { t: 'lobby', code: this.code, host: this.host, playing: !!this.game, list: [...this.members.values()].map(m => ({ id: m.id, name: m.name, role: m.role, on: !!m.send })) }
+    const o = { t: 'lobby', code: this.code, host: this.host, playing: !!this.game, hard: this.hard, list: [...this.members.values()].map(m => ({ id: m.id, name: m.name, role: m.role, w: m.w, on: !!m.send })) }
     for (const m of this.online) m.send(o)
   }
   onMsg(token, d) {
     const m = this.members.get(token); if (!m || !d || typeof d !== 'object') return
     if (d.t === 'ping') return m.send?.({ t: 'pong', n: d.n })
-    if (d.t === 'role' && !this.game && Number.isInteger(d.r) && ROLES[d.r]) { m.role = d.r; return this.lobby() }
+    if (d.t === 'role' && !this.game) { if (Number.isInteger(d.r) && ROLES[d.r] && m.role !== d.r) { m.w = 0; m.role = d.r } if ([0, 1, 2].includes(d.w)) m.w = d.w; return this.lobby() }
+    if (d.t === 'hard' && !this.game && m.id === this.host && [0, 1, 2].includes(d.v)) { this.hard = d.v; return this.lobby() }
     if (d.t === 'start' && !this.game && m.id === this.host) {
       for (const [k, x] of this.members) if (!x.send) this.members.delete(k)
-      this.game = new Game(this.seed = (this.seed * 1103515245 + 12345) >>> 0)
-      for (const x of this.members.values()) { this.game.addPlayer(x.id, x.role); x.full = true }
+      this.game = new Game(this.seed = (this.seed * 1103515245 + 12345) >>> 0, this.hard)
+      for (const x of this.members.values()) { this.game.addPlayer(x.id, x.role, x.w); x.full = true }
       return this.lobby()
     }
     if (d.t === 'again' && this.game?.over && m.id === this.host) { this.game = null; return this.lobby() }

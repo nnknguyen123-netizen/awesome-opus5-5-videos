@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>5 Anh Em Giữ Lửa</title>
-<meta name="claude:search" content="A dark fantasy co-op action RPG and base defence game in Vietnamese, seen from an angled top-down view. The player picks one of five armoured heroes, each with its own skill tree, gathers wood and stone by day, builds walls and towers, and defends a campfire from undead, hellhounds and a demon lord over seven nights. Pre-rendered 3D sprites with firelight, playable with mouse and keyboard or touch.">
+<meta name="claude:search" content="A dark fantasy co-op action RPG and base defence game in Vietnamese, seen from an angled top-down view. The player picks one of five armoured heroes, each with three weapons and its own skill tree, buys gear in a shop, gathers wood and stone by day, builds walls and towers, and defends a campfire from undead hordes over forty waves with a boss every fifth wave. Pre-rendered 3D sprites with firelight, playable with mouse and keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b10">
 <link rel="stylesheet" href="style.css">
@@ -28,8 +28,9 @@
   <section id="lobby" hidden>
     <div id="codeRow"><span>Mã phòng</span><b id="codeText"></b><button id="copy">Chép link mời</button></div>
     <div id="roles"></div>
+    <div id="arms" class="pick" aria-label="Vũ khí"></div>
     <p id="roleNote"></p>
-    <button id="see">Xem cây kỹ năng</button>
+    <div class="row"><div id="hard" class="pick" aria-label="Độ khó"></div><button id="see">Cây kỹ năng</button></div>
     <div class="row"><button id="leave">Rời phòng</button><button id="start" class="main">Bắt đầu</button></div>
     <p id="wait"></p>
   </section>
@@ -38,21 +39,23 @@
 <div id="hud" hidden>
   <div id="top">
     <div id="clock"><b id="phase"></b><span id="time"></span></div>
+    <div id="left"></div>
     <div id="fireBar"><i></i><span></span></div>
-    <div id="res"><span>Gỗ <b></b></span><span>Đá <b></b></span><span>Ngọc <b></b></span></div>
+    <div id="res"><span>Gỗ <b></b></span><span>Đá <b></b></span><span>Ngọc <b></b></span><span>Vàng <b></b></span></div>
   </div>
   <canvas id="map" width="240" height="240"></canvas>
   <div id="team"></div>
-  <div id="sys"><button id="mute">Tắt tiếng</button><button id="help">Cách chơi</button><button id="quit">Thoát</button><span id="fps"></span></div>
+  <div id="sys"><button id="menuBtn">Menu</button><div><button id="zout" aria-label="Nhìn cao hơn">−</button><button id="zin" aria-label="Nhìn gần hơn">+</button></div><span id="fps"></span></div>
   <div id="toast" role="status"></div>
   <div id="bar">
     <button data-b="0"></button><button data-b="1"></button><button data-b="2"></button>
-    <button id="feed">Thêm củi<small></small></button><button id="ups">Nâng cấp<small>U</small></button>
+    <button id="growBtn">Nâng cấp<small>trụ, tường</small></button>
+    <button id="feed"><span>Thêm củi</span><small></small></button><button id="ups">Cửa hàng<small></small></button>
   </div>
   <div id="me"><div id="orb"><i></i><b></b></div><div id="grow"><span id="lv"></span><div id="xp"><i></i></div><button id="treeBtn">Kỹ năng<i></i></button></div></div>
-  <div id="touch"><button data-s="0"><span></span><b></b><kbd>Q</kbd></button><button data-s="1"><span></span><b></b><kbd>E</kbd></button><button data-s="2"><span></span><b></b><kbd>R</kbd></button><button id="hit">Đánh</button></div>
+  <div id="touch"><button data-s="0"><span></span><b></b><kbd>Q</kbd></button><button data-s="1"><span></span><b></b><kbd>E</kbd></button><button data-s="2"><span></span><b></b><kbd>R</kbd></button><button id="hit">Đánh</button><button id="pot" aria-label="Uống bình máu"></button></div>
   <div id="stick"><i></i></div>
-  <div id="boss" hidden><span>Chúa Tro</span><i></i></div>
+  <div id="boss" hidden></div>
 </div>
 
 <div id="panel" hidden><div><h2></h2><div id="body"></div><div class="row" id="acts"></div></div></div>

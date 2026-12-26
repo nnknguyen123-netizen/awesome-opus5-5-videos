@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import WebSocket from 'ws'
-import { Game, C, FIRE_MAX, NIGHTS, moveBody, buildCost } from '../public/sim.js'
-import { ROLES, TREES, statsOf } from '../public/skills.js'
+import { Game, C, FIRE_MAX, WAVES, BOSS, MONS, MAX_MON, TOWER, BARREL, WELL, GATE, MORTAR, moveBody, buildCost } from '../public/sim.js'
+import { ROLES, TREES, ITEMS, WEAPON_COST, arms, itemCost, statsOf } from '../public/skills.js'
 import { Room } from '../public/room.js'
 
 const run = (g, sec) => { for (let i = 0; i < sec * 30; i++) { g.step(); g.flush() } }
@@ -19,8 +19,8 @@ test('gửi dồn input không giúp chạy nhanh hơn', () => {
 })
 test('dữ liệu bậy không làm hỏng ván', () => {
   const g = new Game(2); g.addPlayer(1, 0)
-  for (const v of [NaN, Infinity, 'x', null, {}, -5, 1e9]) { g.input(1, { s: v, x: v, y: v, a: v, k: v }); for (const t of ['build', 'up', 'skill', 'feed', 'learn']) g.action(1, { t, k: v, x: v, y: v, a: v, d: v }) }
-  run(g, 1); const p = g.players.get(1); assert.ok(Number.isFinite(p.x + p.y + p.hp + g.wood + g.gem))
+  for (const v of [NaN, Infinity, 'x', null, {}, -5, 1e9]) { g.input(1, { s: v, x: v, y: v, a: v, k: v }); for (const t of ['build', 'up', 'skill', 'feed', 'learn', 'buy', 'arm', 'grow', 'use', 'pot']) g.action(1, { t, k: v, x: v, y: v, a: v, d: v, w: v, o: v }) }
+  run(g, 1); const p = g.players.get(1); assert.ok(Number.isFinite(p.x + p.y + p.hp + g.wood + g.gem + p.gold))
 })
 test('xây trừ tài nguyên, trụ sau đắt hơn trụ trước', () => {
   const g = new Game(2), p = g.addPlayer(1, 0); g.wood = 100; g.stone = 100
@@ -33,15 +33,18 @@ test('cây kỹ năng: cần điểm, mở lần lượt, không vượt cấp t
   learn(1); assert.equal(p.tree[1], 0, 'chưa mở ô trên'); learn(0); assert.deepEqual([p.tree[0], p.pts], [1, 0]); learn(0); assert.equal(p.tree[0], 1, 'hết điểm')
   p.pts = 99; for (let n = 0; n < 9; n++) for (let k = 0; k < 12; k++) learn(k); assert.deepEqual(p.tree, TREES[0].nodes.map(n => n.max)); assert.ok(g.maxHp(p) > ROLES[0].hp)
 })
-test('hạ quái được kinh nghiệm và lên cấp', () => { const g = new Game(2), p = g.addPlayer(1, 0); for (let i = 0; i < 8; i++) g.hurtMon(g.spawn(0, 100, 100), 999, p); assert.ok(p.lv > 1); assert.ok(p.pts > 1) })
-for (let role = 0; role < 5; role++) test(`${ROLES[role].name}: khóa E R tới khi học, cả 3 chiêu đều có tác dụng`, () => {
-  const g = new Game(9), p = g.addPlayer(1, role); g.mons = []; g.action(1, { t: 'skill', k: 1, a: 0 }); assert.equal(p.cds[1], 0)
-  p.tree = TREES[role].nodes.map(n => n.max); p.s = statsOf(role, p.tree)
+test('hạ quái được kinh nghiệm và lên cấp', () => { const g = new Game(2), p = g.addPlayer(1, 0); for (let i = 0; i < 14; i++) g.hurtMon(g.spawn(0, 100, 100), 999, p); assert.ok(p.lv > 1); assert.ok(p.pts > 1) })
+for (let role = 0; role < 5; role++) for (let w = 0; w < 3; w++) test(`${ROLES[role].name}, ${arms(role, w).name}: đánh thường và cả 3 chiêu đều có tác dụng`, () => {
+  const g = new Game(9), p = g.addPlayer(1, role, w), quiet = () => { g.mons = []; g.shots = []; g.zones = []; g.stomps = []; g.timers = []; g.roamT = g.questT = 99; g.left = 60; p.x = C + 300; p.y = C + 300 }
+  quiet(); g.action(1, { t: 'skill', k: 1, a: 0 }); assert.equal(p.cds[1], 0, 'chưa học thì chưa dùng được')
+  const foes = () => { for (let i = 0; i < 3; i++) { const m = g.spawn(4, p.x + 60 + i * 12, p.y); m.hp = m.max = 9000 } }, hurt = () => g.mons.some(m => m.hp < m.max)
+  quiet(); foes(); p.atk = 1; p.aim = 0; for (let i = 0; i < 45; i++) { p.hp = 900; p.cd <= 0 && g.attack(p); g.step(); g.flush() } assert.ok(hurt(), 'đánh thường'); p.atk = 0
+  p.tree = TREES[role].nodes.map(n => n.max); g.refresh(p)
   for (let k = 0; k < 3; k++) {
-    p.x = C + 300; p.y = C + 300; p.hp = 50; g.mons = []; g.shots = []; for (let i = 0; i < 3; i++) { const m = g.spawn(4, p.x + 60 + i * 12, p.y); m.hp = m.max = 900 }
-    g.action(1, { t: 'skill', k, a: 0, d: 70 }); assert.ok(p.cds[k] > 0); const cast = p.shield > 0 || p.hide > 0 || p.dash > 0 || p.hp > 60 || role === 2 && k === 0
+    quiet(); foes(); p.hp = 50; p.cds = [0, 0, 0]; g.builds = [{ id: 1, k: 1, x: p.x - 60, y: p.y, hp: 10, max: 100, base: 100, cd: 99, lv: 1 }]
+    g.action(1, { t: 'skill', k, a: 0, d: 70 }); assert.ok(p.cds[k] > 0); const cast = p.shield > 0 || p.hide > 0 || p.dash > 0 || p.rage > 0 || p.fren > 0 || p.hp > 60 || g.builds[0].hp > 10
     for (let i = 0; i < 60; i++) { p.hp = Math.max(p.hp, 50); g.step(); g.flush() }
-    assert.ok(cast || g.mons.some(m => m.hp < m.max), `chiêu ${k}`)
+    assert.ok(cast || hurt(), `chiêu ${k}`)
   }
 })
 test('đồng đội đứng cạnh thì cứu được người gục', () => {
@@ -49,10 +52,47 @@ test('đồng đội đứng cạnh thì cứu được người gục', () => {
   g.hurtPlayer(b, 999); assert.ok(b.down > 0); run(g, 3); assert.equal(b.down, 0); assert.ok(b.hp > 0)
 })
 test('không ai giữ lửa thì thua', () => { const g = new Game(4); run(g, 80 * 16); assert.equal(g.over, 2) })
-test('hạ trùm ở đêm cuối thì thắng', () => {
-  const g = new Game(4); g.addPlayer(1, 0); g.night = NIGHTS - 1; g.left = 0.01; g.step()
-  const b = g.mons.find(m => m.ty === 3); assert.ok(b); g.hurtMon(b, 1e6); assert.equal(g.over, 1); assert.equal(g.fire, FIRE_MAX)
+test('40 đợt: cứ 5 đợt có trùm, chỉ qua khi hạ trùm, hạ trùm cuối thì thắng', () => {
+  const g = new Game(4), p = g.addPlayer(1, 0), seen = []; let days = 0
+  for (let i = 0; i < 60 * 60 * 30 && !g.over; i++) {
+    p.hp = 1e5; g.fire = FIRE_MAX; const was = g.wave; g.step()
+    if (g.wave !== was) { seen.push(g.wave); if (g.wave % 5 === 0) { const L = g.mons.filter(m => MONS[m.ty].boss).map(m => m.ty); assert.deepEqual([...L].sort(), [...BOSS[g.wave]].sort()); const w = g.wave; for (let j = 0; j < 60; j++) { p.hp = 1e5; g.fire = FIRE_MAX; g.step() } assert.equal(g.wave, w, 'còn trùm thì chưa qua đợt') } }
+    for (const m of [...g.mons]) if (!m.camp) g.hurtMon(m, 1e9, p)
+    days += g.ev.filter(e => e[0] === 'day').length; g.flush()
+  }
+  assert.equal(g.over, 1); assert.deepEqual(seen, Array.from({ length: WAVES }, (_, i) => i + 1)); assert.equal(days, WAVES / 5 - 1)
 })
+test('đợt sau đông và trâu hơn đợt trước, 5 người gặp nhiều quái hơn 1 người, không vượt giới hạn', () => {
+  const size = (n, wave) => { const g = new Game(1); for (let i = 0; i < n; i++) g.addPlayer(i + 1, i); g.phase = 1; g.wave = wave - 1; g.nextWave(); return [g.queue, g.spawn(0, 100, 100).max] }
+  assert.ok(size(5, 31)[0] > size(5, 11)[0] * 1.8); assert.ok(size(5, 31)[1] > size(5, 11)[1] * 2); assert.ok(size(5, 21)[0] > size(1, 21)[0] * 3)
+  const g = new Game(1); for (let i = 0; i < 5; i++) g.addPlayer(i + 1, i); g.phase = 1; g.wave = 37; g.nextWave(); for (let i = 0; i < 900; i++) { for (const p of g.players.values()) p.hp = 1e5; g.fire = FIRE_MAX; g.step(); g.flush(); assert.ok(g.mons.length <= MAX_MON) } assert.ok(g.mons.length > 90)
+})
+test('mọi đòn của trùm đều chạy và gây sát thương được', () => {
+  for (const [ty, D] of MONS.entries()) if (D.boss) for (const op of new Set(D.boss)) {
+    const g = new Game(3), p = g.addPlayer(1, 0); g.mons = []; g.roamT = g.questT = 99; g.phase = 1; g.wave = 10; g.left = 99; g.dirs = [0]; p.x = 1650; p.y = 1300; const m = g.spawn(ty, 1850, 1300); m.mi = D.boss.indexOf(op); m.st = 0; m.cd = 99; let got = false
+    for (let i = 0; i < 80; i++) { p.hp = 500; g.fire = FIRE_MAX; g.step(); g.flush(); got ||= p.hp < 500 || p.down > 0 } assert.ok(got || op === 'summon' && g.mons.length > 1 || op === 'meteor', `${D.name} ${op}`)
+  }
+})
+test('cửa hàng: trừ vàng của riêng mình, tăng chỉ số, đổi vũ khí, uống máu', () => {
+  const g = new Game(2), p = g.addPlayer(1, 1), q = g.addPlayer(2, 0), hp = g.maxHp(p); p.gold = 20; g.action(1, { t: 'buy', k: 1 }); assert.equal(p.bag[1], 0, 'thiếu vàng')
+  p.gold = 1000; q.gold = 5; g.action(1, { t: 'buy', k: 1 }); assert.equal(p.gold, 1000 - itemCost(1, 0)); assert.equal(q.gold, 5); assert.ok(g.maxHp(p) > hp)
+  p.gold = 1e6; for (let i = 0; i < 99; i++) for (let k = 0; k < 8; k++) g.action(1, { t: 'buy', k }); assert.deepEqual(p.bag, ITEMS.map(i => i.max))
+  p.gold = WEAPON_COST; g.action(1, { t: 'arm', w: 2 }); assert.deepEqual([p.w, p.gold], [2, 0]); p.swap = 0; g.action(1, { t: 'arm', w: 0 }); assert.equal(p.w, 0, 'đã mua thì đổi miễn phí'); p.swap = 0; g.action(1, { t: 'arm', w: 1 }); assert.equal(p.w, 0, 'chưa mua thì không đổi được')
+  p.hp = 10; p.pot = 1; g.action(1, { t: 'pot' }); assert.ok(p.hp > 50); assert.equal(p.pot, 0)
+})
+test('trụ và tường nâng cấp: tốn vật liệu, bền hơn, có cấp tối đa', () => {
+  const g = new Game(2), p = g.addPlayer(1, 0); g.wood = g.stone = g.gem = 900; g.build(p, 1, C + 100, C + 20); g.build(p, 0, C + 20, C + 100, 1); const [t, w] = g.builds, hp = t.max
+  assert.equal(w.o, 1); for (let i = 0; i < 9; i++) { g.action(1, { t: 'grow', x: t.x, y: t.y }); g.action(1, { t: 'grow', x: w.x, y: w.y }) }
+  assert.deepEqual([t.lv, w.lv], [4, 3]); assert.ok(t.max > hp * 3 && t.hp === t.max); assert.ok(g.gem < 900); assert.ok(TOWER[4].dmg * TOWER[4].n > TOWER[1].dmg * 4)
+})
+test('vật trên bản đồ: giếng hồi máu, cổng đưa đi xa, súng cối và thùng nổ gây sát thương', () => {
+  const g = new Game(7), p = g.addPlayer(1, 0), by = ty => g.nodes.find(n => n.ty === ty), at = n => { p.x = n.x; p.y = n.y + n.r + 20 }; g.mons = []; g.roamT = g.questT = 99
+  at(by(WELL)); p.hp = 5; g.action(1, { t: 'use' }); assert.equal(p.hp, g.maxHp(p)); p.hp = 5; g.action(1, { t: 'use' }); assert.equal(p.hp, 5, 'phải chờ hồi')
+  at(by(GATE)); const x = p.x, y = p.y; g.action(1, { t: 'use' }); assert.ok(Math.hypot(p.x - x, p.y - y) > 500)
+  const c = by(MORTAR); at(c); g.stone = 50; const m = g.spawn(4, c.x + 300, c.y); m.hp = m.max = 999; m.stun = 9; g.action(1, { t: 'use' }); for (let i = 0; i < 40; i++) { m.x = c.x + 300; m.y = c.y; g.step() } assert.ok(m.hp < 999); assert.equal(g.stone, 45)
+  const b = by(BARREL), k = g.spawn(4, b.x + 40, b.y); k.hp = k.max = 999; b.by = 1; g.blow(b); assert.ok(k.hp < 999); assert.equal(b.hp, 0)
+})
+test('Thây Nổ chết là nổ, hại người đứng gần', () => { const g = new Game(3), p = g.addPlayer(1, 0); p.x = p.y = 1500; const m = g.spawn(5, 1530, 1500), hp = p.hp; g.hurtMon(m, 1e4, p); assert.ok(p.hp < hp) })
 test('rớt mạng rồi vào lại vẫn giữ nhân vật, phòng tối đa 5 người', () => {
   const r = new Room('ABCD', 1), f = () => true; for (let i = 0; i < 5; i++) assert.ok(r.join('t' + i, 'P' + i, f)); assert.equal(r.join('t9', 'x', f), null)
   assert.equal(new Set([...r.members.values()].map(m => m.role)).size, 5)
@@ -114,14 +154,14 @@ test('Tế Đàn ban phép, Rương Nguyền trả thưởng sau khi hạ hết 
   assert.equal(g.quests.length, 0); assert.ok(g.gem > gem)
 })
 
-test('số liệu chiêu: có đủ cho mọi vai, cấp cao không yếu đi, đặc điểm cấp 3 chạy thật', async () => {
-  const { ROLES, TREES, PERK, calc, facts, grown, statsOf } = await import('../public/skills.js'), at = (r, e, k9) => { const t = Array(12).fill(0); t[4] = e; t[8] = k9; return statsOf(r, t) }
-  for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) {
-    const a = calc(r, k, at(r, 1, 1), 10), b = calc(r, k, at(r, 3, 3), 10); assert.ok(facts(r, k, at(r, 1, 1), 10).length >= 3)
-    for (const q in a) if (typeof a[q] === 'number') assert.ok(Number.isFinite(b[q]) && b[q] >= a[q], `${r} ${k} ${q}`)
-    if (k) { assert.ok(PERK[r][k]); assert.ok(b.top && !a.top) }
+test('số liệu chiêu: có đủ cho mọi vũ khí, cấp cao không yếu đi, đặc điểm cấp 3 chạy thật', async () => {
+  const { calc, facts, grown } = await import('../public/skills.js'), at = (r, w, e, k9) => { const t = Array(12).fill(0); t[4] = e; t[8] = k9; return statsOf(r, t, [], w) }
+  for (let r = 0; r < 5; r++) for (let w = 0; w < 3; w++) for (let k = 0; k < 3; k++) {
+    const S = arms(r, w).skills[k], a = calc(r, k, at(r, w, 1, 1), 10), b = calc(r, k, at(r, w, 3, 3), 10); assert.ok(facts(r, k, at(r, w, 1, 1), 10).length >= 2)
+    for (const q in a) if (typeof a[q] === 'number') assert.ok(Number.isFinite(b[q]) && b[q] >= a[q], `${r} ${w} ${k} ${q}`)
+    if (k) { assert.ok(S.perk || S.op === 'blink'); assert.ok(b.top && !a.top) }
   }
-  assert.equal(grown(TREES[0].nodes[0], 2), 'Giảm 12% sát thương nhận vào'); assert.equal(grown(TREES[0].nodes[5], 2), 'Choáng lâu thêm 0,8 giây')
+  assert.equal(grown(TREES[0].nodes[0], 2), 'Giảm 12% sát thương nhận vào')
   const run = (role, k, rank) => { const g = new Game(5), p = g.addPlayer(1, role); g.mons = []; p.x = 1700; p.y = 1500; p.tree[k === 1 ? 4 : 8] = rank; p.s = statsOf(role, p.tree); g.skill(p, k, 0, 60); return [g, p] }
   assert.equal(run(1, 1, 1)[0].shots.length, 1); assert.equal(run(1, 1, 3)[0].shots.length, 3); assert.equal(run(4, 1, 3)[0].shots.length, 18)
   for (const [rank, want] of [[1, false], [3, true]]) { const [g] = run(2, 1, rank); let burn = false; for (let i = 0; i < 30; i++) { g.step(); burn ||= g.zones.some(z => z.kind === 'burn') } assert.equal(burn, want) }
