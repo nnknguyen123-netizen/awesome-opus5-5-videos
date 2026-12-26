@@ -331,7 +331,9 @@ REC = {
     'fall0': [(0, 1.5)], 'fall1': [(.16, .9)], 'fall2': [(.26, 1.25)], 'fall3': [(.17, .7)],
     'z_say': [(.22, 1.5)], 'z_atk': [(.6, 1.15), (1.55, 2.1), (2.25, 2.85)], 'z_die': [(.95, 1.7), (2.05, 2.58), (2.62, 3.5)], 'd_die': [(.9, 1.8)], 'roar3': [(0, 2.1)],
     'b_say': [(.48, 1.45), (1.35, 2.3)], 'b_atk': [(.4, 1.1), (2.45, 3.2)], 'b_die': [(.85, 2.3)],
-    'roar10': [(.1, 2.2)], 'boss10': [(.12, .9), (.95, 1.7), (1.8, 2.6)], 'bossdie10': [(.18, 3.4)]}
+    'roar10': [(.1, 2.2)], 'boss10': [(.12, .9), (.95, 1.7), (1.8, 2.6)], 'bossdie10': [(.18, 3.4)],
+    'roar8': [(.4, 2.2)], 'roar9': [(.18, 2.55)], 'c_say': [(1.0, 2.25), (2.5, 3.5)], 'c_atk': [(.6, 1.22)], 'c_die': [(.35, 1.65)],
+    'p_say': [(1.02, 1.68), (2.15, 2.95)], 'p_atk': [(1.55, 2.15)], 'a_say': [(.86, 1.85)]}
 B['bossdie10'] = B['bossdie']
 def cut(name, a, b):
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, 'voices', name + '.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, '<f4').astype(float)
@@ -346,16 +348,11 @@ def mock(name, *fs):
 Z, D, R = 'z_atk', 'd_die', 'roar3'
 mock('d_say', lambda: v(D, .45, 1.15, .95), lambda: v(D, .9, 1.75, 1.1), lambda: v(D, .6, 1.5, 1.25))
 mock('d_atk', *[lambda a=a, r=r: mix(.36, (0, 1, v(D, a, a + .42, r)), (.16, .6, unit(modal(.05, [1500, 2700, 4100], .008)))) for a, r in ((1.0, 1.45), (1.2, 1.6))])
-mock('p_say', *[lambda r=r: mix(1.1, (0, 1, v('z_say', .3, 1.15, r)), (0, .7, wet(.9, 34, 130, 520))) for r in (.84, .9)])
-mock('p_atk', lambda: mix(.55, (0, 1, v(Z, 1.55, 2.1, 1.15)), (0, .7, wet(.45, 26, 300, 1100))))
-mock('a_say', *[lambda r=r: mix(1.2, (0, 1, v('z_say', .22, 1.2, r)), (.1, .4, unit(grains(.6, 7, lambda: clang(U(600, 1100), .14, .03))))) for r in (.86, .92)])
-mock('a_atk', *[lambda a=a: mix(.7, (0, 1, v(Z, a, a + .55, .85)), (.05, .45, clang(U(700, 900), .3, .06))) for a in (.6, 1.55)])
-mock('a_die', *[lambda a=a, b=b: mix(1.15, (0, 1, v('z_die', a, b, .85)), (.35, .75, unit(grains(.6, 11, lambda: clang(U(420, 1200), .3, .06), skew=1.5)))) for a, b in ((.95, 1.7), (2.62, 3.4))])
-mock('c_atk', *[lambda a=a: mix(.55, (0, 1, v(Z, a, a + .5, 1.3)), (.1, .7, fire(.4, 600, .02, .11))) for a in (.6, 2.25)])
-mock('c_die', *[lambda a=a, b=b: room(v('z_die', a, b, 1.3), .6, .4) for a, b in ((.95, 1.7), (2.62, 3.5))])
-mock('roar8', lambda: mix(2.0, (0, 1, v(R, 0, 2.1, 1.28)), (.1, .7, v(D, .45, 1.8, .8))))
-mock('roar9', lambda: room(mix(2.2, (0, 1, v(R, 0, 2.1, 1.08)), (.1, .5, choir((110, 131, 156), 1.7, .2, .7)), (.2, .4, v('z_die', .95, 1.7, .9))), 1.0, .35))
-for k, r in {3: 1.1, 8: 1.4, 9: 1.18}.items(): mock(f'boss{k}', *[lambda a=a, r=r: v(R, a, a + .62, r) for a in (.1, .8)])
+mock('a_atk', *[lambda r=r: mix(.6, (0, 1, v('a_say', .9, 1.5, r)), (.05, .45, clang(U(700, 900), .3, .06))) for r in (1.15, 1.3)])
+mock('a_die', *[lambda r=r: mix(1.4, (0, 1, v('a_say', .88, 1.85, r)), (.5, .75, unit(grains(.6, 11, lambda: clang(U(420, 1200), .3, .06), skew=1.5)))) for r in (.78, .86)])
+mock('boss3', *[lambda a=a: v(R, a, a + .62, 1.1) for a in (.1, .8)])
+mock('boss8', lambda: v('roar8', .42, .95, 1.05), lambda: v('roar8', .9, 1.5, 1.15))
+mock('boss9', lambda: v('roar9', .3, .95, 1.08), lambda: v('roar9', 1.0, 1.7, 1.08))
 mock('boss7', *[lambda a=a: v('b_atk', a, a + .7, .84) for a in (.4, 2.45)])
 mock('roar7', lambda: room(mix(2.4, (0, 1, v('b_die', .85, 2.4, .8)), (.05, .6, v('b_atk', .4, 1.6, .7))), .9, .3))
 mock('bossdie', lambda: room(mix(3.0, (0, 1, v(R, 0, 2.1, .78)), (.9, .7, v('z_die', 2.62, 3.5, .55)), (1.7, 1, boom(1.0, 85, 26, .35)), (1.7, .5, unit(grains(.9, 30, lambda: modal(.08, [U(150, 600), U(600, 1300)], .018), skew=1.5)))), 1.2, .35))
