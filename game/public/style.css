@@ -111,3 +111,4 @@ body:not(.touch) [data-s]{bottom:calc(18px + var(--b))}body:not(.touch) [data-s=
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 #fps{font-size:13px;font-weight:800;color:var(--dim);text-shadow:0 1px 3px #000}
 @media(max-height:480px){#fps{position:fixed;top:calc(108px + var(--t));right:calc(40px + var(--r))}}
+.node.pop svg{animation:pop .3s ease-out}@keyframes pop{0%{scale:1.7;filter:brightness(3)}}

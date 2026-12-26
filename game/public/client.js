@@ -31,7 +31,7 @@ const snd = {
 
 // ---------- Trạng thái ----------
 let conn = null, solo = false, meId = 0, lobby = null, code = null, G = null, loaded = false, paused = false, ping = 0
-const newWorld = () => ({ nodes: [], builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], fx: [], zones: [], blood: [], mon: {}, hero: {}, tree: {}, stats: null, showAim: -1, cd: 0, castAt: [0, 0, 0], over: 0, shake: 0 })
+const newWorld = () => ({ nodes: [], builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], fx: [], zones: [], blood: [], mon: {}, hero: {}, tree: {}, learn: [], stats: null, showAim: -1, cd: 0, castAt: [0, 0, 0], over: 0, shake: 0 })
 const input = { keys: new Set(), mx: 0, my: 0, mouse: [0, 0], down: false, hit: false, stick: null, aim: 0, build: -1, tap: 0 }
 
 // ---------- Kết nối ----------
@@ -85,7 +85,7 @@ function snap(d) {
   if (d.N) G.nodes = d.N.map((n, id) => ({ id, ty: n[0], x: n[1], y: n[2], r: n[3], hp: n[4], shake: 0 }))
   if (d.K) G.camps = d.K
   if (d.B) { const old = G.builds; G.builds = d.B.map(b => ({ k: b[0], x: b[1], y: b[2], hp: b[3], aim: old.find(o => o.x === b[1] && o.y === b[2])?.aim })) }
-  if (d.X) { for (const x of d.X) G.tree[x[0]] = { lv: x[1], xp: x[2], pts: x[3], ranks: x[4] }; const q = d.P.find(p => p[0] === meId); if (q && G.tree[meId]) G.stats = statsOf(q[12], G.tree[meId].ranks); if (treeOpen) drawTree() }
+  if (d.X) { for (const x of d.X) G.tree[x[0]] = { lv: x[1], xp: x[2], pts: x[3], ranks: x[4] }; const q = d.P.find(p => p[0] === meId), T = G.tree[meId]; if (q && T) { T.ranks = [...T.ranks]; G.learn = G.learn.filter(l => T.ranks[l.k] < l.to && now - l.t < 3000); for (const l of G.learn) if (T.pts > 0) { T.ranks[l.k]++; T.pts-- } G.stats = statsOf(q[12], T.ranks) } if (treeOpen) drawTree() }
   if (d.kills !== undefined) G.kills = d.kills
   d.pm = new Map(d.P.map(p => [p[0], p])); d.mm = new Map(d.M.map(m => [m[0], m]))
   G.last = d; G.snaps.push(d); if (G.snaps.length > 40) G.snaps.shift()
@@ -481,21 +481,30 @@ function panel(h, fill, acts) {
 }
 function closePanel() { $('panel').hidden = true; treeOpen = null }
 // ---------- Cây kỹ năng ----------
-let treeOpen = null, pick = 0
+let treeOpen = null, pick = 0, armed = false // armed: người chơi đã tự chọn ô, chạm lần nữa vào ô đó là học
 function openTree(role) { // có role: xem trước ở sảnh. Không có: cây của mình trong ván
   if (treeOpen) return closePanel()
   const r = role ?? mine()?.[12]; if (r === undefined || G?.over) return
-  pick = 0; panel(`Cây kỹ năng ${ROLES[r].name}`, () => {}, [['Đóng', closePanel]]); $('panel').className = 'tree'; treeOpen = { role: r, view: role !== undefined }; drawTree()
+  pick = 0; armed = false; panel(`Cây kỹ năng ${ROLES[r].name}`, () => {}, [['Đóng', closePanel]]); $('panel').className = 'tree'; treeOpen = { role: r, view: role !== undefined }; drawTree()
 }
+// Cộng điểm hiện ngay trên máy mình, máy chủ xác nhận sau
+function learn(k) {
+  const T = G?.tree[meId], role = mine()?.[12]; if (!T || T.pts < 1 || !canLearn(role, T.ranks, k)) return
+  conn.send({ t: 'learn', k }); T.ranks = [...T.ranks]; T.ranks[k]++; T.pts--; G.learn.push({ k, to: T.ranks[k], t: performance.now() }); G.stats = statsOf(role, T.ranks)
+  snd.up(); hud(); drawTree(); $('body').querySelectorAll('.node')[k]?.classList.add('pop')
+}
+let treeSig = '', treeImg = null
 function drawTree() {
   const { role, view } = treeOpen, T = view ? { pts: 0, lv: 1, ranks: Array(12).fill(0) } : G.tree[meId]; if (!T) return
+  const sig = [role, view, pick, T.pts, T.lv, T.ranks].join(); if (sig === treeSig && $('body').querySelector('.tw')) return // chỉ có điểm kinh nghiệm đổi thì giữ nguyên nút, để cú bấm không bị mất
+  treeSig = sig
   const D = TREES[role], b = $('body'), mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e }, can = i => T.pts > 0 && canLearn(role, T.ranks, i)
-  const wrap = mk('div', 'tw'), side = mk('div', 'side'), img = mk('img'); img.src = `img/portrait${role}.webp?v=3`; img.alt = ''; side.append(img); if (!view) side.append(mk('b', 'pts', `${T.pts} điểm`), mk('span', '', `Cấp ${T.lv}`))
+  const wrap = mk('div', 'tw'), side = mk('div', 'side'), img = treeImg?.kind === role ? treeImg : mk('img'); if (img !== treeImg) { img.src = `img/portrait${role}.webp?v=3`; img.alt = ''; img.kind = role; treeImg = img } side.append(img); if (!view) side.append(mk('b', 'pts', `${T.pts} điểm`), mk('span', '', `Cấp ${T.lv}`))
   const grid = mk('div', 'grid')
-  D.cols.forEach((c, x) => { const col = mk('div', 'col'); col.append(mk('h3', '', c)); for (let y = 0; y < 4; y++) { const i = x * 4 + y, n = D.nodes[i], e = mk('button', 'node' + (T.ranks[i] ? ' own' : '') + (can(i) ? ' can' : '') + (pick === i ? ' pick' : '') + (y === 3 ? ' key' : '') + (n.st.e || n.st.r ? ' act' : '') + (y && !T.ranks[i - 1] ? ' shut' : '')); e.style.setProperty('--c', A.COL[role]); e.innerHTML = A.svg(A.nodeIcon(role, i, n.st), T.ranks[i] ? A.COL[role] : '#8b8171'); e.append(mk('i', '', `${T.ranks[i]}/${n.max}`)); e.setAttribute('aria-label', `${n.name}, cấp ${T.ranks[i]} trên ${n.max}`); e.onclick = () => { if (pick === i && can(i)) conn.send({ t: 'learn', k: i }); else { pick = i; drawTree() } }; col.append(e) } grid.append(col) })
+  D.cols.forEach((c, x) => { const col = mk('div', 'col'); col.append(mk('h3', '', c)); for (let y = 0; y < 4; y++) { const i = x * 4 + y, n = D.nodes[i], e = mk('button', 'node' + (T.ranks[i] ? ' own' : '') + (can(i) ? ' can' : '') + (pick === i ? ' pick' : '') + (y === 3 ? ' key' : '') + (n.st.e || n.st.r ? ' act' : '') + (y && !T.ranks[i - 1] ? ' shut' : '')); e.style.setProperty('--c', A.COL[role]); e.innerHTML = A.svg(A.nodeIcon(role, i, n.st), T.ranks[i] ? A.COL[role] : '#8b8171'); e.append(mk('i', '', `${T.ranks[i]}/${n.max}`)); e.setAttribute('aria-label', `${n.name}, cấp ${T.ranks[i]} trên ${n.max}`); e.onclick = () => { if (armed && pick === i && can(i)) learn(i); else { armed = true; pick = i; drawTree() } }; col.append(e) } grid.append(col) })
   const n = D.nodes[pick], info = mk('div', 'info'), txt = mk('div'), sk = n.st.e ? ROLES[role].skills[1] : n.st.r ? ROLES[role].skills[2] : null
   txt.append(mk('b', '', n.name + (sk ? ` (chiêu ${n.st.e ? 'E' : 'R'}, hồi ${sk.cd} giây)` : '')), mk('p', '', sk ? `${sk.note}. ${n.note.split('. ')[1]}.` : n.note + '.')); info.append(txt)
-  if (!view) { const full = T.ranks[pick] >= n.max, l = mk('button', 'main', full ? 'Đã tối đa' : pick % 4 && !T.ranks[pick - 1] ? 'Cần học ô phía trên' : T.pts < 1 ? 'Hết điểm' : 'Học'); l.disabled = !can(pick); l.onclick = () => conn.send({ t: 'learn', k: pick }); info.append(l) }
+  if (!view) { const full = T.ranks[pick] >= n.max, l = mk('button', 'main', full ? 'Đã tối đa' : pick % 4 && !T.ranks[pick - 1] ? 'Cần học ô phía trên' : T.pts < 1 ? 'Hết điểm' : 'Học'); l.disabled = !can(pick); l.onclick = () => learn(pick); info.append(l) }
   wrap.append(side, grid); b.replaceChildren(wrap, info)
 }
 const para = t => { const p = document.createElement('p'); p.textContent = t; return p }
