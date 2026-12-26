@@ -5,10 +5,10 @@
 const K = (name, icon, op, cd, note, v, perk, top, aim) => ({ name, icon, op, cd, note, v, perk, top, aim })
 export const ROLES = [
   { key: 'tank', name: 'Hiệp Sĩ', job: 'Đỡ đòn', hp: 180, spd: 160, weapons: [
-    { name: 'Kiếm và Khiên', pro: 'Trâu nhất nhóm, giữ chân quái', con: 'Sát thương vừa phải', dmg: 18, cd: 0.55, reach: 84, arc: 1.2, st: { arm: 0.1 }, skills: [
+    { name: 'Kiếm và Khiên', pro: 'Trâu nhất nhóm, giữ chân quái', con: 'Sát thương vừa phải', dmg: 20, cd: 0.52, reach: 90, arc: 1.35, st: { arm: 0.12 }, skills: [
       K('Khiêu Khích', 'shield', 'taunt', 14, 'Ép quái xung quanh đánh mình, giảm nửa sát thương nhận vào', { r: 260, t: 4 }),
       K('Dậm Đất', 'quake', 'slam', 9, 'Nện nứt đất quanh mình, gây sát thương và làm choáng', { m: 2.2, r: 130, stun: 1.4 }, 'Nứt đất rộng hơn 20%', { r: 156 }),
-      K('Khiên Nảy', 'bounce', 'bounce', 11, 'Ném khiên nảy từ con này sang con khác, trúng con nào con đó choáng', { m: 3.2, n: 8, r: 380, stun: 0.7 }, 'Nảy thêm 4 lần', { n: 12 })] },
+      K('Khiên Nảy', 'bounce', 'bounce', 11, 'Ném khiên nảy từ con này sang con khác, trúng con nào con đó choáng', { m: 3.5, n: 9, r: 380, stun: 0.8 }, 'Nảy thêm 4 lần', { n: 13 })] },
     { name: 'Rìu Chiến', pro: 'Bổ rất đau, quét rộng cả đám', con: 'Đánh chậm, nhận thêm 12% sát thương', dmg: 28, cd: 0.88, reach: 98, arc: 1.8, spdx: 0.96, st: { arm: -0.12 }, pow: 18, skills: [
       K('Gầm Thét', 'skull', 'rage', 16, 'Cả nhóm ở gần đánh mạnh hơn 30%', { r: 300, t: 6 }),
       K('Bổ Núi', 'axe', 'line', 9, 'Bổ rìu xẻ đất thành một đường dài trước mặt', { m: 2.4, n: 3, r: 78, stun: 0.9 }, 'Đường nứt dài thêm 2 nhịp', { n: 5 }),
@@ -18,7 +18,7 @@ export const ROLES = [
       K('Móc Xích', 'hook', 'hook', 9, 'Phóng xích móc cả đám quái phía trước kéo về chân mình', { m: 1.9, r: 310, arc: 0.5, stun: 0.7 }, 'Móc xa hơn 25%', { r: 388 }),
       K('Thiên Giáng', 'leap', 'leap', 14, 'Nhảy vọt tới chỗ ngắm, giáo ánh sáng mọc lên quanh chỗ đáp', { m: 2.6, r: 125, stun: 0.8, after: 0.55 }, 'Giáo mọc lâu gấp đôi', { long: 1 }, 330)] }] },
   { key: 'archer', name: 'Cung Thủ', job: 'Đánh xa', hp: 90, spd: 168, weapons: [
-    { name: 'Cung Dài', pro: 'Bắn xa, cân bằng', con: 'Máu ít', dmg: 14, cd: 0.5, shot: 560, range: 400, skills: [
+    { name: 'Cung Dài', pro: 'Bắn xa, cân bằng', con: 'Máu ít', dmg: 16, cd: 0.46, shot: 580, range: 410, pierce: 1, skills: [
       K('Tên Truy Hồn', 'arrow', 'homing', 9, 'Thả một chùm tên tự bẻ hướng đuổi theo quái', { m: 1.9, n: 7, r: 620, gap: 0.32, v: 430, look: 6 }),
       K('Tên Băng', 'frost', 'shots', 8, 'Mũi tên xuyên cả hàng quái và làm chậm', { m: 3, n: 1, r: 520, gap: 0.2, v: 620, look: 3, pierce: 99, chill: 2.5 }, 'Bắn 3 mũi băng cùng lúc', { n: 3 }),
       K('Bão Tên', 'rain', 'rain', 16, 'Trút tên xuống một vùng', { m: 0.75, every: 0.35, r: 95, t: 4, look: 'rain' }, 'Quái trong vùng tên bị chậm', { chill: 0.8 }, 380)] },
@@ -31,10 +31,10 @@ export const ROLES = [
       K('Dấu Săn', 'crit', 'mark', 10, 'Đánh dấu quái mạnh nhất: chậm lại, chịu thêm 35% sát thương, chết thì nổ tung', { m: 1.2, bm: 4.5, n: 1, r: 130, t: 8, chill: 2.5 }, 'Đánh dấu 2 con', { n: 2 }, 460),
       K('Phát Bắn Hủy Diệt', 'snipe', 'snipe', 15, 'Ngắm nửa giây rồi bắn một luồng sáng xuyên thủng mọi thứ trên đường', { m: 9, n: 1, r: 820, wide: 40 }, 'Luồng sáng làm choáng', { stun: 0.9 })] }] },
   { key: 'builder', name: 'Thợ Rèn', job: 'Xây dựng', hp: 125, spd: 163, weapons: [
-    { name: 'Búa Rèn', pro: 'Sửa mạnh nhất, bom lửa đau', con: 'Đánh gần, tầm ngắn', dmg: 15, cd: 0.6, reach: 74, arc: 1.2, skills: [
+    { name: 'Búa Rèn', pro: 'Sửa mạnh nhất, bom lửa đau', con: 'Đánh gần, tầm ngắn', dmg: 20, cd: 0.56, reach: 86, arc: 1.4, hpx: 1.1, skills: [
       K('Sửa Gấp', 'hammer', 'repair', 15, 'Hồi nửa độ bền cho công trình gần đó', { r: 260, fix: 0.5 }),
       K('Bom Lửa', 'bomb', 'bomb', 7, 'Ném bom nổ một vùng', { m: 3.6, r: 85, look: 'bomb' }, 'Bom để lại lửa cháy 3 giây', { burn: 0.45 }, 260),
-      K('Lò Lửa', 'flame', 'turret', 18, 'Dựng một lò tự phun lửa', { m: 0.75, n: 1, t: 14, b: 3 }, 'Lò phun 2 cầu lửa mỗi lần', { balls: 2 }, 160)] },
+      K('Lò Lửa', 'flame', 'turret', 18, 'Dựng một lò tự phun lửa', { m: 0.85, n: 1, t: 16, b: 3 }, 'Lò phun 2 cầu lửa mỗi lần', { balls: 2 }, 160)] },
     { name: 'Súng Phun Lửa', pro: 'Thiêu cả bầy đứng sát nhau', con: 'Tầm rất ngắn, không sửa được công trình', dmg: 5, cd: 0.14, shot: 330, range: 175, spread: 0.2, pierce: 6, hpx: 1.12, pow: 15, look: 9, skills: [
       K('Phản Lực', 'boot', 'trail', 9, 'Bật ống phụt chạy thật nhanh, để lại vệt lửa cháy phía sau', { m: 0.5, r: 42, t: 1.8 }),
       K('Vũng Dầu', 'drop', 'oil', 8, 'Đổ vũng dầu làm quái trơn trượt. Phun lửa vào là bùng cháy, để lâu cũng tự bốc', { m: 2.6, n: 1, r: 105, t: 4.5, chill: 0.8, burn: 0.6 }, 'Lửa cháy mạnh gấp rưỡi', { burn: 0.9 }, 260),
@@ -44,9 +44,9 @@ export const ROLES = [
       K('Cầu Điện', 'orb', 'ball', 9, 'Thả quả cầu điện trôi chậm về phía trước, giật liên tục mọi con ở gần', { m: 0.62, n: 1, every: 0.3, r: 135, chain: 3, t: 3.4, v: 105, stun: 0.25 }, 'Mỗi nhịp giật 5 con', { chain: 5 }),
       K('Cột Thu Lôi', 'tower', 'turret', 18, 'Dựng cột sét. Mọi trụ của nhóm ở gần cùng phóng sét theo nhịp của cột', { m: 0.8, n: 1, t: 13, b: 4, chain: 3 }, 'Sét lan 5 quái', { chain: 5 }, 160)] }] },
   { key: 'medic', name: 'Tư Tế', job: 'Hồi máu', hp: 100, spd: 166, weapons: [
-    { name: 'Gậy Thánh', pro: 'Hồi máu tốt nhất, đánh xa', con: 'Mỏng, sát thương thấp', dmg: 10, cd: 0.55, shot: 430, range: 330, look: 1, skills: [
-      K('Hồi Sinh', 'cross', 'heal', 14, 'Hồi máu và đỡ dậy đồng đội gần đó', { heal: 50, r: 240 }),
-      K('Vòng Thánh', 'sun', 'holy', 13, 'Vùng sáng hồi máu cho đồng đội, thiêu đốt quái', { m: 0.9, heal: 6, every: 0.5, r: 115, t: 5 }, 'Vòng rộng hơn 25%', { r: 144 }, 280),
+    { name: 'Gậy Thánh', pro: 'Hồi máu tốt nhất, đánh xa', con: 'Mỏng, sát thương thấp', dmg: 14, cd: 0.5, shot: 450, range: 340, pierce: 1, look: 1, hpx: 1.08, skills: [
+      K('Hồi Sinh', 'cross', 'heal', 14, 'Hồi máu và đỡ dậy đồng đội gần đó', { heal: 60, r: 270 }),
+      K('Vòng Thánh', 'sun', 'holy', 13, 'Vùng sáng hồi máu cho đồng đội, thiêu đốt quái', { m: 0.95, heal: 7, every: 0.5, r: 125, t: 5.5 }, 'Vòng rộng hơn 25%', { r: 156 }, 280),
       K('Thiên Phạt', 'bolt', 'bolts', 12, 'Gọi sét đánh những quái gần nhất', { m: 3.2, n: 5, r: 340 }, 'Sét lan sang quái đứng cạnh', { sm: 1.2 })] },
     { name: 'Chùy Thánh', pro: 'Trâu, đánh trúng thì hồi máu cả nhóm quanh mình', con: 'Phải áp sát, không đánh xa', dmg: 18, cd: 0.6, reach: 82, arc: 1.3, hpx: 1.35, mend: 2, pow: 13, skills: [
       K('Cứu Viện', 'rescue', 'rescue', 12, 'Nhảy tới chỗ ngắm, đáp xuống là hồi máu, đỡ dậy đồng đội và hất văng quái', { heal: 42, r: 150, knock: 80 }, '', null, 360),
@@ -57,7 +57,7 @@ export const ROLES = [
       K('Vùng Nguyền', 'skull', 'holy', 12, 'Vùng tối làm quái chậm và nhận thêm 20% sát thương', { m: 0.85, every: 0.5, r: 120, t: 4, chill: 0.8, curse: 1 }, 'Vùng rộng hơn 25%', { r: 150 }, 300),
       K('Gọi Quân Xương', 'bones', 'raise', 16, 'Dựng dậy một toán lính xương tự lao vào chém quái', { m: 1.4, n: 3, t: 10 }, 'Gọi thêm 2 lính', { n: 5 }, 240)] }] },
   { key: 'scout', name: 'Sát Thủ', job: 'Trinh sát', hp: 95, spd: 205, weapons: [
-    { name: 'Song Đao', pro: 'Chém rất nhanh, ám sát mục tiêu lớn', con: 'Tầm ngắn, máu ít', dmg: 13.5, cd: 0.32, reach: 70, arc: 1.1, skills: [
+    { name: 'Song Đao', pro: 'Chém rất nhanh, ám sát mục tiêu lớn', con: 'Tầm ngắn, máu ít', dmg: 15.5, cd: 0.3, reach: 80, arc: 1.3, hpx: 1.08, st: { leech: 0.03 }, skills: [
       K('Bứt Tốc', 'boot', 'dash', 8, 'Lao đi rất nhanh. Luôn gom đồ được nhiều hơn', { t: 2, fast: 90 }),
       K('Quạt Dao', 'dagger', 'shots', 8, 'Phóng dao ra mọi hướng', { m: 1.6, n: 12, r: 220, ring: 1, v: 520, look: 4 }, 'Phóng 18 lưỡi dao thay vì 12', { n: 18 }),
       K('Tàng Hình', 'hood', 'hide', 15, 'Quái không thấy mình, nhát chém kế tiếp cực mạnh', { t: 4 }, 'Hồi 30 máu khi ẩn mình', { heal: 30 })] },
@@ -70,7 +70,7 @@ export const ROLES = [
       K('Liên Trảm', 'arc', 'combo', 8, 'Lướt tới chém 3 nhát liên tiếp, nhát sau rộng hơn nhát trước', { m: 1.7, n: 3, r: 125 }, 'Chém 4 nhát', { n: 4 }),
       K('Gặt Hồn', 'scythe', 'reap', 14, 'Vung hái một vòng lớn: quái thường còn dưới 30% máu chết ngay, mỗi con trúng hồi máu cho mình', { m: 3.2, r: 185, exec: 0.3, heal: 3 }, 'Ngưỡng chết ngay thành 40% máu', { exec: 0.4 })] }] },
   { key: 'mage', name: 'Pháp Sư', job: 'Phép thuật', hp: 85, spd: 163, weapons: [
-    { name: 'Trượng Nguyên Tố', pro: 'Lửa và băng, nổ lan cả đám', con: 'Rất mỏng, quái áp sát là nguy', dmg: 12, cd: 0.62, shot: 440, range: 360, look: 14, blast: 46, bm: 0.6, pow: 15, skills: [
+    { name: 'Trượng Nguyên Tố', pro: 'Lửa và băng, nổ lan cả đám', con: 'Rất mỏng, quái áp sát là nguy', dmg: 13, cd: 0.58, shot: 460, range: 365, look: 14, blast: 52, bm: 0.65, pow: 15.5, skills: [
       K('Vòng Băng', 'frost', 'nova', 11, 'Băng nổ ra quanh mình, đóng cứng mọi con ở gần', { m: 1.7, r: 150, stun: 1.3, chill: 3 }),
       K('Đại Hỏa Cầu', 'fireball', 'shots', 7, 'Cầu lửa khổng lồ, chạm quái là nổ tung và để lại lửa', { m: 2.4, n: 1, r: 520, gap: 0.24, v: 400, look: 15, wide: 18, blast: 112, bm: 2.6, burn: 0.4 }, 'Phóng 2 cầu lửa', { n: 2 }),
       K('Mưa Thiên Thạch', 'meteor', 'meteor', 17, 'Gọi thiên thạch lần lượt rơi trúng đầu quái trong vùng ngắm', { m: 3.1, n: 6, r: 82, area: 200 }, 'Thêm 3 thiên thạch', { n: 9 }, 440)] },
@@ -97,15 +97,24 @@ export const ITEMS = [
 ]
 export const POT = { name: 'Bình Máu', icon: 'flask', note: 'Uống để hồi 60% máu', cost: 18, max: 5 }, WEAPON_COST = 110
 export const itemCost = (i, lv) => Math.round(ITEMS[i].cost * (1 + lv * 1.2))
-// Cánh: phần thưởng hạ trùm, không bán. Nhặt lại cùng loại thì lên bậc, tối đa 3. Chỉ bộ đang đeo mới cộng chỉ số
+// Cánh: sáu bộ đầu là thưởng hạ trùm. Sáu bộ sau ghép ở cửa hàng: cần có đủ hai bộ trong mix (không mất đi) và trả vàng.
+// Nhặt lại cùng loại thì lên bậc, tối đa 3. Chỉ bộ đang đeo mới cộng chỉ số
 export const WINGS = [
   { name: 'Cánh Tro Tàn', from: 'Hạ Chúa Tro', col: '#ff8a3a', st: { dmg: 0.1, crit: 0.04 } },
   { name: 'Cánh Xương Máu', from: 'Hạ Đồ Tể Vương', col: '#ff5a4a', st: { hp: 0.14, leech: 0.02 } },
   { name: 'Cánh Sói Đêm', from: 'Hạ Khuyển Chúa', col: '#d8a48a', st: { spd: 0.06, aspd: 0.08 } },
   { name: 'Cánh Pha Lê', from: 'Hạ Đại Tà Sư', col: '#c78bff', st: { cdr: 0.08, dmg: 0.06 } },
   { name: 'Cánh Thánh', from: 'Qua đợt trùm mà không ai gục', col: '#ffe9b0', st: { arm: 0.06, regen: 1.2 } },
-  { name: 'Cánh Ma Vương', from: 'Hạ Ma Vương Diệt Hỏa, thắng ván', col: '#d06aff', st: { dmg: 0.1, hp: 0.1, spd: 0.04 } }
+  { name: 'Cánh Ma Vương', from: 'Hạ Ma Vương Diệt Hỏa, thắng ván', col: '#d06aff', st: { dmg: 0.1, hp: 0.1, spd: 0.04 } },
+  { name: 'Cánh Tiên Linh', mix: [1, 0], cost: 90, col: '#5dffc8', st: { aspd: 0.1, spd: 0.06, crit: 0.03 } },
+  { name: 'Cánh Hỏa Long', mix: [0, 2], cost: 130, col: '#ff6a2a', st: { dmg: 0.12, hp: 0.12 } },
+  { name: 'Cánh Linh Hồn', mix: [1, 3], cost: 150, col: '#5ab4ff', st: { cdr: 0.12, dmg: 0.08 } },
+  { name: 'Cánh Bão Tố', mix: [2, 3], cost: 170, col: '#7fe8ff', st: { crit: 0.07, aspd: 0.1, spd: 0.04 } },
+  { name: 'Cánh Phượng Hoàng', mix: [0, 4], cost: 170, col: '#ffb02e', st: { hp: 0.14, regen: 2, dmg: 0.08 } },
+  { name: 'Cánh Vĩnh Hằng', mix: [7, 8], cost: 260, col: '#e8c8ff', st: { dmg: 0.13, hp: 0.12, arm: 0.06, cdr: 0.06 } }
 ], WING_MAX = 3, WORN = ITEMS.length // trong túi đồ: ô WORN là bộ đang đeo (0 là không), các ô sau là bậc của từng bộ
+for (const W of WINGS) if (W.mix) W.from = `Ghép từ ${W.mix.map(i => WINGS[i].name).join(' và ')}`
+export const wingCost = (k, lv) => WINGS[k].cost * (lv + 1), canMix = (bag, k) => !!WINGS[k]?.mix && bag[WORN + 1 + k] < WING_MAX && WINGS[k].mix.every(i => bag[WORN + 1 + i] > 0)
 const STAT = { dmg: 'sát thương', crit: 'chí mạng', hp: 'máu', leech: 'hút máu', spd: 'tốc chạy', aspd: 'tốc đánh', cdr: 'hồi chiêu', arm: 'giáp' }, tier = lv => (1 + lv) / 2
 export const wingNote = (k, lv) => Object.entries(WINGS[k].st).map(([q, v]) => q === 'regen' ? `hồi ${num(v * tier(lv), 1)} máu mỗi giây` : `+${num(v * tier(lv) * 100, 0)}% ${STAT[q]}`).join(', ')
 // Cây kỹ năng: 3 nhánh, mỗi nhánh 4 ô, mở lần lượt từ trên xuống. Dùng chung cho mọi vũ khí của vai.

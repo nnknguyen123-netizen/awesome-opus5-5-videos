@@ -2,7 +2,7 @@ import * as S from './sim.js'
 import { Room } from './room.js'
 import * as A from './art.js'
 import * as Snd from './sound.js'
-import { TREES, ITEMS, WINGS, WING_MAX, WORN, wingNote, POT, WEAPON_COST, arms, itemCost, emptyTree, canLearn, statsOf, calc, facts, grown, shape } from './skills.js'
+import { TREES, ITEMS, WINGS, WING_MAX, WORN, wingNote, wingCost, canMix, POT, WEAPON_COST, arms, itemCost, emptyTree, canLearn, statsOf, calc, facts, grown, shape } from './skills.js'
 
 const $ = id => document.getElementById(id), { C, STEP, ROLES, BUILDS, MONS } = S
 const view = $('view'), map = $('map').getContext('2d')
@@ -402,7 +402,36 @@ function tick() {
 
 // ---------- Vẽ ----------
 const PY = A.PY, label = A.label, TAU = Math.PI * 2
-const WGLOW = ['255,120,30', '220,40,30', '200,130,100', '180,100,255', '255,225,150', '200,80,255']
+const WGLOW = ['255,120,30', '220,40,30', '200,130,100', '180,100,255', '255,225,150', '200,80,255', '90,255,200', '255,96,30', '80,170,255', '120,230,255', '255,170,50', '225,190,255']
+const wingPos = k => `${k % 6 * 20}% ${k < 6 ? 0 : 100}%`
+// Hiệu ứng cánh. Bậc 1: hạt riêng của từng bộ. Bậc 2: thêm quầng sáng sau lưng và lớp bóng nhịp nhàng. Bậc 3: thêm vòng ấn dưới chân và hiệu ứng đặc trưng
+// (bx, by) là gốc cánh, tp là hai đầu cánh, đều theo tọa độ màn hình
+function wingBack(k, lv, x, y, h, w) { // vẽ trước khi vẽ cánh
+  const c = WGLOW[k], q = 0.5 + 0.5 * Math.sin(w.t * 2.4 + h.id0)
+  if (lv > 1) A.puff(c, w.bx, w.by, 62 + q * 8, 52 + q * 6, (lv > 2 ? 0.26 : 0.17) + q * 0.05)
+  if (lv > 2) A.sigil(x, y, 44 + q * 2, w.t * 1.4, WINGS[k].col, 0.3 + q * 0.12)
+  if (k === 11) { A.flare(w.bx, w.by - 10, 44 + q * 8, w.t * 0.5, '#ffe9b0', 0.4); if (lv > 1) A.flare(w.bx, w.by - 10, 64, -w.t * 0.35, '#c58aff', 0.3) }
+}
+function wingFront(k, lv, h, w, dt, far) {
+  const c = WGLOW[k], [bx, by] = [w.bx, w.by], rate = (lv > 2 ? 11 : lv > 1 ? 7 : 4) * (lite ? 0.4 : 1) * (far ? 1.4 : 1), T = w.tp[Math.random() < 0.5 ? 0 : 1], u = Math.random() ** 0.6, px = lerp(bx, T[0], u) + rnd(-5, 5), py = lerp(by, T[1], u) + rnd(-6, 12), go = Math.random() < dt * rate
+  if (k === 3 && lv > 1) for (let i = 0; i < lv + 1; i++) { const b = w.t * 1.7 + i * TAU / (lv + 1), X = bx + Math.cos(b) * 46, Y = by + Math.sin(b) * 17; A.shard(X, Y, 8, 3.4, 1.57, '#d9b0ff', 0.55 + Math.sin(b) * 0.35) }
+  if (k === 8 && lv > 1) for (let i = 0; i < lv; i++) for (let j = 0; j < 6; j++) { const b = w.t * 2.6 + i * TAU / lv - j * 0.13; A.puff('110,190,255', bx + Math.cos(b) * 50, by - 4 + Math.sin(b * 1.0) * 20 + Math.sin(b * 2) * 7, 8 - j, 8 - j, 0.6 - j * 0.09) }
+  if ((k === 9 || k === 5 && lv > 2) && !calm && (h.arcT = (h.arcT || 0) - dt) < 0.09) { if (h.arcT < 0) { h.arcT = rnd(0.25, 0.9) / lv + 0.09; h.arcS = rnd(0, 99) } // tia điện chạy dọc cánh
+    for (const [i, e] of w.tp.entries()) { let X = bx, Y = by; for (let j = 1; j <= 5; j++) { const v = j / 5, nx = lerp(bx, e[0], v) + (j < 5 ? Math.sin(h.arcS * 7 + j * 9.1 + i) * 8 : 0), ny = lerp(by, e[1], v) + (j < 5 ? Math.cos(h.arcS * 5 + j * 7.3 + i) * 9 : 0); A.soft(X, Y, nx, ny, 9, c, 0.4); A.streak(X, Y, nx, ny, 1.8, '255,255,255', 0.95, 1); X = nx; Y = ny } } }
+  if (calm || !go) return
+  const dot = o => fx({ k: 'dot', x: px, y: py, vx: rnd(-10, 10), vy: rnd(-26, 6), life: rnd(0.5, 1), col: c, ...o })
+  if (k === 0 || k === 7) { dot({ up: 1, vy: rnd(-60, -24), col: Math.random() < 0.4 ? '255,210,110' : c }); if (lv > 1) fx({ k: 'lick', x: px, y: py, vx: 0, vy: rnd(-46, -26), life: rnd(0.3, 0.5), r: rnd(9, 15), col: c }) }
+  else if (k === 1) dot({ vy: rnd(0, 30), solid: 1, col: '170,14,18', life: 0.7 })
+  else if (k === 2) { fx({ k: 'smoke', x: px, y: py, r: 9, rot: rnd(0, 6), vx: rnd(-8, 8), vy: -14, life: 0.8, col: '#3a2430' }); if (lv > 1) dot({ up: 1, col: '255,60,50', vy: -12 }) }
+  else if (k === 3) dot({ up: 1, vy: rnd(-24, 4) })
+  else if (k === 4 || k === 11) { fx({ k: 'plume', x: px, y: py, vx: rnd(-8, 8), vy: rnd(16, 26), life: rnd(1, 1.6), seed: rnd(0, 6), r: rnd(6, 9), col: k === 11 && Math.random() < 0.5 ? '#c9a2ff' : '#fff6df' }); dot({ up: 1, vy: rnd(-20, -4) }) }
+  else if (k === 5) { fx({ k: 'lick', x: px, y: py, vx: 0, vy: rnd(-40, -20), life: 0.5, r: rnd(9, 14), col: c }); dot({ up: 1, vy: -30 }) }
+  else if (k === 6) { Math.random() < 0.3 ? fx({ k: 'moth', x: px, y: py, vx: rnd(-22, 22), vy: rnd(-26, -10), life: rnd(1.1, 1.8), seed: rnd(0, 6), r: rnd(5, 7.5), col: Math.random() < 0.5 ? '#9dffd8' : '#6fd0ff' }) : dot({ up: 1, vy: rnd(-14, 14), col: Math.random() < 0.4 ? '230,255,170' : c }) }
+  else if (k === 8) dot({ up: 1, vy: rnd(-44, -16), vx: 0, col: Math.random() < 0.4 ? '225,245,255' : c })
+  else if (k === 9) fx({ k: 'spark', x: px, y: py, vx: rnd(-90, 90), vy: rnd(-90, 20), life: 0.3, col: c })
+  else if (k === 10) { Math.random() < 0.4 ? fx({ k: 'plume', x: px, y: py, vx: rnd(-8, 8), vy: rnd(14, 24), life: rnd(1, 1.5), seed: rnd(0, 6), r: rnd(6, 9), col: '#ff9a2e', hot: 1 }) : fx({ k: 'lick', x: px, y: py, vx: 0, vy: rnd(-50, -28), life: rnd(0.35, 0.55), r: rnd(10, 17), col: c }); dot({ up: 1, vy: rnd(-70, -30), col: '255,225,130' }) }
+  if (far && lv > 1) for (const e of w.tp) fx({ k: 'dot', up: 1, x: e[0], y: e[1], vx: 0, vy: 0, life: 0.55, col: c }) // vệt sáng ở đầu cánh khi chạy
+}
 const ZCOL = { spear: '#8fc2ff', meteor: '#ff7a2e', snare: '#9adcff', oil: '#6a5a40', ball: '#8fdcff', twister: '#bfeaf0', storm: '#8fdcff', roots: '#a35cff', hole: '#a35cff', reap: '#ff4a5a', curse: '#a35cff', ice: '#9adcff', zap: '#8fdcff', shell: '#ff7a2e', burn: '#ff7a2e', rain: '#8dffa0', holy: '#ffd879', bomb: '#ff7a2e', slam: '#8fc2ff' }
 const TINT = ['90,170,255', '107,224,122', '255,138,58', '255,216,121', '185,107,255', '80,220,215']
 const hpBar = (x, y, w, v, col) => { A.rect('#080508', x - w / 2 - 1.5, y - 1.5, w + 3, 6, 0.85); A.rect(col, x - w / 2, y, w * clamp(v, 0, 1), 3) }
@@ -620,10 +649,12 @@ function frame(now) {
     lamp(x, y, 175, '255,214,170', 0.62); if (!vis(x, y)) continue
     const nm = heroName(role, wp), act = fl & 66 ? 'ratk' : h.at < 1 ? (far2 ? 'ratk' : 'atk') : h.hit > 0.3 ? 'hurt' : far2 ? 'walk' : 'idle', fr = pose(h, nm, act, fl & 66 ? 0.5 : h.at < 1 ? 0.26 + h.at * 0.74 : act === 'walk' ? h.w : h.i, dt), lu = h.at < 0.6 && W.reach ? Math.sin(h.at / 0.6 * Math.PI) * 7 : 0
     list.push([y, () => { A.shadow(x, y, 21); A.puff(TINT[role], x, y * PY, 30, 22, self ? 0.32 : 0.2)
-      const bg = G.tree[id]?.bag, wk = down ? 0 : bg?.[WORN] || 0, wo = { dx: Math.cos(h.f) * lu, dy: Math.sin(h.f) * lu, z: air + Math.sin(h.i * TAU) * 1.2, lean: h.vx * 0.026, alpha: fl & 4 ? 0.35 : 1 }; let wu = 0
-      if (wk) { A.want('wing' + (wk - 1)); if (!paused) h.fw = (h.fw || 0) + dt * (h.hop ? 3.4 : fl & 8 || fl & 512 ? 2.4 : far2 ? 1.5 : 0.55); wu = 0.5 - Math.cos(h.fw * TAU) * (far2 || h.hop ? 0.5 : 0.26); A.wings(wk - 1, x, y, h.f, wu, false, wo) }
+      const bg = G.tree[id]?.bag, wk = down ? 0 : bg?.[WORN] || 0, wo = { dx: Math.cos(h.f) * lu, dy: Math.sin(h.f) * lu, z: air + Math.sin(h.i * TAU) * 1.2, lean: h.vx * 0.026, alpha: fl & 4 ? 0.35 : 1 }; let wu = 0, wv = null; const wlv = bg?.[WORN + wk] || 1
+      if (wk) { A.want('wing' + (wk - 1)); if (!paused) h.fw = (h.fw || 0) + dt * (h.hop ? 3.4 : fl & 8 || fl & 512 ? 2.4 : far2 ? 1.5 : 0.55); wu = 0.5 - Math.cos(h.fw * TAU) * (far2 || h.hop ? 0.5 : 0.26); const X = x + wo.dx, Y = (y + wo.dy) * PY - wo.z, cs = Math.cos(h.f), sn = Math.sin(h.f), rise = 62 - wu * 44
+        wv = { t: rt / 1000, bx: X - cs * 9, by: Y - 44 - sn * 7, tp: [1, -1].map(q => [X - cs * 24 - sn * q * 44, Y - rise + (cs * q * 44 - sn * 24) * PY]) }; h.id0 ??= id * 1.7; wo.shine = wlv > 1 ? (wlv > 2 ? 0.2 : 0.09) + (wlv > 2 ? 0.16 : 0.08) * Math.sin(rt / 420 + h.id0) : 0
+        if (!(fl & 4)) wingBack(wk - 1, wlv, X, y + wo.dy, h, wv); A.wings(wk - 1, x, y, h.f, wu, false, wo) }
       A.unit(nm, x, y, h.f, fr, { down, flash: h.hit * 0.8, lean: h.vx * 0.026, dx: Math.cos(h.f) * lu, dy: Math.sin(h.f) * lu, z: air, alpha: fl & 4 ? 0.35 : 1 })
-      if (wk) { A.wings(wk - 1, x, y, h.f, wu, true, wo); if (!paused && !lite && Math.random() < dt * (bg[WORN + wk] > 2 ? 9 : 4)) fx({ k: 'dot', x: x - Math.cos(h.f) * 14 + rnd(-30, 30), y: (y - Math.sin(h.f) * 14) * PY - rnd(34, 74) - air, vx: rnd(-10, 10), vy: rnd(-26, 6), life: rnd(0.5, 1), col: WGLOW[wk - 1] }) }
+      if (wk) { A.wings(wk - 1, x, y, h.f, wu, true, wo); if (!(fl & 4) && !paused) wingFront(wk - 1, wlv, h, wv, dt, far2) }
       if (fl & 2) { const rr = W.skills[2].v.r || 100, c = '#ff7a5a'; A.wind(x, y, rr * 1.18, t * 13, c, 0.7, 6); A.wind(x, y, rr * 0.92, t * 17 + 2, '#e4f0ff', 0.55, 30); for (let i = 0; i < 3; i++) A.crescent(x, y, rr - i * 14, t * 15 + i * 2.1, 0.25, c) }
       if (fl & 16) { A.puff('255,50,20', x, y * PY - 20, 40, 48, 0.32 + Math.sin(t * 9) * 0.08); A.ring(x, y, 28, '#ff5a3a', 0.5) }
       if (fl & 32) A.wind(x, y, 36, t * 15, '#9dff8a', 0.8, 20)
@@ -661,6 +692,9 @@ function frame(now) {
     f.t += dt; if (f.t > f.life) return false
     f.x += f.vx * dt; f.y += f.vy * dt; const u = f.t / f.life, a = 1 - u
     if (f.k === 'dot') { if (!f.up) f.vy += 300 * dt; const v = Math.min(1, a * 2); if (f.solid) A.disc(f.col, f.x, f.y, 1.2 + a * 2.6, 1.2 + a * 2.6, v); else A.puff(f.col, f.x, f.y, 3 + a * 6, 3 + a * 6, v) }
+    else if (f.k === 'lick') { const r = f.r * (0.4 + a * 0.6); A.puff(f.col, f.x, f.y, r * 0.7, r * 1.35, a * 0.5); A.puff('255,220,150', f.x, f.y + r * 0.3, r * 0.32, r * 0.7, a * 0.5) }
+    else if (f.k === 'plume') { const w = Math.sin(f.t * 3.2 + f.seed); A.shard(f.x + w * 9, f.y, f.r, f.r * 0.36, w * 0.7 + 0.3, f.col, Math.min(1, a * 2) * 0.9, f.hot ? 1 : 0) }
+    else if (f.k === 'moth') { const w = Math.abs(Math.sin(f.t * 15 + f.seed)), X = f.x + Math.sin(f.t * 4 + f.seed) * 10, al = Math.min(1, a * 3); A.puff('110,255,210', X, f.y, 9, 9, al * 0.3); for (const q of [1, -1]) { A.shard(X + q * f.r * 0.5 * w, f.y - 2, f.r * 0.9, f.r * 0.5 * (0.25 + w), 1.57 - q * 0.8 * w, f.col, al); A.shard(X + q * f.r * 0.35 * w, f.y + 2, f.r * 0.6, f.r * 0.4 * (0.25 + w), 1.57 + q * 0.7 * w, f.col, al * 0.8) } }
     else if (f.k === 'txt') { A.alpha(Math.min(1, a * 2)); label(f.s, f.x, f.y, f.size || 14, f.col); A.alpha(1) }
     else if (f.k === 'ring') A.ring(f.x, f.y, f.r * (1 - a * a), f.col, a, 5)
     else if (f.k === 'arc') { A.crescent(f.id === meId ? mx : f.x, f.id === meId ? my : f.y, f.r, f.a, u, f.col) }
@@ -824,8 +858,9 @@ function drawShop() {
     e.append(h, a, mk('small', 'pro', 'Mạnh: ' + W.pro), mk('small', 'con', 'Yếu: ' + W.con), k); list.append(e)
   })
   if (shopTab === 3) WINGS.forEach((W, k) => {
-    const lv = T.bag[WORN + 1 + k], on = T.bag[WORN] === k + 1, e = mk('button', 'good wingrow' + (on ? ' on' : lv ? '' : ' off')), i = mk('i', 'pic'), q = mk('span'), h = mk('b', '', W.name); i.style.backgroundPosition = `${k * 20}% 0`; if (lv) h.append(mk('i', '', `bậc ${lv}/${WING_MAX}`))
-    q.append(h, mk('small', '', wingNote(k, lv || 1)), mk('small', 'from', W.from)); e.append(i, q, mk('em', '', on ? 'Cởi ra' : lv ? 'Đeo' : 'Chưa có')); e.disabled = !lv; e.onclick = () => conn.send({ t: 'wear', k: on ? 0 : k + 1 }); list.append(e)
+    const lv = T.bag[WORN + 1 + k], on = T.bag[WORN] === k + 1, e = mk('button', 'good wingrow' + (on ? ' on' : lv ? '' : ' off')), i = mk('i', 'pic'), q = mk('span'), h = mk('b', '', W.name); i.style.backgroundPosition = wingPos(k); if (lv) h.append(mk('i', '', `bậc ${lv}/${WING_MAX}`)); const ok = canMix(T.bag, k), c = W.mix ? wingCost(k, lv) : 0, fuse = () => { if (T.gold >= c) conn.send({ t: 'mix', k }); else { toast('Chưa đủ vàng', 1); au('nope') } }
+    q.append(h, mk('small', '', wingNote(k, lv || 1)), mk('small', 'from', W.from)); e.append(i, q, mk('em', !lv && ok ? 'cost' : '', on ? 'Cởi ra' : lv ? 'Đeo' : ok ? `Ghép ${c} vàng` : 'Chưa có')); e.disabled = !lv && !ok; e.classList.toggle('off', !lv && !ok); e.onclick = () => lv ? conn.send({ t: 'wear', k: on ? 0 : k + 1 }) : fuse(); const box = mk('div', 'wingbox'); box.append(e); list.append(box)
+    if (lv && ok) { const m = mk('button', 'mixup' + (T.gold < c ? ' poor' : ''), `Nâng lên bậc ${lv + 1}: ${c} vàng`); m.onclick = fuse; box.append(m) }
   })
   if (shopTab === 2) S.UPS.forEach((u, i) => { const lv = L.u[i], full = lv >= S.UP_MAX, c = S.upCost(lv); row(['sword', 'shield', 'tower'][i], u.name, `${lv}/${S.UP_MAX}`, u.note, full ? 'Tối đa' : `${c} ngọc`, L.r[2] >= c, !full && (() => conn.send({ t: 'up', k: i }))) })
   b.replaceChildren(tabs, list)
@@ -844,7 +879,7 @@ function help() {
     para('Hạ trùm xong trời sáng, cả nhóm được nghỉ để gom gỗ đá, mua đồ và xây lại. Dọn sạch quái sớm thì đợt sau tới sớm.'),
     para('Hạ quái để có vàng và cấp. Vàng của ai người đó tiêu: mua đồ tăng chỉ số, bình máu, vũ khí mới. Ngọc dùng chung để nâng trụ và nâng cả nhóm.'),
     para('Mỗi vai có 3 vũ khí với bộ chiêu riêng. Đổi vũ khí trong Cửa hàng, điểm kỹ năng giữ nguyên.'),
-    para('Hạ trùm được thưởng Cánh, mỗi trùm một loại với chỉ số khác nhau. Hạ lại cùng trùm thì cánh lên bậc. Đổi cánh trong Cửa hàng, mục Cánh. Bộ đã có được giữ lại cho ván sau.'),
+    para('Hạ trùm được thưởng Cánh, mỗi trùm một loại với chỉ số khác nhau. Hạ lại cùng trùm thì cánh lên bậc. Có đủ hai bộ thì ghép được cánh mới mạnh và đẹp hơn trong Cửa hàng, mục Cánh. Bộ đã có được giữ lại cho ván sau.'),
     para('Trên bản đồ có Giếng Máu, Miếu Cổ, Cổng Dịch Chuyển, Súng Cối và thùng thuốc nổ. Đứng gần thì hiện nút dùng riêng, còn thùng nổ thì đánh hoặc bắn vào.'),
     para('Thây Nổ phát sáng xanh, chết là nổ nên đừng để nó tới gần tường. Vệt đỏ dưới đất là chỗ trùm sắp đánh, tránh ra ngay.'),
     para('Đồng đội gục thì đứng cạnh để cứu. Không ai cứu thì tự hồi sinh nhưng lửa mất 60 máu.'),
@@ -865,12 +900,12 @@ let prizes = [], wingT = 0 // nhận nhiều bộ một lúc thì hiện lần l
 function showWing(k, lv) { prizes.push([k, lv]); if (!wingT) nextWing() }
 function nextWing() {
   const q = prizes.shift(), e = $('prize'); wingT = 0; if (!q || !G) { prizes = []; e.hidden = true; return }
-  const [k, lv] = q, W = WINGS[k]; e.style.setProperty('--c', W.col); e.querySelector('i').style.backgroundPosition = `${k * 20}% 0`; set(e.querySelector('b'), W.name + (lv > 1 ? `, bậc ${lv}` : '')); set(e.querySelector('small'), wingNote(k, lv)); set(e.querySelector('em'), [k + 1, 0].includes(G.tree[meId]?.bag[WORN] || 0) ? 'Đang đeo' : 'Vào Cửa hàng, mục Cánh để đeo')
+  const [k, lv] = q, W = WINGS[k]; e.style.setProperty('--c', W.col); e.querySelector('i').style.backgroundPosition = wingPos(k); set(e.querySelector('b'), W.name + (lv > 1 ? `, bậc ${lv}` : '')); set(e.querySelector('small'), wingNote(k, lv)); set(e.querySelector('em'), [k + 1, 0].includes(G.tree[meId]?.bag[WORN] || 0) ? 'Đang đeo' : 'Vào Cửa hàng, mục Cánh để đeo')
   e.hidden = false; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); au('level'); wingT = setTimeout(nextWing, prizes.length ? 2600 : 3600)
 }
 const cards = ROLES.map((r, i) => { const b = document.createElement('button'), c = document.createElement('img'), n = document.createElement('b'), j = document.createElement('span'), s = document.createElement('small'); c.src = `img/portrait${i}.webp?v=6`; c.alt = ''; n.textContent = r.name; j.textContent = r.job; b.append(c, n, j, s); b.style.setProperty('--c', A.COL[i]); b.onclick = () => conn?.send({ t: 'role', r: i }); $('roles').append(b); return [b, s] })
 const armBtns = [0, 1, 2].map(w => { const b = document.createElement('button'), n = document.createElement('b'), s = document.createElement('small'); b.append(n, s); b.onclick = () => conn?.send({ t: 'role', w }); $('arms').append(b); return [b, n, s] })
-const wingBtns = [0, ...WINGS.map((_, i) => i + 1)].map(k => { const b = document.createElement('button'), i = document.createElement('i'), s = document.createElement('span'); if (k) i.style.backgroundPosition = `${(k - 1) * 20}% 0`; else i.className = 'none'; s.textContent = k ? WINGS[k - 1].name : 'Không đeo'; if (k) b.title = wingNote(k - 1, 1); b.append(i, s); b.onclick = () => { store.set('localStorage', 'wing', String(k)); conn?.send({ t: 'role', wing: k }) }; $('wings').append(b); return b })
+const wingBtns = [0, ...WINGS.map((_, i) => i + 1)].map(k => { const b = document.createElement('button'), i = document.createElement('i'), s = document.createElement('span'); if (k) i.style.backgroundPosition = wingPos(k - 1); else i.className = 'none'; s.textContent = k ? WINGS[k - 1].name : 'Không đeo'; if (k) b.title = wingNote(k - 1, 1); b.append(i, s); b.onclick = () => { store.set('localStorage', 'wing', String(k)); conn?.send({ t: 'role', wing: k }) }; $('wings').append(b); return b })
 const hardBtns = S.HARD.map((h, v) => { const b = document.createElement('button'); b.textContent = h.name; b.onclick = () => conn?.send({ t: 'hard', v }); $('hard').append(b); return b })
 $('see').onclick = () => { const q = lobby?.list.find(p => p.id === meId); if (q) openTree(q.role, q.w) }
 function show() {

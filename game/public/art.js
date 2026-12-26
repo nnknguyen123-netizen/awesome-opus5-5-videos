@@ -2,7 +2,7 @@
 import { GL } from './gl.js'
 export const PY = 0.743 // máy quay nhìn xiên 48 độ nên trục dọc của mặt đất ngắn lại
 export const COL = ['#5aa9ff', '#6be07a', '#ff8a3a', '#ffd879', '#b96bff', '#46dcd6']
-const V = '?v=6', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
+const V = '?v=7', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
 let META = null
 export let R = null
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
@@ -104,7 +104,7 @@ export function unit(name, x, y, aim, f, o = {}) {
 export function wings(k, x, y, aim, u, front, o = {}) {
   const nm = 'wing' + k, M = META[nm]; if (!has(nm)) return
   x += o.dx || 0; const yy = (y + (o.dy || 0)) * PY - (o.z || 0), d = ((Math.round(aim / TAU * M.D) % M.D) + M.D) % M.D, i = Math.max(0, Math.min(M.F - 1, Math.round(u * (M.F - 1))))
-  for (const n of [0, 1]) { const s = n ? -1 : 1; if ((-Math.sin(aim) * 0.35 - s * Math.cos(aim) * 0.6 > 0.02) !== front) continue; const f = M.fr[(n * M.D + d) * M.F + i]; R.stand(nm, f, x - f[4] * M.s, yy - f[5] * M.s, M.s, M.s, y, (o.lean || 0) * f[5] / 60, WHITE, o.alpha ?? 1, 0) }
+  for (const n of [0, 1]) { const s = n ? -1 : 1; if ((-Math.sin(aim) * 0.35 - s * Math.cos(aim) * 0.6 > 0.02) !== front) continue; const f = M.fr[(n * M.D + d) * M.F + i]; R.stand(nm, f, x - f[4] * M.s, yy - f[5] * M.s, M.s, M.s, y, (o.lean || 0) * f[5] / 60, WHITE, o.alpha ?? 1, 0); if (o.shine > 0.02) R.stand(nm, f, x - f[4] * M.s, yy - f[5] * M.s, M.s, M.s, y, (o.lean || 0) * f[5] / 60, WHITE, o.shine * (o.alpha ?? 1), 1) } // lớp sáng cộng thêm theo bậc
 }
 export const prop = (k, x, y, s = 1, z = 0) => { const f = META.props.fr[k], q = META.props.s * s; R.stand('props', f, x - f[4] * q, y * PY - z - f[5] * q, q, q, y, 0, WHITE, 1) }
 

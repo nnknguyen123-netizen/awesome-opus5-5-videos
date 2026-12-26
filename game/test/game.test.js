@@ -143,6 +143,12 @@ test('cánh: hạ trùm thì cả nhóm nhận, cùng loại lên bậc, chỉ b
   g.clean = true; kill(8); assert.equal(a.bag[WORN + 5], 1); a.shield = 0; g.hurtPlayer(a, 1e9); assert.equal(g.clean, false)
   const r = new Room('T', 1), out = []; r.join('x'.repeat(16), 'A', d => { out.push(d); return true }); r.onMsg('x'.repeat(16), { t: 'role', wing: 99 }); assert.equal(out.at(-1).list[0].wing, 0); r.onMsg('x'.repeat(16), { t: 'role', wing: 3 }); r.onMsg('x'.repeat(16), { t: 'start' }); assert.equal([...r.game.players.values()][0].bag[WORN + 3], 1)
 })
+test('ghép cánh: cần đủ hai bộ và vàng, không mất bộ cũ, nâng tối đa 3 bậc', () => {
+  const g = new Game(4), p = g.addPlayer(1, 0); p.gold = 5000; const mix = k => g.action(1, { t: 'mix', k }), at = k => p.bag[WORN + 1 + k]
+  for (const k of [6, 0, 99, -1, 'x', undefined]) mix(k); assert.equal(p.gold, 5000); g.wing(p, 1); mix(6); assert.equal(at(6), 0); g.wing(p, 0); p.gold = 89; mix(6); assert.equal(at(6), 0)
+  p.gold = 5000; mix(6); assert.equal(p.gold, 4910); assert.equal(p.bag[WORN], 7); assert.deepEqual([at(0), at(1), at(6)], [1, 1, 1]); const a = p.s.aspd; mix(6); assert.equal(p.gold, 4730); assert.ok(p.s.aspd > a); mix(6); const left = p.gold; mix(6); assert.equal(at(6), 3); assert.equal(p.gold, left)
+  g.wing(p, 2); g.wing(p, 3); mix(11); assert.equal(at(11), 0); mix(7); mix(8); mix(11); assert.equal(p.bag[WORN], 12)
+})
 test('ô cuối cây kỹ năng: 18 ô là 18 cơ chế khác nhau, và chạy với mọi vũ khí', () => {
   const ends = TREES.flatMap(t => [3, 7, 11].map(i => t.nodes[i])), names = ROLES.flatMap(r => r.weapons.flatMap(w => w.skills.map(s => s.name)))
   assert.equal(new Set(ends.flatMap(n => Object.keys(n.st))).size, 18); for (const n of ends) { assert.equal(n.max, 1); assert.ok(!names.includes(n.name), n.name) }
@@ -156,7 +162,7 @@ test('ô cuối cây kỹ năng: 18 ô là 18 cơ chế khác nhau, và chạy v
     { const [g, p] = at(4, w, 7); g.skill(p, 1, Math.PI, 0); const m = foe(g, 1900); g.hurtMon(m, 10, p); assert.equal(m.hp, 8980) }
     { const [g, p] = at(5, w, 11), hp = p.hp; g.skill(p, 2, 0, 100); g.skill(p, 2, 0, 100); assert.equal(p.hp, hp); run(g, 3.2); g.skill(p, 2, 0, 100); assert.ok(p.hp < hp * 0.7); p.hp = 20; run(g, 3.2); const now = p.hp; g.skill(p, 2, 0, 100); assert.equal(p.hp, now) }
   }
-  for (let w = 0; w < 3; w++) { const seen = on => { const [g, p] = at(2, w, on ? 11 : 3); let boom = 0; const z = g.zone; g.zone = function (k, ...r) { if (k === 'bomb') boom++; return z.call(this, k, ...r) }; const st = g.stepZones; g.stepZones = function (dt) { st.call(this, dt); boom += this.ev.filter(e => e[0] === 'boom' && e[1] === 'bomb').length }; g.skill(p, 2, 0, 100); run(g, 16); return boom }; assert.ok(seen(1) > 0 && seen(0) === 0, 'Nổ Lò ' + w) }
+  for (let w = 0; w < 3; w++) { const seen = on => { const [g, p] = at(2, w, on ? 11 : 3); let boom = 0; const z = g.zone; g.zone = function (k, ...r) { if (k === 'bomb') boom++; return z.call(this, k, ...r) }; const st = g.stepZones; g.stepZones = function (dt) { st.call(this, dt); boom += this.ev.filter(e => e[0] === 'boom' && e[1] === 'bomb').length }; g.skill(p, 2, 0, 100); run(g, 18); return boom }; assert.ok(seen(1) > 0 && seen(0) === 0, 'Nổ Lò ' + w) }
   { const dmg = wait => { const [g, p] = at(5, 0, 7); p.last = g.time - wait; p.cds = [0, 0, 0]; const m = foe(g, 1760); g.hurtMon = (x, d) => { m.got = d }; g.skill(p, 0, 0, 0); return m.got ?? g.zones[0]?.dmg }; const a = dmg(0), b = dmg(20); assert.ok(a > 0 && Math.abs(b / a - 1.8) < 0.02) }
 })
 test('bù trễ mạng: chém trúng theo vị trí quái mà người chơi nhìn thấy', () => {

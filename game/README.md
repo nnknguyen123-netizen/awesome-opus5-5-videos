@@ -82,6 +82,19 @@ Phần thưởng hạ trùm, cả nhóm cùng nhận. Hạ lại cùng loại tr
 | Thánh | Qua đợt trùm mà không ai gục | +6% giáp, hồi máu dần |
 | Ma Vương | Thắng ván | +10% sát thương, +10% máu, +4% tốc chạy |
 
+Có đủ hai bộ trong cùng một ván thì ghép được cánh mới ở Cửa hàng, hai bộ cũ vẫn còn. Trả thêm vàng để nâng bậc.
+
+| Cánh ghép | Cần có | Vàng | Chỉ số bậc 1 |
+|---|---|---|---|
+| Tiên Linh | Xương Máu, Tro Tàn | 90 | +10% tốc đánh, +6% tốc chạy, +3% chí mạng |
+| Hỏa Long | Tro Tàn, Sói Đêm | 130 | +12% sát thương, +12% máu |
+| Linh Hồn | Xương Máu, Pha Lê | 150 | +12% hồi chiêu, +8% sát thương |
+| Bão Tố | Sói Đêm, Pha Lê | 170 | +7% chí mạng, +10% tốc đánh, +4% tốc chạy |
+| Phượng Hoàng | Tro Tàn, Thánh | 170 | +14% máu, +8% sát thương, hồi máu dần |
+| Vĩnh Hằng | Hỏa Long, Linh Hồn | 260 | +13% sát thương, +12% máu, +6% giáp, +6% hồi chiêu |
+
+Bậc càng cao cánh càng sáng: bậc 2 có quầng sáng và lớp bóng, bậc 3 thêm vòng ấn dưới chân.
+
 ## Cửa hàng
 
 - Đồ của mình: 8 món tăng chỉ số và bình máu, mua bằng vàng riêng của từng người. Hạ quái thì cả nhóm cùng được vàng

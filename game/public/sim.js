@@ -1,5 +1,5 @@
 // Luật chơi. Chạy giống hệt nhau trên máy chủ và trong trình duyệt (chế độ một mình).
-import { ROLES, ITEMS, WINGS, WING_MAX, WORN, POT, WEAPON_COST, arms, emptyTree, emptyBag, canLearn, statsOf, xpNeed, calc, itemCost } from './skills.js'
+import { ROLES, ITEMS, WINGS, WING_MAX, WORN, wingCost, canMix, POT, WEAPON_COST, arms, emptyTree, emptyBag, canLearn, statsOf, xpNeed, calc, itemCost } from './skills.js'
 export { ROLES }
 export const SIZE = 2600, C = SIZE / 2, CELL = 40, STEP = 1 / 30
 // Một ván: chuẩn bị, rồi 40 đợt quái. Cứ 5 đợt có trùm, hạ trùm xong trời sáng để cả nhóm nghỉ, mua đồ và gom vật liệu
@@ -180,6 +180,11 @@ export class Game {
     if (m.t === 'wear') { // đeo hoặc cởi cánh
       const k = m.k; if (!Number.isInteger(k) || k < 0 || k > WINGS.length || k && !p.bag[WORN + k] || k === p.bag[WORN]) return
       p.bag[WORN] = k; this.refresh(p); p.hp = Math.min(p.hp, this.maxHp(p)); return this.ev.push(['wear', p.id, k])
+    }
+    if (m.t === 'mix') { // ghép cánh mới từ hai bộ đang có, hoặc nâng bậc bộ đã ghép
+      const k = m.k; if (!Number.isInteger(k) || !canMix(p.bag, k)) return
+      const c = wingCost(k, p.bag[WORN + 1 + k]); if (p.gold < c) return this.no(p, 'Chưa đủ vàng')
+      p.gold -= c; p.bag[WORN] = k + 1; return this.wing(p, k)
     }
     if (m.t === 'arm') { // đổi vũ khí, chưa có thì mua
       const w = m.w; if (![0, 1, 2].includes(w) || w === p.w || p.swap > 0) return
