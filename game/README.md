@@ -146,6 +146,7 @@ Nếu máy bị giật: mở Menu, bấm nút Hình ảnh để chuyển sang ch
 - `public/art.js`: vẽ nhân vật, ánh sáng, hiệu ứng, biểu tượng
 - `public/gl.js`: bộ vẽ WebGL, tự giảm độ nét trên máy yếu
 - `public/img`: ảnh đã render sẵn từ mô hình 3D
+- `android/`: app Android. `build.sh` dựng APK, cách dùng ghi ở đầu tệp. App chỉ là vỏ: chơi một mình chạy từ tệp trong APK, chơi chung mở trang của máy chủ, nên sửa game rồi deploy lại là app có bản mới mà không cần cài lại
 - `tools/`: mô hình 3D và công cụ render. Chỉ cần khi muốn sửa hình: `cd tools`, `npm install`, `node render.mjs` (cần Playwright)
 - `server.js`: máy chủ
 - `npm test`: chạy kiểm thử
