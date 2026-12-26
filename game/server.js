@@ -6,14 +6,15 @@ import { Room } from './public/room.js'
 
 const PORT = process.env.PORT || 3000, MAX_ROOMS = 40, KEEP = 5 * 60e3
 const FILES = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'] }
-for (const f of ['client', 'art', 'sim', 'room']) FILES[`/${f}.js`] = [f + '.js', 'text/javascript']
+for (const f of ['client', 'art', 'sim', 'room', 'skills']) FILES[`/${f}.js`] = [f + '.js', 'text/javascript']
 
 const server = http.createServer(async (q, s) => {
   const path = q.url.split('?')[0]
   if (path === '/api/ping') return s.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end('{"game":"giu-lua"}')
-  const f = Object.hasOwn(FILES, path) && FILES[path]
+  const asset = /^\/(img\/[a-z0-9]+\.(webp|json)|font\/[a-z0-9-]+\.(woff2))$/.exec(path)
+  const f = asset ? [asset[1], { webp: 'image/webp', json: 'application/json', woff2: 'font/woff2' }[asset[2] || asset[3]]] : Object.hasOwn(FILES, path) && FILES[path]
   if (!f) return s.writeHead(404).end('Not found')
-  try { const b = await readFile(new URL('./public/' + f[0], import.meta.url)); s.writeHead(200, { 'content-type': f[1] + '; charset=utf-8', 'cache-control': 'no-cache' }).end(b) } catch { s.writeHead(500).end() }
+  try { const b = await readFile(new URL('./public/' + f[0], import.meta.url)); s.writeHead(200, { 'content-type': asset ? f[1] : f[1] + '; charset=utf-8', 'cache-control': asset ? 'public, max-age=604800' : 'no-cache' }).end(b) } catch { s.writeHead(404).end() }
 })
 
 const rooms = new Map()

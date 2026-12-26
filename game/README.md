@@ -1,6 +1,6 @@
 # 5 Anh Em Giữ Lửa
 
-Game co-op cho 1 đến 5 người, chơi trên trình duyệt máy tính và điện thoại, không cần cài đặt. Ban ngày gom gỗ, đá, ngọc. Ban đêm giữ đống lửa trước quái. Trụ qua 7 đêm và hạ Chúa Tro là thắng. Mỗi ván khoảng 17 phút.
+Game hành động dark fantasy co-op cho 1 đến 5 người, chơi trên trình duyệt máy tính và điện thoại, không cần cài đặt. Ban ngày gom gỗ, đá, ngọc. Ban đêm giữ đống lửa trước quái. Trụ qua 7 đêm và hạ Chúa Tro là thắng. Mỗi ván khoảng 17 phút.
 
 ## Chạy thử trên máy mình
 
@@ -46,16 +46,24 @@ Gửi link `trycloudflare.com` hiện ra cho cả nhóm. Máy đó phải mở s
 |---|---|---|
 | Đi | WASD hoặc phím mũi tên | Kéo nửa trái màn hình |
 | Đánh, chặt cây, đào đá | Chuột trái, hoặc giữ Space để tự ngắm | Giữ nút Đánh |
-| Kỹ năng | Q | Nút tròn cạnh nút Đánh |
+| Dùng chiêu | Q E R | 3 nút tròn quanh nút Đánh |
+| Cây kỹ năng | K | Nút Kỹ năng |
 | Xây | 1 2 3 rồi bấm chuột, Esc để thôi | Chọn công trình rồi bấm Đặt |
 | Thêm củi | F | Nút Thêm củi |
 | Nâng cấp | U | Nút Nâng cấp |
+
+## Vai và cây kỹ năng
+
+Hiệp Sĩ (đỡ đòn), Cung Thủ (đánh xa), Thợ Rèn (xây dựng), Tư Tế (hồi máu), Sát Thủ (trinh sát). Mỗi vai có cây riêng gồm 3 nhánh, 12 ô, 3 chiêu. Hạ quái và sống qua đêm để lên cấp, mỗi cấp được 1 điểm. Một ván đủ khoảng 15 điểm trong khi cây cần 27, nên phải chọn hướng.
 
 ## Cấu trúc
 
 - `public/sim.js`: luật chơi và mọi chỉ số (máu, giá, số quái, thời gian ngày đêm). Muốn chỉnh độ khó thì sửa ở đây.
 - `public/room.js`: phòng chờ và vào lại khi rớt mạng
 - `public/client.js`: điều khiển, hiển thị, bù độ trễ mạng
-- `public/art.js`: hình vẽ
+- `public/skills.js`: vai, chiêu và cây kỹ năng
+- `public/art.js`: vẽ nhân vật, ánh sáng, hiệu ứng, biểu tượng
+- `public/img`: ảnh đã render sẵn từ mô hình 3D
+- `tools/`: mô hình 3D và công cụ render. Chỉ cần khi muốn sửa hình: `cd tools`, `npm install`, `node render.mjs` (cần Playwright)
 - `server.js`: máy chủ
 - `npm test`: chạy kiểm thử

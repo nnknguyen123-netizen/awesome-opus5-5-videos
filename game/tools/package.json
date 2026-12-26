@@ -1,0 +1,1 @@
+{ "name": "giu-lua-tools", "private": true, "type": "module", "description": "Dựng mô hình 3D và render thành ảnh cho game. Chỉ cần khi muốn sửa hình", "dependencies": { "three": "0.170.0" } }

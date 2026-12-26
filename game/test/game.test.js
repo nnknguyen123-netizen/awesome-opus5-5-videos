@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import WebSocket from 'ws'
 import { Game, C, FIRE_MAX, NIGHTS, moveBody, buildCost } from '../public/sim.js'
+import { ROLES, TREES, statsOf } from '../public/skills.js'
 import { Room } from '../public/room.js'
 
 const run = (g, sec) => { for (let i = 0; i < sec * 30; i++) { g.step(); g.flush() } }
@@ -18,7 +19,7 @@ test('gửi dồn input không giúp chạy nhanh hơn', () => {
 })
 test('dữ liệu bậy không làm hỏng ván', () => {
   const g = new Game(2); g.addPlayer(1, 0)
-  for (const v of [NaN, Infinity, 'x', null, {}, -5, 1e9]) { g.input(1, { s: v, x: v, y: v, a: v, k: v }); for (const t of ['build', 'up', 'skill', 'feed']) g.action(1, { t, k: v, x: v, y: v, a: v }) }
+  for (const v of [NaN, Infinity, 'x', null, {}, -5, 1e9]) { g.input(1, { s: v, x: v, y: v, a: v, k: v }); for (const t of ['build', 'up', 'skill', 'feed', 'learn']) g.action(1, { t, k: v, x: v, y: v, a: v, d: v }) }
   run(g, 1); const p = g.players.get(1); assert.ok(Number.isFinite(p.x + p.y + p.hp + g.wood + g.gem))
 })
 test('xây trừ tài nguyên, trụ sau đắt hơn trụ trước', () => {
@@ -26,6 +27,22 @@ test('xây trừ tài nguyên, trụ sau đắt hơn trụ trước', () => {
   g.build(p, 1, C + 100, C + 20); assert.equal(g.builds.length, 1); assert.deepEqual([g.wood, g.stone], [88, 92])
   assert.ok(buildCost(1, 0, 1)[0] > buildCost(1, 0, 0)[0])
   g.build(p, 1, C + 100, C + 20); assert.equal(g.builds.length, 1, 'không xây chồng lên nhau')
+})
+test('cây kỹ năng: cần điểm, mở lần lượt, không vượt cấp tối đa', () => {
+  const g = new Game(2), p = g.addPlayer(1, 0), learn = k => g.action(1, { t: 'learn', k })
+  learn(1); assert.equal(p.tree[1], 0, 'chưa mở ô trên'); learn(0); assert.deepEqual([p.tree[0], p.pts], [1, 0]); learn(0); assert.equal(p.tree[0], 1, 'hết điểm')
+  p.pts = 99; for (let n = 0; n < 9; n++) for (let k = 0; k < 12; k++) learn(k); assert.deepEqual(p.tree, TREES[0].nodes.map(n => n.max)); assert.ok(g.maxHp(p) > ROLES[0].hp)
+})
+test('hạ quái được kinh nghiệm và lên cấp', () => { const g = new Game(2), p = g.addPlayer(1, 0); for (let i = 0; i < 8; i++) g.hurtMon(g.spawn(0, 100, 100), 999, p); assert.ok(p.lv > 1); assert.ok(p.pts > 1) })
+for (let role = 0; role < 5; role++) test(`${ROLES[role].name}: khóa E R tới khi học, cả 3 chiêu đều có tác dụng`, () => {
+  const g = new Game(9), p = g.addPlayer(1, role); g.mons = []; g.action(1, { t: 'skill', k: 1, a: 0 }); assert.equal(p.cds[1], 0)
+  p.tree = TREES[role].nodes.map(n => n.max); p.s = statsOf(role, p.tree)
+  for (let k = 0; k < 3; k++) {
+    p.x = C + 300; p.y = C + 300; p.hp = 50; g.mons = []; g.shots = []; for (let i = 0; i < 3; i++) { const m = g.spawn(4, p.x + 60 + i * 12, p.y); m.hp = m.max = 900 }
+    g.action(1, { t: 'skill', k, a: 0, d: 70 }); assert.ok(p.cds[k] > 0); const cast = p.shield > 0 || p.hide > 0 || p.dash > 0 || p.hp > 60 || role === 2 && k === 0
+    for (let i = 0; i < 60; i++) { p.hp = Math.max(p.hp, 50); g.step(); g.flush() }
+    assert.ok(cast || g.mons.some(m => m.hp < m.max), `chiêu ${k}`)
+  }
 })
 test('đồng đội đứng cạnh thì cứu được người gục', () => {
   const g = new Game(3), a = g.addPlayer(1, 0), b = g.addPlayer(2, 1); a.x = b.x; a.y = b.y

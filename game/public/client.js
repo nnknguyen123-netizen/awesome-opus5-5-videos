@@ -1,6 +1,7 @@
 import * as S from './sim.js'
 import { Room } from './room.js'
 import * as A from './art.js'
+import { TREES, canLearn, statsOf } from './skills.js'
 
 const $ = id => document.getElementById(id), { C, STEP, ROLES, BUILDS, MONS } = S
 const view = $('view'), g = view.getContext('2d'), map = $('map').getContext('2d')
@@ -30,8 +31,8 @@ const snd = {
 }
 
 // ---------- Trạng thái ----------
-let conn = null, solo = false, meId = 0, lobby = null, code = null, G = null, paused = false, ping = 0
-const newWorld = () => ({ nodes: [], builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], fx: [], swing: {}, walk: {}, stomps: [], cd: 0, skillAt: 0, over: 0, shake: 0 })
+let conn = null, solo = false, meId = 0, lobby = null, code = null, G = null, loaded = false, paused = false, ping = 0
+const newWorld = () => ({ nodes: [], builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], fx: [], zones: [], blood: [], mon: {}, hero: {}, tree: {}, stats: null, showAim: -1, cd: 0, castAt: [0, 0, 0], over: 0, shake: 0 })
 const input = { keys: new Set(), mx: 0, my: 0, mouse: [0, 0], down: false, hit: false, stick: null, aim: 0, build: -1 }
 
 // ---------- Kết nối ----------
@@ -84,7 +85,8 @@ function snap(d) {
   const now = performance.now()
   if (d.N) G.nodes = d.N.map((n, id) => ({ id, ty: n[0], x: n[1], y: n[2], r: n[3], hp: n[4], shake: 0 }))
   if (d.K) G.camps = d.K
-  if (d.B) G.builds = d.B.map(b => ({ k: b[0], x: b[1], y: b[2], hp: b[3] }))
+  if (d.B) { const old = G.builds; G.builds = d.B.map(b => ({ k: b[0], x: b[1], y: b[2], hp: b[3], aim: old.find(o => o.x === b[1] && o.y === b[2])?.aim })) }
+  if (d.X) { for (const x of d.X) G.tree[x[0]] = { lv: x[1], xp: x[2], pts: x[3], ranks: x[4] }; const q = d.P.find(p => p[0] === meId); if (q && G.tree[meId]) G.stats = statsOf(q[12], G.tree[meId].ranks); if (treeOpen) drawTree() }
   if (d.kills !== undefined) G.kills = d.kills
   d.pm = new Map(d.P.map(p => [p[0], p])); d.mm = new Map(d.M.map(m => [m[0], m]))
   G.last = d; G.snaps.push(d); if (G.snaps.length > 40) G.snaps.shift()
@@ -107,28 +109,39 @@ function snap(d) {
   if (d.o && !G.over) { G.over = d.o; setTimeout(() => G?.over && ending(), 1500) }
   hud()
 }
-const fx = o => { if (G.fx.length < 220) G.fx.push({ t: 0, ...o }) }
-const burst = (x, y, col, n = 6) => { if (!calm) for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 40 + Math.random() * 90; fx({ k: 'dot', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: 0.5, col }) } }
-const text = (x, y, s, col) => fx({ k: 'txt', x, y, vx: 0, vy: -38, life: 0.8, s, col })
+const fx = o => { if (G.fx.length < 260) G.fx.push({ t: 0, ...o }) }
+// col dạng "r,g,b" là đốm sáng, dạng "#..." là mảnh vụn đặc. y tính theo mặt đất
+const burst = (x, y, col, n = 6, h = 14, pow = 1) => { if (!calm) for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = (40 + Math.random() * 100) * pow; fx({ k: 'dot', x, y: y * A.PY - h, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 60, life: 0.35 + Math.random() * 0.35, col, solid: col[0] === '#' }) } }
+const text = (x, y, s, col, size) => fx({ k: 'txt', x: x + (Math.random() - 0.5) * 14, y: y * A.PY - 44, vx: 0, vy: -38, life: 0.8, s, col, size })
+const bleed = (x, y, r) => { G.blood.push({ x, y, r, k: Math.random() * 4 | 0, t: 0 }); if (G.blood.length > 70) G.blood.shift() }
 const nameOf = id => lobby?.list.find(p => p.id === id)?.name || ''
+const heroOf = id => G.hero[id] ??= { w: 0, at: 1, f: 0, hit: 0 }
+const slash = (id, x, y, a, role) => { if (!ROLES[role].shot) fx({ k: 'arc', id, x, y, a, r: ROLES[role].reach + 6, vx: 0, vy: 0, life: 0.22, col: A.COL[role] }) }
+const SKILL_COL = ['#8fc2ff', '#8dffa0', '#ff9a4a', '#ffe08a', '#c78bff']
 function onEvent(e) {
   const [t, a, b, c, d] = e
-  if (t === 'swing' && a !== meId) G.swing[a] = 1
-  if (t === 'shot' && e[7] !== meId) { G.shots.push({ x: a, y: b, a: c, v: d, life: e[5], kind: e[6] }); snd.shot() }
-  if (t === 'hit') { text(a, b - 18, String(c), '#fff'); snd.hit() }
-  if (t === 'die') { burst(a, b, ['#8a6ad0', '#6b5e76', '#ff8a2a', '#ffc93c'][c], c === 3 ? 60 : 9); if (d) text(a, b - 30, '+1 ngọc', '#7fe9ff') }
-  if (t === 'node') { const n = G.nodes[a]; if (n && c) { n.shake = 1; const w = ['gỗ', 'đá', 'ngọc'][n.ty]; text(n.x, n.y - 34, `+${c} ${w}`, ['#ffe0a3', '#e3eaf2', '#7fe9ff'][n.ty]); burst(n.x, n.y - 8, ['#8cc66d', '#b9c1cc', '#ffd45e'][n.ty], 5); n.ty === 2 ? snd.chest() : snd.chop() } }
-  if (t === 'ouch' && a === meId) { G.shake = 1; snd.ouch() }
-  if (t === 'down') { toast(a === meId ? 'Bạn gục rồi! Chờ đồng đội đứng cạnh để cứu' : `${nameOf(a)} bị gục! Đứng cạnh để cứu`, 1); snd.ouch() }
-  if (t === 'raise') { const p = G.last.pm.get(a); if (p) burst(p[1], p[2], '#8ff0c4', 14); snd.up() }
-  if (t === 'built') { burst(a, b, '#d8b98a', 7); snd.built() }
-  if (t === 'crash') { burst(a, b, '#9c6838', 14); snd.boom() }
-  if (t === 'feed') { burst(C, C - 30, '#ffd84f', 16); snd.up() }
+  if (t === 'swing' && a !== meId) { heroOf(a).at = 0; const p = G.last.pm.get(a); if (p) slash(a, p[1], p[2], p[5], p[12]) }
+  if (t === 'shot' && !(e[7] === meId && e[6] < 2)) { G.shots.push({ x: a, y: b, a: c, v: d, life: e[5], kind: e[6] }); snd.shot() }
+  if (t === 'hit') { text(a, b, String(c), d ? '#ffcf4a' : '#f2e9d8', d ? 21 : 14); if (G.mon[e[5]]) G.mon[e[5]].hit = 0.8; burst(a, b, '#7a0f0c', d ? 8 : 4, 26); snd.hit() }
+  if (t === 'die') { const m = G.mon[e[5]]; fx({ k: 'corpse', x: a, y: b, ty: c, f: m?.f || 0, vx: 0, vy: 0, life: c === 3 ? 2.6 : 0.75 }); bleed(a, b, c === 3 ? 95 : c === 4 ? 52 : 26 + Math.random() * 12); burst(a, b, '#6b0c0a', c === 3 ? 60 : 13, 24, 1.3); if (c > 1) burst(a, b, '255,120,40', c === 3 ? 70 : 12, 30, 1.4); if (d) text(a, b - 20, '+1 ngọc', '#7fe9ff') }
+  if (t === 'node') { const n = G.nodes[a]; if (n && c) { n.shake = 1; text(n.x, n.y, `+${c} ${['gỗ', 'đá', 'ngọc'][n.ty]}`, ['#e0b77c', '#cfd5de', '#7fe9ff'][n.ty]); burst(n.x, n.y, ['#6b4a30', '#8a8f98', '110,220,255'][n.ty], 7, 22); n.ty === 2 ? snd.chest() : snd.chop() } }
+  if (t === 'atk' && G.mon[a]) G.mon[a].at = 0
+  if (t === 'ouch') { heroOf(a).hit = 0.6; if (a === meId) { G.shake = Math.max(G.shake, 0.8); snd.ouch(); $('hurt').className = ''; void $('hurt').offsetWidth; $('hurt').className = 'on' } }
+  if (t === 'down') { const p = G.last.pm.get(a); if (p) bleed(p[1], p[2], 44); toast(a === meId ? 'Bạn đã gục! Chờ đồng đội đứng cạnh để cứu' : `${nameOf(a)} đã gục! Đứng cạnh để cứu`, 1); snd.ouch() }
+  if (t === 'raise') { const p = G.last.pm.get(a); if (p) { burst(p[1], p[2], '255,225,140', 24); fx({ k: 'ring', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.6, r: 70, col: '#ffe08a' }) } snd.up() }
+  if (t === 'undying') { const p = G.last.pm.get(a); if (p) { text(p[1], p[2], 'Bất Khuất!', '#8fc2ff', 20); burst(p[1], p[2], '120,180,255', 26) } }
+  if (t === 'lv') { const p = G.last.pm.get(a); if (p) { fx({ k: 'ring', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.8, r: 80, col: '#ffd879' }); burst(p[1], p[2], '255,215,120', 18) } if (a === meId) { toast(`Lên cấp ${b}! Có điểm kỹ năng`, 1); snd.up() } }
+  if (t === 'built') { burst(a, b, '#8a7356', 12, 6); snd.built() }
+  if (t === 'crash') { burst(a, b, '#5b412c', 20, 20, 1.3); snd.boom(); G.shake = Math.max(G.shake, 0.6) }
+  if (t === 'feed') { burst(C, C, '255,190,80', 26, 40, 1.3); snd.up() }
   if (t === 'up') { toast(`${nameOf(a)} nâng cấp ${S.UPS[b].name}`, 1); snd.up() }
-  if (t === 'skill') { fx({ k: 'ring', x: c, y: d, vx: 0, vy: 0, life: 0.6, r: b === 4 ? 60 : b === 1 ? 50 : 250, col: ['#a9d0ff', '#b9f0a0', '#ffd27a', '#8ff0c4', '#d7b5ff'][b] }); snd.up() }
-  if (t === 'stomp') G.stomps.push({ x: a, y: b, r: c, t: d, max: d })
-  if (t === 'night') { toast(`Đêm ${a}. Về giữ lửa!`); snd.night() }
-  if (t === 'boss') setTimeout(() => toast('Chúa Tro đã tới!'), 2200)
+  if (t === 'skill') { heroOf(a).at = 0; const slot = b % 3; if (slot === 0 && b !== 3) fx({ k: 'ring', x: c, y: d, vx: 0, vy: 0, life: 0.6, r: b === 12 ? 60 : 250, col: SKILL_COL[b / 3 | 0] }); if (b === 14) burst(c, d, '130,60,200', 26); snd.up() }
+  if (t === 'zone' && d >= 0 && e[5] > 0) G.zones.push({ kind: a, x: b, y: c, r: d, t: e[5], max: e[5] })
+  if (t === 'boom') { fx({ k: 'boom', x: b, y: c, r: d, vx: 0, vy: 0, life: 0.55, col: a === 'slam' ? '110,160,255' : '255,110,30' }); burst(b, c, a === 'slam' ? '#6d6a66' : '255,140,50', 22, 8, 1.6); snd.boom(); G.shake = Math.max(G.shake, 0.7) }
+  if (t === 'bolt') { fx({ k: 'bolt', x: a, y: b, vx: 0, vy: 0, life: 0.35, seed: Math.random() * 9 }); burst(a, b, '255,225,140', 10); snd.boom() }
+  if (t === 'stomp') { G.zones.push({ kind: 'boss', x: a, y: b, r: c, t: d, max: d }); setTimeout(() => G && fx({ k: 'boom', x: a, y: b, r: c, vx: 0, vy: 0, life: 0.6, col: '255,80,20' }) || G && (snd.boom(), G.shake = 1), d * 1000) }
+  if (t === 'night') { toast(`Đêm ${a}. Chúng đang tới!`); snd.night() }
+  if (t === 'boss') setTimeout(() => toast('Chúa Tro đã trỗi dậy!'), 2200)
   if (t === 'day') { toast(`Qua được đêm ${a}! Còn ${S.NIGHTS - a} đêm`); snd.day() }
 }
 
@@ -141,7 +154,8 @@ addEventListener('keydown', e => {
   if (KEY[e.code] || e.code === 'Space') { e.preventDefault(); input.keys.add(e.code) }
   if (e.repeat) return
   if (/^Digit[123]$/.test(e.code)) pickBuild(+e.code[5] - 1)
-  if (e.code === 'KeyQ' || e.code === 'KeyE') skill()
+  const sk = { KeyQ: 0, KeyE: 1, KeyR: 2 }[e.code]; if (sk !== undefined) skill(sk)
+  if (e.code === 'KeyK' || e.code === 'KeyT') openTree()
   if (e.code === 'KeyF') conn.send({ t: 'feed' })
   if (e.code === 'KeyU') upgrades()
 })
@@ -166,33 +180,45 @@ addEventListener('pointermove', e => {
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { if (e.pointerType !== 'touch') input.down = false; if (input.stick?.id === e.pointerId) { input.stick = null; $('stick').style.display = 'none' } })
 $('hit').addEventListener('pointerdown', e => { e.preventDefault(); if (!playing()) return; if (input.build >= 0) return place(); input.hit = true; try { $('hit').setPointerCapture(e.pointerId) } catch {} })
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('hit').addEventListener(t, () => { input.hit = false })
-$('skill').addEventListener('pointerdown', e => { e.preventDefault(); skill() })
-$('skill').addEventListener('click', e => { if (!e.detail) skill() })
+document.querySelectorAll('[data-s]').forEach((b, i) => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); skill(i) }); b.addEventListener('click', e => { if (!e.detail) skill(i) })
+  b.addEventListener('pointerenter', e => { if (G && e.pointerType !== 'touch') G.showAim = i }); b.addEventListener('pointerleave', () => { if (G) G.showAim = -1 })
+})
 
 const mine = () => G?.last?.pm.get(meId)
-const zoom = () => clamp(Math.sqrt(W * H) / (touch ? 640 : 900), 0.6, 1.7)
+const zoom = () => clamp(Math.sqrt(W * H) / (touch ? 560 : 780), 0.7, 2)
+// Vị trí con trỏ so với nhân vật, đổi về tọa độ mặt đất
+const mouseW = () => { const z = zoom(); return [(input.mouse[0] - W / 2) / z, (input.mouse[1] - H / 2 - 14 * z) / z / A.PY] }
 const towers = () => G.builds.filter(b => b.k === 1).length
 function aimNow(auto) {
   const m = G.me, p = mine()
-  if (!auto && !touch) return Math.atan2(input.mouse[1] - H / 2, input.mouse[0] - W / 2)
-  const R = ROLES[p[12]]; let best = null, bd = R.range || R.reach + 40
+  if (!auto && !touch) return Math.atan2(...mouseW().reverse())
+  const R = ROLES[p[12]]; let best = null, bd = R.range ? R.range * (1 + (G.stats?.rng || 0)) : R.reach + 40
   for (const q of G.last.M) { const d = hyp(q[2] - m.x, q[3] - m.y) - MONS[q[1]].r; if (d < bd) { bd = d; best = [q[2], q[3]] } }
   if (!best) { bd = 50; for (const n of G.nodes) if (n.hp > 0 && n.ty < 3) { const d = hyp(n.x - m.x, n.y - m.y) - n.r; if (d < bd) { bd = d; best = [n.x, n.y] } } }
   if (best && (auto || input.hit)) return Math.atan2(best[1] - m.y, best[0] - m.x)
   return input.mx || input.my ? Math.atan2(input.my, input.mx) : input.aim
 }
-function skill() {
-  const p = mine(); if (!playing() || !p || p[6] || p[7] > 0 || performance.now() < G.skillAt) return
-  G.skillAt = performance.now() + 1000; const a = aimNow(touch); conn.send({ t: 'skill', a })
-  if (p[12] === 1) for (let i = -4; i <= 4; i++) G.shots.push({ x: G.me.x, y: G.me.y, a: a + i * 0.11, v: 560, life: 0.75, kind: 0 })
+function target(max) { // hướng và khoảng cách thả chiêu: theo chuột, hoặc tự nhắm quái gần nhất trên điện thoại
+  if (!touch) { const [x, y] = mouseW(); return [Math.atan2(y, x), Math.min(max || 0, hyp(x, y))] }
+  let best = null, bd = (max || 300) + 60; for (const q of G.last.M) { const d = hyp(q[2] - G.me.x, q[3] - G.me.y); if (d < bd) { bd = d; best = q } }
+  return best ? [Math.atan2(best[3] - G.me.y, best[2] - G.me.x), Math.min(max || 0, bd)] : [input.aim, Math.min(max || 0, 110)]
+}
+function skill(k) {
+  const p = mine(); if (!playing() || !p || p[6]) return
+  if (k && !G.stats?.[k === 1 ? 'e' : 'r']) return toast('Chưa học chiêu này. Mở cây kỹ năng để học', 1)
+  if (p[7][k] > 0 || performance.now() < G.castAt[k]) return
+  G.castAt[k] = performance.now() + 600; heroOf(meId).at = 0
+  let [a, d] = target(ROLES[p[12]].skills[k].aim); if (p[12] === 3 && k === 1 && touch) d = 0
+  conn.send({ t: 'skill', k, a: +a.toFixed(3), d: Math.round(d) })
 }
 function pickBuild(k) { input.build = input.build === k ? -1 : k; input.down = false; hud() }
 function ghost() {
   const m = G.me, snapc = v => Math.floor(v / S.CELL) * S.CELL + S.CELL / 2
   if (touch) return [snapc(m.x + Math.cos(input.aim) * 58), snapc(m.y + Math.sin(input.aim) * 58)]
-  const z = zoom(); return [snapc(m.x + (input.mouse[0] - W / 2) / z), snapc(m.y + (input.mouse[1] - H / 2) / z)]
+  const [x, y] = mouseW(); return [snapc(m.x + x), snapc(m.y + y)]
 }
-const canPay = k => { const c = S.buildCost(k, mine()[12], towers()), r = G.last.r; return r[0] >= c[0] && r[1] >= c[1] }
+const canPay = k => { const c = S.buildCost(k, mine()[12], towers(), G.stats?.bcost), r = G.last.r; return r[0] >= c[0] && r[1] >= c[1] }
 function place() { const [x, y] = ghost(); conn.send({ t: 'build', k: input.build, x, y }) }
 
 // Mỗi 1/30 giây: đọc phím, đoán trước vị trí của mình rồi gửi cho máy chủ
@@ -207,56 +233,38 @@ function tick() {
   const i = { t: 'i', s: ++G.seq, x, y, a: input.aim, k: atk ? 1 : 0 }
   G.me.px = G.me.x; G.me.py = G.me.y
   if (p[6] === 0) S.moveBody(G.me, x, y, p[8], G.nodes)
-  if (x || y) G.walk[meId] = (G.walk[meId] || 0) + p[8] * STEP * 0.075
   G.pend.push(i); if (G.pend.length > 90) G.pend.shift()
   conn.send(i)
   G.cd -= STEP
-  if (atk && G.cd <= 0 && p[6] === 0) { const R = ROLES[p[12]]; G.cd = R.cd; G.swing[meId] = 1; if (R.shot) { G.shots.push({ x: G.me.x, y: G.me.y, a: input.aim, v: R.shot, life: R.range / R.shot, kind: p[12] === 3 ? 1 : 0 }); snd.shot() } else snd.swing() }
+  if (atk && G.cd <= 0 && p[6] === 0) {
+    const R = ROLES[p[12]], st = G.stats || {}; G.cd = R.cd / (1 + (st.aspd || 0)); heroOf(meId).at = 0
+    if (R.shot) { for (const o of st.multi ? [-0.13, 0, 0.13] : [0]) G.shots.push({ x: G.me.x, y: G.me.y, a: input.aim + o, v: R.shot, life: R.range * (1 + (st.rng || 0)) / R.shot, kind: p[12] === 3 ? 1 : 0, pierce: st.pierce || 0 }); snd.shot() } else { slash(meId, G.me.x, G.me.y, input.aim, p[12]); snd.swing() }
+  }
 }
 
 // ---------- Vẽ ----------
-const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
-function ground(x0, y0, x1, y1) {
-  g.fillStyle = '#2c6f7c'; g.fillRect(x0, y0, x1 - x0, y1 - y0)
-  g.fillStyle = '#c9b57e'; g.beginPath(); g.roundRect(-26, -26, S.SIZE + 52, S.SIZE + 52, 60); g.fill()
-  g.fillStyle = '#5f9e54'; g.beginPath(); g.roundRect(0, 0, S.SIZE, S.SIZE, 44); g.fill()
-  const each = (c, f) => { for (let i = Math.max(0, Math.floor(x0 / c) - 1); i <= Math.min(S.SIZE / c - 1, x1 / c + 1); i++) for (let j = Math.max(0, Math.floor(y0 / c) - 1); j <= Math.min(S.SIZE / c - 1, y1 / c + 1); j++) f(i, j, hash(i, j + c)) }
-  each(150, (i, j, h) => { g.fillStyle = h < 0.5 ? '#68a95b' : '#56934f'; g.beginPath(); g.ellipse(i * 150 + 75 + h * 40, j * 150 + 75, 45 + h * 30, 28 + h * 18, h * 3, 0, 7); g.fill() })
-  each(52, (i, j, h) => {
-    const x = i * 52 + hash(j, i) * 40, y = j * 52 + h * 40
-    if (h < 0.45) { g.strokeStyle = '#457f41'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 4, y - 6); g.lineTo(x, y); g.lineTo(x + 1, y - 9); g.moveTo(x, y); g.lineTo(x + 6, y - 5); g.stroke() } else if (h > 0.93) { g.fillStyle = h > 0.965 ? '#fff3c9' : '#f4a6bd'; for (const [a, b] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) { g.beginPath(); g.arc(x + a, y + b, 2.4, 0, 7); g.fill() } g.fillStyle = '#ffcf4a'; g.fillRect(x - 1.5, y - 1.5, 3, 3) }
-  })
-}
-const dirt = (x, y, r) => { g.fillStyle = '#a98a5c'; g.beginPath(); g.ellipse(x, y, r, r * 0.86, 0, 0, 7); g.fill(); g.fillStyle = '#b89a6b'; g.beginPath(); g.ellipse(x, y, r * 0.78, r * 0.64, 0, 0, 7); g.fill() }
-function night(k, lights) { // lights: [x, y, bán kính] theo tọa độ màn hình
-  if (k <= 0.01) return
-  dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, dark.width, dark.height); dg.fillStyle = `rgba(22,16,52,${0.8 * k})`; dg.fillRect(0, 0, dark.width, dark.height)
-  dg.globalCompositeOperation = 'destination-out'
-  for (const [x, y, r] of lights) { const q = dg.createRadialGradient(x / 4, y / 4, 0, x / 4, y / 4, r / 4); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(0.45, 'rgba(0,0,0,.72)'); q.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = q; dg.beginPath(); dg.arc(x / 4, y / 4, r / 4, 0, 7); dg.fill() }
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.drawImage(dark, 0, 0, W, H)
-}
-const label = (s, x, y, size, col = '#fff') => { g.font = `800 ${size}px "Baloo 2",sans-serif`; g.textAlign = 'center'; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#2b2130'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y) }
-const hpBar = (x, y, w, v, col) => { g.fillStyle = '#2b2130'; g.fillRect(x - w / 2 - 1, y - 1, w + 2, 6); g.fillStyle = col; g.fillRect(x - w / 2, y, w * clamp(v, 0, 1), 4) }
-
-function title(t) {
-  const z = clamp(Math.min(W / 520, H / 640), 0.7, 1.7), cy = H * (lobby ? 0.3 : 0.36)
-  g.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - 1000 * z), dpr * (cy - 1000 * z))
-  ground(1000 - W / z, 1000 - H / z, 1000 + W / z, 1000 + H / z); dirt(1000, 1006, 170)
-  const list = []
-  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 215 + i * 13, x = 1000 + Math.cos(a) * r * 1.25, y = 1000 + Math.sin(a) * r * 0.8; list.push([y, () => A.node(g, { x, y, ty: i % 6 === 5 ? 1 : 0, hp: 1 }, i)]) }
-  for (let i = 0; i < 5; i++) { const a = Math.PI + i * Math.PI / 4, x = 1000 - Math.cos(a) * 118, y = 1012 + Math.sin(a) * -44; list.push([y, () => A.hero(g, x, y, i, { aim: Math.atan2(1000 - y, 1000 - x), walk: calm ? 0 : t * 3 + i, s: 1.35 })]) }
-  list.push([1001, () => A.campfire(g, 1000, 1000, t, 1, 1.25)])
-  list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]())
-  night(1, [[W / 2, cy, 330 * z + Math.sin(t * 9) * 5]])
-}
-
-let lastF = performance.now(), acc = 0
+const PY = A.PY, light = dark, lg = dg
+const ZCOL = { rain: '#8dffa0', holy: '#ffd879', bomb: '#ff7a2e', slam: '#8fc2ff' }
+const TINT = ['90,170,255', '107,224,122', '255,138,58', '255,216,121', '185,107,255']
+const label = (s, x, y, size, col = '#e9dfc8') => { g.font = `800 ${size}px "Alegreya Sans",sans-serif`; g.textAlign = 'center'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = 'rgba(8,5,8,.9)'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y) }
+const hpBar = (x, y, w, v, col) => { g.fillStyle = 'rgba(8,5,8,.85)'; g.fillRect(x - w / 2 - 1.5, y - 1.5, w + 3, 6); g.fillStyle = col; g.fillRect(x - w / 2, y, w * clamp(v, 0, 1), 3) }
 const lerp = (a, b, k) => a + (b - a) * k
+function decorate() { // cỏ khô, bia mộ, xương rải rác, giống nhau trên mọi máy vì tính từ vị trí cây đá
+  const r = S.rng(G.nodes.reduce((a, n) => (a * 31 + n.x * 7 + n.y) | 0, 7)), out = []
+  for (let i = 0; i < 620; i++) { const x = 40 + r() * (S.SIZE - 80), y = 40 + r() * (S.SIZE - 80), q = r(), k = q < 0.62 ? 3 : q < 0.9 ? 4 : q < 0.96 ? 1 : 0; if (hyp(x - C, y - C) < (k > 2 ? 150 : 260) || G.nodes.some(n => hyp(n.x - x, n.y - y) < n.r + (k > 2 ? 12 : 34))) continue; out.push([x, y, 'deco' + k, 0.8 + r() * 0.5]) }
+  return out.sort((a, b) => a[1] - b[1])
+}
+function drawShot(s, z) {
+  const y = s.y * PY - 24, vx = Math.cos(s.a), vy = Math.sin(s.a) * PY
+  if (s.kind === 0 || s.kind === 6 || s.kind === 4) { g.globalCompositeOperation = 'lighter'; g.strokeStyle = s.kind === 4 ? 'rgba(190,120,255,.35)' : s.kind === 6 ? 'rgba(120,255,140,.4)' : 'rgba(255,220,160,.28)'; g.lineWidth = 4; g.beginPath(); g.moveTo(s.x - vx * 44, y - vy * 44); g.lineTo(s.x, y); g.stroke(); g.globalCompositeOperation = 'source-over'; g.strokeStyle = '#17100c'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(s.x - vx * 21, y - vy * 21); g.lineTo(s.x, y); g.stroke(); g.strokeStyle = s.kind === 4 ? '#d9cdf0' : '#c9a97a'; g.lineWidth = 1.7; g.stroke(); return }
+  const c = { 1: ['255,226,140', 15], 2: ['255,92,24', 17], 3: ['110,200,255', 19], 5: ['255,130,40', 13] }[s.kind]; g.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < 6; i++) { g.globalAlpha = 1 - i / 6; A.puff(g, c[0], s.x - vx * i * 7, y - vy * i * 7 + Math.sin(i * 2 + s.life * 30) * i * 0.7, c[1] * (1.25 - i * 0.14)) } g.globalAlpha = 1; A.puff(g, '255,255,235', s.x, y, 6); g.globalCompositeOperation = 'source-over'
+}
+let lastF = performance.now(), acc = 0, lastMap = 0
 function frame(now) {
   requestAnimationFrame(frame)
   const dt = Math.min(0.1, (now - lastF) / 1000), t = now / 1000; lastF = now
-  g.setTransform(dpr, 0, 0, dpr, 0, 0)
-  if (!G?.last || !G.me) return title(t)
+  if (!G?.last || !G.me || !loaded) return
   paused = solo && !$('panel').hidden && !G.over
   if (!paused) { acc += dt; while (acc >= STEP) { acc -= STEP; tick() } }
   const L = G.last, me = G.me
@@ -267,63 +275,117 @@ function frame(now) {
   const k = s1.T > s0.T ? clamp((rt - s0.T) / (s1.T - s0.T), 0, 1) : 1
   const decay = Math.exp(-dt * 10); G.err[0] *= decay; G.err[1] *= decay
   const al = clamp(acc / STEP, 0, 1), mx = lerp(me.px, me.x, al) + G.err[0], my = lerp(me.py, me.y, al) + G.err[1]
-  G.shake = Math.max(0, G.shake - dt * 5); const sh = calm ? 0 : G.shake * 5, z = zoom()
-  const cx = mx + Math.sin(t * 70) * sh, cy = my + Math.cos(t * 83) * sh, SX = x => (x - cx) * z + W / 2, SY = y => (y - cy) * z + H / 2
-  g.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - cx * z), dpr * (H / 2 - cy * z))
-  const x0 = cx - W / 2 / z, y0 = cy - H / 2 / z, x1 = cx + W / 2 / z, y1 = cy + H / 2 / z, vis = (x, y, r = 80) => x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r
-  ground(x0, y0, x1, y1); dirt(C, C, 130); for (const c of G.camps) if (vis(c[0], c[1], 130)) dirt(c[0], c[1], 95)
-  for (const n of G.nodes) if (n.ty === 3 && vis(n.x, n.y, 120)) A.pond(g, n)
-  for (const b of G.builds) if (b.k === 2 && vis(b.x, b.y)) { A.building(g, 2, b.x, b.y); if (b.hp < 100) hpBar(b.x, b.y - 24, 28, b.hp / 100, '#ffc93c') }
-  G.stomps = G.stomps.filter(s => { s.t -= paused ? 0 : dt; if (s.t <= 0) { burst(s.x, s.y, '#ff7a2e', 26); snd.boom(); G.shake = 1; return false } g.fillStyle = 'rgba(255,70,40,.25)'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); g.fillStyle = 'rgba(255,70,40,.4)'; g.beginPath(); g.arc(s.x, s.y, s.r * (1 - s.t / s.max), 0, 7); g.fill(); return true })
-
-  const list = [[C + 2, () => A.campfire(g, C, C, t, L.f / S.FIRE_MAX)]], lights = [[SX(C), SY(C), (190 + 210 * L.f / S.FIRE_MAX + (calm ? 0 : Math.sin(t * 9) * 5)) * z]], tops = []
-  for (const n of G.nodes) if (n.ty < 3 && (n.hp > 0 || n.ty === 2) && vis(n.x, n.y)) { n.shake = Math.max(0, n.shake - dt * 5); const sx = calm ? 0 : Math.sin(t * 60) * n.shake * 3; list.push([n.y, () => A.node(g, sx ? { ...n, x: n.x + sx } : n, n.id)]) }
+  G.shake = Math.max(0, G.shake - dt * 4); const sh = calm ? 0 : G.shake * G.shake * 9, z = zoom()
+  const cx = mx + Math.sin(t * 70) * sh, cy = my + Math.cos(t * 83) * sh, SX = x => (x - cx) * z + W / 2, SY = y => (y - cy) * PY * z + H / 2 + 14 * z
+  const world = () => g.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - cx * z), dpr * (H / 2 + 14 * z - cy * PY * z))
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; world()
+  const x0 = cx - W / 2 / z - 2, x1 = cx + W / 2 / z + 2, y0 = cy - (H / 2 + 14 * z) / z / PY - 2, y1 = cy + H / 2 / z / PY + 2, vis = (x, y, r = 90) => x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r * 1.8
+  A.ground(g, S.SIZE, x0, y0, x1, y1); A.stones(g, C, C, 255); for (const c of G.camps) if (vis(c[0], c[1], 170)) A.stones(g, c[0], c[1], 165)
+  for (const n of G.nodes) if (n.ty === 3 && vis(n.x, n.y, 120)) A.pond(g, n, calm ? 0 : t)
+  G.decor ??= decorate(); for (const d of G.decor) if (d[0] > x0 - 40 && d[0] < x1 + 40 && d[1] > y0 - 30 && d[1] < y1 + 60) A.prop(g, d[2], d[0], d[1], d[3])
+  G.blood = G.blood.filter(b => { b.t += dt; if (vis(b.x, b.y)) A.splatter(g, b.k, b.x, b.y, b.r, Math.min(1, (24 - b.t) / 6) * 0.85); return b.t < 24 })
+  for (const b of G.builds) if (b.k === 2 && vis(b.x, b.y)) { A.prop(g, 'trap', b.x, b.y); if (b.hp < 100) hpBar(b.x, b.y * PY - 24, 28, b.hp / 100, '#d9a441') }
+  const lights = [], tops = [], list = [], fire = L.f / S.FIRE_MAX, flick = calm ? 1 : 1 + Math.sin(t * 9) * 0.025 + Math.sin(t * 23) * 0.015
+  const lamp = (x, y, r, col, a = 1) => lights.push([SX(x), SY(y), r * z, col, a])
+  lamp(C, C, (330 + 290 * fire) * flick, '255,176,104'); lamp(C, C, 210 * flick, '255,214,160', 0.8)
+  G.zones = G.zones.filter(q => { // vùng chiêu trên mặt đất
+    q.t -= paused ? 0 : dt; if (q.t <= 0) return false; const a = Math.min(1, q.t * 2, (q.max - q.t) * 5), col = ZCOL[q.kind] || '#fff'
+    if (q.kind === 'bomb') { g.fillStyle = 'rgba(255,90,20,.16)'; g.beginPath(); g.ellipse(q.x, q.y * PY, q.r, q.r * PY, 0, 0, 7); g.fill(); A.ring(g, q.x, q.y, q.r * (1 - q.t / q.max), '#ff7a2e', 0.7, 2); const h = Math.sin(q.t / q.max * Math.PI) * 80; g.globalCompositeOperation = 'lighter'; A.puff(g, '255,130,40', q.x, q.y * PY - h, 16); g.globalCompositeOperation = 'source-over' }
+    else if (q.kind === 'boss') { g.fillStyle = 'rgba(255,40,10,.2)'; g.beginPath(); g.ellipse(q.x, q.y * PY, q.r, q.r * PY, 0, 0, 7); g.fill(); A.sigil(g, q.x, q.y, q.r, t * 2, '#ff4a1c', 0.85); A.ring(g, q.x, q.y, q.r * (1 - q.t / q.max), '#ff8a3a', 0.9, 5) }
+    else if (q.kind === 'slam') A.ring(g, q.x, q.y, q.r, col, 0.4, 2)
+    else if (q.kind !== 'fan') { A.sigil(g, q.x, q.y, q.r, t, col, a * 0.75); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a * 0.35; A.puff(g, q.kind === 'holy' ? '255,206,110' : '90,220,120', q.x, q.y * PY, q.r * 1.3, q.r * PY * 1.3); g.globalAlpha = 1
+      if (q.kind === 'rain') for (let i = 0; i < 15; i++) { const p = (t * 2.4 + i * 0.618) % 1, s = Math.floor(t * 2.4 + i * 0.618) * 7.3 + i * 2.4, rr = Math.sqrt(Math.abs(Math.sin(s * 5))) * q.r, X = q.x + Math.cos(s) * rr, Y = (q.y + Math.sin(s) * rr) * PY, h = (1 - p) * 260; g.strokeStyle = `rgba(190,255,190,${a * 0.8})`; g.lineWidth = 1.8; g.beginPath(); g.moveTo(X + h * 0.12, Y - h - 26); g.lineTo(X, Y - h); g.stroke() }
+      else for (let i = 0; i < 14; i++) { const p = (t * 0.7 + i * 0.27) % 1, s = i * 2.4; g.globalAlpha = a * (1 - p) * 0.8; A.puff(g, '255,225,150', q.x + Math.cos(s) * q.r * 0.85 * ((i % 4 + 1) / 4), (q.y + Math.sin(s) * q.r * 0.85 * ((i % 4 + 1) / 4)) * PY - p * 60, 5) } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' }
+    lamp(q.x, q.y, q.r * 1.7, q.kind === 'boss' || q.kind === 'bomb' ? '255,90,30' : q.kind === 'rain' ? '110,220,130' : '255,214,130', 0.8 * a); return true
+  })
+  list.push([C, () => { A.shadow(g, C, C, 48); A.prop(g, 'pit', C, C); A.flames(g, C, C, calm ? 2 : t, fire) }])
+  for (const n of G.nodes) if (n.ty < 3 && (n.hp > 0 || n.ty === 2) && vis(n.x, n.y, 110)) {
+    n.shake = Math.max(0, n.shake - dt * 5); const x = n.x + (calm ? 0 : Math.sin(t * 60) * n.shake * 3), key = n.ty === 2 ? 'chest' + (n.hp > 0 ? 0 : 1) : (n.ty ? 'rock' : 'tree') + n.id % 3
+    list.push([n.y, () => { A.shadow(g, n.x, n.y, n.ty === 0 ? 26 : 22); A.prop(g, key, x, n.y, n.ty === 0 ? 1.02 + (n.id % 5) * 0.05 : n.ty === 1 ? 0.98 : 0.85) }]); if (n.ty === 2 && n.hp > 0) lamp(n.x, n.y, 60, '255,200,110', 0.4)
+  }
   const mons = []
-  for (const [id, m] of s1.mm) { const o = s0.mm.get(id) || m, x = lerp(o[2], m[2], k), y = lerp(o[3], m[3], k); if (hyp(m[2] - o[2], m[3] - o[3]) > 0.5) m.face = Math.atan2(m[3] - o[3], m[2] - o[2]); else m.face = o.face || 0; mons.push([x, y, MONS[m[1]].r]); if (vis(x, y)) { list.push([y + (m[1] === 3 ? 36 : 0), () => A.monster(g, x, y, m[1], t, id, m.face)]); if (m[1] === 3) lights.push([SX(x), SY(y), 190 * z]); else if (m[4] < 100) tops.push(() => hpBar(x, y - 32, 30, m[4] / 100, '#ff5a4d')) } }
-  for (const b of G.builds) if (b.k < 2 && vis(b.x, b.y)) {
-    if (b.k === 1) { lights.push([SX(b.x), SY(b.y), 120 * z]); let bd = BUILDS[1].range; for (const m of mons) { const d = hyp(m[0] - b.x, m[1] - b.y); if (d < bd) { bd = d; b.aim = Math.atan2(m[1] - b.y, m[0] - b.x) } } }
-    list.push([b.y + 8, () => A.building(g, b.k, b.x, b.y, b.aim || 0)]); if (b.hp < 100) tops.push(() => hpBar(b.x, b.y + 20, 32, b.hp / 100, '#ffc93c'))
+  for (const [id, m] of s1.mm) {
+    const o = s0.mm.get(id) || m, x = lerp(o[2], m[2], k), y = lerp(o[3], m[3], k), v = hyp(m[2] - o[2], m[3] - o[3]), ty = m[1], q = G.mon[id] ??= { w: id % 1, f: 0, at: 1, hit: 0 }
+    if (v > 0.6) { const f = Math.atan2(m[3] - o[3], m[2] - o[2]); q.f += Math.atan2(Math.sin(f - q.f), Math.cos(f - q.f)) * Math.min(1, dt * 9) }
+    if (!paused) { q.w += dt * (v > 0.6 ? [1.15, 2.1, 0.8, 0.62, 0.8][ty] * (m[5] & 1 ? 0.5 : 1) : 0); q.at += dt * [2.1, 2.4, 1.7, 1.5, 1.5][ty]; q.hit = Math.max(0, q.hit - dt * 7) } q.x = x; q.y = y; q.ty = ty; q.seen = now
+    mons.push([x, y, MONS[ty].r]); if (!vis(x, y, 130)) continue
+    if (m[5] & 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.55; A.puff(g, '80,170,255', x, y * PY, 38, 28); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' }
+    const fr = q.at < 1 ? 9 + Math.min(3, Math.floor(q.at * 4)) : v > 0.6 ? 1 + Math.floor(q.w * 8 % 8) : 0, hov = ty === 2 ? 6 + Math.sin(t * 2 + id) * 3 : 0, big = ty === 3 ? 96 : ty === 4 ? 78 : 58
+    list.push([y, () => { A.shadow(g, x, y, MONS[ty].r * (ty === 1 ? 1.7 : 1.35)); A.unit(g, 'mon' + ty, x, y, q.f, fr, { flash: q.hit, z: hov, alpha: 1 })
+      if (m[5] & 4) { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const p = (t + i / 3 + id * 0.1) % 1; g.globalAlpha = 1 - p; A.puff(g, '120,255,70', x + Math.sin(i * 3 + id) * 12, y * PY - 12 - p * 36, 6) } g.globalAlpha = 1; g.globalCompositeOperation = 'source-over' } }])
+    if (m[5] & 2) tops.push(() => { for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.09; A.puff(g, '255,240,150', x + Math.cos(a) * 13, y * PY - big + 6 + Math.sin(a) * 4, 5) } })
+    if (ty === 3) { lamp(x, y, 260, '255,96,34', 0.9); if (Math.random() < 0.4 && !paused) fx({ k: 'dot', x: x + (Math.random() - 0.5) * 60, y: y * PY - 40 - Math.random() * 60, vx: 0, vy: -50, life: 0.8, col: '255,110,30', up: 1 }) } else { if (ty === 2) lamp(x, y, 90, '255,110,40', 0.7); if (m[4] < 100 || ty === 4) tops.push(() => hpBar(x, y * PY - big, ty === 4 ? 46 : 30, m[4] / 100, '#b3261e')) }
+  }
+  for (const id in G.mon) if (now - G.mon[id].seen > 3000) delete G.mon[id]
+  for (const b of G.builds) if (b.k !== 2 && vis(b.x, b.y, 110)) {
+    if (b.k === 1) { let bd = BUILDS[1].range; for (const m of mons) { const d = hyp(m[0] - b.x, m[1] - b.y); if (d < bd) { bd = d; b.aim = Math.atan2(m[1] - b.y, m[0] - b.x) } } }
+    if (b.k !== 0) lamp(b.x, b.y, b.k === 3 ? 190 * flick : 120, b.k === 3 ? '255,130,50' : '255,190,120', b.k === 3 ? 1 : 0.6)
+    list.push([b.y + 6, () => drawBuild(b, t)]); if (b.hp < 100) tops.push(() => hpBar(b.x, b.y * PY + 16, 32, b.hp / 100, '#d9a441'))
   }
   for (const [id, p] of s1.pm) {
     if (p[6] === 2) continue
-    const o = s0.pm.get(id) || p, self = id === meId, far = hyp(p[1] - o[1], p[2] - o[2])
-    const x = self ? mx : far > 200 ? p[1] : lerp(o[1], p[1], k), y = self ? my : far > 200 ? p[2] : lerp(o[2], p[2], k), q = self ? L.pm.get(id) : p
-    if (!self && far > 0.5) G.walk[id] = (G.walk[id] || 0) + dt * p[8] * 0.075
-    G.swing[id] = Math.max(0, (G.swing[id] || 0) - dt * 5); lights.push([SX(x), SY(y), 150 * z])
-    if (!vis(x, y)) continue
-    list.push([y, () => A.hero(g, x, y, q[12], { aim: self ? input.aim : p[5], walk: G.walk[id] || 0, swing: G.swing[id], down: q[6] === 1, shield: q[11] })])
-    tops.push(() => { if (!self) label(nameOf(id), x, y - 44, 14); if (q[6] === 1) { label(`${q[13]}`, x, y - 26, 16, '#ff9d8a'); hpBar(x, y - 22, 40, q[9], '#8ff0c4') } else if (!self || q[3] < q[4]) hpBar(x, y - 40, 34, q[3] / q[4], '#7bd36b') })
+    const o = s0.pm.get(id) || p, self = id === meId, far = hyp(p[1] - o[1], p[2] - o[2]), far2 = self ? input.mx || input.my : far > 0.5
+    const x = self ? mx : far > 200 ? p[1] : lerp(o[1], p[1], k), y = self ? my : far > 200 ? p[2] : lerp(o[2], p[2], k), q = self ? L.pm.get(id) : p, h = G.hero[id] ??= { w: 0, at: 1, f: 0, hit: 0 }, fl = q[11], role = q[12], down = q[6] === 1
+    if (!paused) { if (far2) h.w += dt * q[8] * 0.0088; h.at += dt * (role === 4 ? 4.4 : 2.9); h.hit = Math.max(0, h.hit - dt * 6); if (Math.random() < 0.3 && fl & 8 && !calm) fx({ k: 'ghost', x, y, f: h.f, role, vx: 0, vy: 0, life: 0.35 }) }
+    const aim = self ? input.aim : p[5]; let f = h.at < 1 || !far2 ? aim : self ? Math.atan2(input.my, input.mx) : Math.atan2(p[2] - o[2], p[1] - o[1]); if (fl & 2) f = t * 17; h.f = fl & 2 ? f : h.f + Math.atan2(Math.sin(f - h.f), Math.cos(f - h.f)) * Math.min(1, dt * 16)
+    lamp(x, y, 175, '255,214,170', 0.62); if (!vis(x, y)) continue
+    const fr = fl & 2 ? 11 : h.at < 1 ? 9 + Math.min(3, Math.floor(h.at * 4)) : far2 ? 1 + Math.floor(h.w * 8 % 8) : 0
+    list.push([y, () => { A.shadow(g, x, y, 21); g.globalCompositeOperation = 'lighter'; g.globalAlpha = self ? 0.5 : 0.3; A.puff(g, TINT[role], x, y * PY, 30, 22); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'
+      A.unit(g, 'hero' + role, x, y, h.f, fr, { down, flash: h.hit, alpha: fl & 4 ? 0.35 : 1 })
+      if (fl & 2) for (let i = 0; i < 3; i++) A.crescent(g, x, y, 100 - i * 14, t * 15 + i * 2.1, 0.25, '#7db8ff', 1.5)
+      if (fl & 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 + Math.sin(t * 6) * 0.08; A.puff(g, '110,180,255', x, y * PY - 26, 46, 54); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; A.ring(g, x, y, 32, '#8fc2ff', 0.6, 2) } }])
+    tops.push(() => { const yy = y * PY; if (!self) label(nameOf(id), x, yy - 74, 14, A.COL[role]); if (down) { label(`${q[13]}`, x, yy - 34, 17, '#ff8a7a'); hpBar(x, yy - 30, 40, q[9], '#8ff0c4') } else if (!self || q[3] < q[4]) hpBar(x, yy - 70, 36, q[3] / q[4], '#c8322b') })
   }
   list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]())
-  if (input.build >= 0 && playing() && !mine()?.[6]) { const [x, y] = ghost(), ok = S.canBuild(G, x, y) && hyp(x - me.x, y - me.y) <= S.BUILD_REACH && canPay(input.build); g.fillStyle = ok ? 'rgba(140,240,150,.4)' : 'rgba(255,80,60,.4)'; g.fillRect(x - 20, y - 20, 40, 40); if (input.build === 1) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, BUILDS[1].range, 0, 7); g.stroke() } g.globalAlpha = 0.65; A.building(g, input.build, x, y); g.globalAlpha = 1 }
+  if (input.build >= 0 && playing() && !mine()?.[6]) { const [x, y] = ghost(), ok = S.canBuild(G, x, y) && hyp(x - me.x, y - me.y) <= S.BUILD_REACH && canPay(input.build); g.fillStyle = ok ? 'rgba(120,230,140,.35)' : 'rgba(255,60,40,.4)'; g.fillRect(x - 20, (y - 20) * PY, 40, 40 * PY); if (input.build === 1) A.ring(g, x, y, BUILDS[1].range, '#cdbb90', 0.35, 1.5); g.globalAlpha = 0.6; drawBuild({ k: input.build, x, y }, t); g.globalAlpha = 1 }
+  const pc = mine(), aimed = input.mouse && !touch && playing() && pc && !pc[6] && ROLES[pc[12]].skills.find((s, i) => s.aim && i === G.showAim); if (aimed) { const q = target(aimed.aim); A.ring(g, me.x + Math.cos(q[0]) * q[1], me.y + Math.sin(q[0]) * q[1], 85, '#fff0c0', 0.5, 2) }
 
+  // Ánh sáng: nhân màu bản đồ sáng lên cảnh, nên lửa hắt màu cam thật lên mọi thứ
+  const nk = L.ph ? Math.min(1, (S.NIGHT - L.l) / 3, L.n < S.NIGHTS ? L.l / 3 : 1) : L.l < 10 ? (10 - L.l) / 25 : 0, amb = [[226, 26], [214, 30], [208, 54]].map(([a, b]) => Math.round(lerp(a, b, nk)))
+  const LW = light.width, LH = light.height; lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.fillStyle = `rgb(${amb})`; lg.fillRect(0, 0, LW, LH); lg.globalCompositeOperation = 'lighter'
+  for (const [x, y, r, c, a] of lights) { if (x + r < 0 || x - r > W || y + r < 0 || y - r > H) continue; lg.globalAlpha = a * (0.42 + nk * 0.58); lg.drawImage(A.glow(c), (x - r) / 4, (y - r * PY) / 4, r / 2, r * PY / 2) }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'multiply'; g.drawImage(light, 0, 0, W, H); g.globalCompositeOperation = 'source-over'
+  // Sương trôi
+  if (!calm) for (let i = 0; i < 6; i++) { const r = 300 * z, X = ((i * 397 + t * (9 + i * 3) - cx * z * 0.9) % (W + r * 2) + W + r * 2) % (W + r * 2) - r, Y = ((i * 263 - cy * PY * z * 0.9) % (H + r) + H + r) % (H + r) - r / 2; g.globalAlpha = 0.055 + nk * 0.035; A.puff(g, '150,165,190', X, Y, r, r * 0.45) } g.globalAlpha = 1
+  world()
+  { const p = C * PY; if (vis(C, C, 200)) A.flames(g, C, C, calm ? 2 : t, fire * 0.8, 0.86) }
   G.shots = G.shots.filter(s => {
     if (!paused) { s.x += Math.cos(s.a) * s.v * dt; s.y += Math.sin(s.a) * s.v * dt; s.life -= dt }
-    if (s.life <= 0 || s.kind < 2 && mons.some(m => hyp(m[0] - s.x, m[1] - s.y) < m[2] + 6)) return false
-    if (s.kind === 2 && (hyp(s.x - C, s.y - C) < 30 || G.builds.some(b => b.k < 2 && hyp(b.x - s.x, b.y - s.y) < 20))) return false
-    if (s.kind) { lights.push([SX(s.x), SY(s.y), 60 * z]); g.fillStyle = s.kind === 1 ? '#8ff0c4' : '#ff7a2e'; g.beginPath(); g.arc(s.x, s.y, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(s.x, s.y, 3, 0, 7); g.fill() } else { g.strokeStyle = '#2b2130'; g.lineWidth = 4; g.beginPath(); g.moveTo(s.x - Math.cos(s.a) * 18, s.y - Math.sin(s.a) * 18); g.lineTo(s.x, s.y); g.stroke(); g.strokeStyle = '#ffe9b8'; g.lineWidth = 2; g.stroke() }
-    return true
+    if (s.life <= 0) return false
+    if (s.kind !== 2 && s.kind !== 3) for (const m of mons) if (hyp(m[0] - s.x, m[1] - s.y) < m[2] + 6 && s.last !== m) { if ((s.pierce = (s.pierce || 0) - 1) < 0) return false; s.last = m }
+    if (s.kind === 2 && (hyp(s.x - C, s.y - C) < 30 || G.builds.some(b => b.k !== 2 && hyp(b.x - s.x, b.y - s.y) < 20))) return false
+    if (vis(s.x, s.y)) drawShot(s); return true
   })
-  const nk = L.ph ? Math.min(1, (S.NIGHT - L.l) / 3, L.n < S.NIGHTS ? L.l / 3 : 1) : L.l < 10 ? (10 - L.l) / 25 : 0
-  night(nk, lights)
-  g.setTransform(dpr * z, 0, 0, dpr * z, dpr * (W / 2 - cx * z), dpr * (H / 2 - cy * z))
-  tops.forEach(f => f())
   G.fx = G.fx.filter(f => {
     f.t += dt; if (f.t > f.life) return false
-    f.x += f.vx * dt; f.y += f.vy * dt; const a = 1 - f.t / f.life; g.globalAlpha = Math.min(1, a * 2)
-    if (f.k === 'dot') { f.vy += 260 * dt; g.fillStyle = f.col; g.beginPath(); g.arc(f.x, f.y, 2 + a * 3, 0, 7); g.fill() } else if (f.k === 'txt') label(f.s, f.x, f.y, 14, f.col); else { g.strokeStyle = f.col; g.lineWidth = 5 * a; g.beginPath(); g.arc(f.x, f.y, f.r * (1 - a * a), 0, 7); g.stroke() }
+    f.x += f.vx * dt; f.y += f.vy * dt; const u = f.t / f.life, a = 1 - u; g.globalAlpha = Math.min(1, a * 2)
+    if (f.k === 'dot') { if (!f.up) f.vy += 300 * dt; if (f.solid) { g.fillStyle = f.col; g.beginPath(); g.arc(f.x, f.y, 1.2 + a * 2.6, 0, 7); g.fill() } else { g.globalCompositeOperation = 'lighter'; A.puff(g, f.col, f.x, f.y, 3 + a * 6); g.globalCompositeOperation = 'source-over' } }
+    else if (f.k === 'txt') label(f.s, f.x, f.y, f.size || 14, f.col)
+    else if (f.k === 'ring') A.ring(g, f.x, f.y, f.r * (1 - a * a), f.col, a, 5)
+    else if (f.k === 'arc') { g.globalAlpha = 1; const p = G.hero[f.id]; A.crescent(g, f.id === meId ? mx : f.x, f.id === meId ? my : f.y, f.r, f.a, u, f.col) }
+    else if (f.k === 'corpse') A.unit(g, 'mon' + f.ty, f.x, f.y, f.f, 12, { alpha: Math.min(1, a * 1.6), ky: 1 - u * 0.62 })
+    else if (f.k === 'ghost') A.unit(g, 'hero' + f.role, f.x, f.y, f.f, 3, { alpha: a * 0.4 })
+    else if (f.k === 'bolt') A.bolt(g, f.x, f.y, u, f.seed)
+    else if (f.k === 'boom') { g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 13; i++) { const q = i * 2.4, d = f.r * (0.25 + u * 0.75) * ((i % 3 + 1) / 3); g.globalAlpha = a * 0.3; A.puff(g, i % 3 ? f.col : '255,215,150', f.x + Math.cos(q) * d, (f.y + Math.sin(q) * d) * PY - u * 34, f.r * 0.42 * (0.6 + a * 0.6)) } g.globalCompositeOperation = 'source-over'; A.ring(g, f.x, f.y, f.r * Math.sqrt(u), '#ffc98a', a, 5) }
     g.globalAlpha = 1; return true
   })
+  g.globalAlpha = 1; tops.forEach(f => f())
   if (now - lastMap > 100) { lastMap = now; minimap(L, me) }
 }
-let lastMap = 0
+function drawBuild(b, t) {
+  if (b.k !== 2) A.shadow(g, b.x, b.y, b.k === 0 ? 24 : 27, g.globalAlpha * 0.75)
+  if (b.k === 0) A.prop(g, 'wall', b.x, b.y + 5)
+  if (b.k === 1) { A.prop(g, 'tower', b.x, b.y + 4); A.prop(g, 'ballista' + ((Math.round((b.aim ?? 1.57) / 6.2832 * 16) % 16) + 16) % 16, b.x, b.y + 4, 0.8, 59) }
+  if (b.k === 2) A.prop(g, 'trap', b.x, b.y)
+  if (b.k === 3) { A.prop(g, 'forge', b.x, b.y); A.flames(g, b.x, b.y - 30 / A.PY, t + b.x, 0.5, 0.42) }
+}
 function minimap(L, me) {
   const k = 240 / S.SIZE, dot = (x, y, r, c) => { map.fillStyle = c; map.beginPath(); map.arc(x * k, y * k, r, 0, 7); map.fill() }
-  map.fillStyle = L.ph ? '#2f4a4a' : '#5f9e54'; map.fillRect(0, 0, 240, 240)
-  for (const n of G.nodes) if (n.ty === 3) dot(n.x, n.y, n.r * k, '#3d9fb5'); else if (n.hp > 0 && n.ty < 2) dot(n.x, n.y, 2.5, n.ty ? '#b9c1cc' : '#2f6b41')
-  for (const c of G.camps) if (G.nodes.some(n => n.ty === 2 && n.hp > 0 && hyp(n.x - c[0], n.y - c[1]) < 60)) dot(c[0], c[1], 8, '#ffd45e')
-  for (const b of G.builds) dot(b.x, b.y, 2.5, '#fff')
-  dot(C, C, 9, '#ff7a2e'); for (const m of L.M) dot(m[2], m[3], m[1] === 3 ? 12 : 4.5, '#e02f4b')
+  map.fillStyle = L.ph ? '#14141d' : '#2b2a22'; map.fillRect(0, 0, 240, 240)
+  for (const n of G.nodes) if (n.ty === 3) dot(n.x, n.y, n.r * k, '#29484a'); else if (n.hp > 0 && n.ty < 2) dot(n.x, n.y, 2.3, n.ty ? '#7d8088' : '#5f4a35')
+  for (const c of G.camps) if (G.nodes.some(n => n.ty === 2 && n.hp > 0 && hyp(n.x - c[0], n.y - c[1]) < 60)) dot(c[0], c[1], 8, '#e3b341')
+  for (const b of G.builds) dot(b.x, b.y, 2.5, '#d8cfb8')
+  dot(C, C, 9, '#ff7a2e'); for (const m of L.M) dot(m[2], m[3], m[1] === 3 ? 12 : m[1] === 4 ? 6.5 : 4.5, '#d3222a')
   for (const p of L.P) if (p[6] !== 2) { const s = p[0] === meId; dot(s ? me.x : p[1], s ? me.y : p[2], s ? 8 : 7, '#fff'); dot(s ? me.x : p[1], s ? me.y : p[2], s ? 6 : 5, p[6] ? '#2b2130' : A.COL[p[12]]) }
 }
 
@@ -337,10 +399,15 @@ function hud() {
   const l = Math.ceil(L.l); set($('time'), L.ph && L.n === S.NIGHTS ? 'Hạ trùm!' : `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`)
   $('fireBar').firstElementChild.style.transform = `scaleX(${L.f / S.FIRE_MAX})`; set($('fireBar').lastElementChild, `Lửa ${L.f}`)
   document.querySelectorAll('#res b').forEach((b, i) => set(b, String(L.r[i])))
-  document.querySelectorAll('[data-b]').forEach((b, i) => { const c = S.buildCost(i, p[12], towers()), txt = `${c[0]} gỗ${c[1] ? ` ${c[1]} đá` : ''}`; if (b.dataset.v !== txt) { b.dataset.v = txt; b.textContent = BUILDS[i].name; const s = document.createElement('small'); s.textContent = txt; b.append(s) } b.classList.toggle('on', input.build === i); b.classList.toggle('poor', !canPay(i)) })
+  document.querySelectorAll('[data-b]').forEach((b, i) => { const c = S.buildCost(i, p[12], towers(), G.stats?.bcost), txt = `${c[0]} gỗ${c[1] ? ` ${c[1]} đá` : ''}`; if (b.dataset.v !== txt) { b.dataset.v = txt; b.textContent = BUILDS[i].name; const s = document.createElement('small'); s.textContent = txt; b.append(s) } b.classList.toggle('on', input.build === i); b.classList.toggle('poor', !canPay(i)) })
   set($('feed').lastElementChild, `${S.FEED_COST} gỗ`); $('feed').classList.toggle('poor', L.r[0] < S.FEED_COST)
   set($('ups').lastElementChild, S.UPS.some((_, i) => L.u[i] < S.UP_MAX && L.r[2] >= S.upCost(L.u[i])) ? 'Đủ ngọc!' : `${L.r[2]} ngọc`)
-  set($('skill'), p[7] > 0 ? String(Math.ceil(p[7])) : ROLES[p[12]].skill); $('skill').disabled = p[7] > 0
+  document.querySelectorAll('[data-s]').forEach((b, i) => {
+    const K = ROLES[p[12]].skills[i], has = !i || G.stats?.[i === 1 ? 'e' : 'r'], key = p[12] + '.' + i; if (b.dataset.v !== key) { b.dataset.v = key; b.querySelector('span').innerHTML = A.svg(A.SKILL_ICON[p[12]][i], A.COL[p[12]]); b.title = `${K.name}: ${K.note}`; b.setAttribute('aria-label', K.name) }
+    b.classList.toggle('lock', !has); b.style.setProperty('--cd', has ? clamp(p[7][i] / K.cd, 0, 1) : 0); set(b.querySelector('b'), has && p[7][i] > 0 ? String(Math.ceil(p[7][i])) : '')
+  })
+  $('orb').style.setProperty('--hp', clamp(p[3] / p[4], 0, 1)); set($('orb').lastElementChild, `${p[3]}/${p[4]}`)
+  const T = G.tree[meId]; if (T) { set($('lv'), `Cấp ${T.lv}`); $('xp').firstElementChild.style.transform = `scaleX(${clamp(T.xp, 0, 1)})`; set($('treeBtn').querySelector('i'), T.pts ? String(T.pts) : ''); $('treeBtn').classList.toggle('has', T.pts > 0) }
   set($('hit'), input.build >= 0 ? 'Đặt' : 'Đánh')
   const boss = L.M.find(m => m[1] === 3); $('boss').hidden = !boss; if (boss) $('boss').lastElementChild.style.transform = `scaleX(${boss[4] / 100})`
   for (const q of L.P) {
@@ -351,13 +418,32 @@ function hud() {
   for (const [id, e] of teamEls) if (!L.pm.has(id)) { e.remove(); teamEls.delete(id) }
 }
 $('bar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !playing()) return; b.blur(); if (b.dataset.b) pickBuild(+b.dataset.b); else if (b.id === 'feed') { if (G.me && hyp(G.me.x - C, G.me.y - C) > S.FIRE_REACH) toast('Lại gần đống lửa để thêm củi', 1); else if (G.last.f >= S.FIRE_MAX) toast('Lửa đang cháy hết cỡ', 1); else conn.send({ t: 'feed' }) } else upgrades() })
+$('treeBtn').onclick = () => openTree()
 
 function panel(h, fill, acts) {
-  $('panel').hidden = false; input.keys.clear(); input.down = input.hit = false; $('panel').querySelector('h2').textContent = h
+  treeOpen = null; $('panel').className = ''; $('panel').hidden = false; input.keys.clear(); input.down = input.hit = false; $('panel').querySelector('h2').textContent = h
   const b = $('body'); b.replaceChildren(); fill(b)
   $('acts').replaceChildren(...acts.map(([t, f, main]) => { const e = document.createElement('button'); e.textContent = t; if (main) e.className = 'main'; e.onclick = f; return e }))
 }
-function closePanel() { $('panel').hidden = true }
+function closePanel() { $('panel').hidden = true; treeOpen = null }
+// ---------- Cây kỹ năng ----------
+let treeOpen = null, pick = 0
+function openTree(role) { // có role: xem trước ở sảnh. Không có: cây của mình trong ván
+  if (treeOpen) return closePanel()
+  const r = role ?? mine()?.[12]; if (r === undefined || G?.over) return
+  pick = 0; panel(`Cây kỹ năng ${ROLES[r].name}`, () => {}, [['Đóng', closePanel]]); $('panel').className = 'tree'; treeOpen = { role: r, view: role !== undefined }; drawTree()
+}
+function drawTree() {
+  const { role, view } = treeOpen, T = view ? { pts: 0, lv: 1, ranks: Array(12).fill(0) } : G.tree[meId]; if (!T) return
+  const D = TREES[role], b = $('body'), mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e }, can = i => T.pts > 0 && canLearn(role, T.ranks, i)
+  const wrap = mk('div', 'tw'), side = mk('div', 'side'), img = mk('img'); img.src = `img/portrait${role}.webp?v=2`; img.alt = ''; side.append(img); if (!view) side.append(mk('b', 'pts', `${T.pts} điểm`), mk('span', '', `Cấp ${T.lv}`))
+  const grid = mk('div', 'grid')
+  D.cols.forEach((c, x) => { const col = mk('div', 'col'); col.append(mk('h3', '', c)); for (let y = 0; y < 4; y++) { const i = x * 4 + y, n = D.nodes[i], e = mk('button', 'node' + (T.ranks[i] ? ' own' : '') + (can(i) ? ' can' : '') + (pick === i ? ' pick' : '') + (y === 3 ? ' key' : '') + (n.st.e || n.st.r ? ' act' : '') + (y && !T.ranks[i - 1] ? ' shut' : '')); e.style.setProperty('--c', A.COL[role]); e.innerHTML = A.svg(A.nodeIcon(role, i, n.st), T.ranks[i] ? A.COL[role] : '#8b8171'); e.append(mk('i', '', `${T.ranks[i]}/${n.max}`)); e.setAttribute('aria-label', `${n.name}, cấp ${T.ranks[i]} trên ${n.max}`); e.onclick = () => { if (pick === i && can(i)) conn.send({ t: 'learn', k: i }); else { pick = i; drawTree() } }; col.append(e) } grid.append(col) })
+  const n = D.nodes[pick], info = mk('div', 'info'), txt = mk('div'), sk = n.st.e ? ROLES[role].skills[1] : n.st.r ? ROLES[role].skills[2] : null
+  txt.append(mk('b', '', n.name + (sk ? ` (chiêu ${n.st.e ? 'E' : 'R'}, hồi ${sk.cd} giây)` : '')), mk('p', '', sk ? `${sk.note}. ${n.note.split('. ')[1]}.` : n.note + '.')); info.append(txt)
+  if (!view) { const full = T.ranks[pick] >= n.max, l = mk('button', 'main', full ? 'Đã tối đa' : pick % 4 && !T.ranks[pick - 1] ? 'Cần học ô phía trên' : T.pts < 1 ? 'Hết điểm' : 'Học'); l.disabled = !can(pick); l.onclick = () => conn.send({ t: 'learn', k: pick }); info.append(l) }
+  wrap.append(side, grid); b.replaceChildren(wrap, info)
+}
 const para = t => { const p = document.createElement('p'); p.textContent = t; return p }
 function upgrades() {
   if (!G?.last) return
@@ -371,9 +457,10 @@ function help() {
   panel('Cách chơi', b => b.append(
     para('Giữ đống lửa cháy qua 7 đêm rồi hạ Chúa Tro. Lửa tắt là thua.'),
     para('Ban ngày: đánh vào cây lấy gỗ, vào đá lấy đá. Rương và quái cho ngọc để nâng cấp. Chấm vàng trên bản đồ là hang có 2 rương và quái canh.'),
-    para('Ban đêm: quái kéo tới từ rìa bản đồ. Xây tường, trụ và bẫy quanh lửa. Quái phun lửa bắn xa hơn trụ nên phải ra tận nơi hạ nó.'),
+    para('Ban đêm: quái kéo tới từ rìa bản đồ. Xây tường, trụ và bẫy quanh lửa. Tà Sư bắn xa hơn trụ nên phải ra tận nơi hạ nó.'),
+    para('Hạ quái để lên cấp. Mỗi cấp có 1 điểm cho cây kỹ năng riêng của vai mình. Ô đầu của nhánh giữa và nhánh phải mở chiêu E và R.'),
     para('Đồng đội gục thì đứng cạnh để cứu. Không ai cứu thì tự hồi sinh nhưng lửa mất 60 máu.'),
-    para(touch ? 'Kéo nửa trái màn hình để đi. Giữ nút Đánh, game tự ngắm mục tiêu gần nhất. Chọn công trình rồi bấm Đặt.' : 'WASD để đi, chuột để ngắm và đánh, giữ Space để tự ngắm. Q dùng kỹ năng, 1 2 3 xây, F thêm củi, U nâng cấp.')
+    para(touch ? 'Kéo nửa trái màn hình để đi. Giữ nút Đánh, game tự ngắm mục tiêu gần nhất. Chọn công trình rồi bấm Đặt.' : 'WASD để đi, chuột để ngắm và đánh, giữ Space để tự ngắm. Q E R dùng chiêu, K mở cây kỹ năng, 1 2 3 xây, F thêm củi, U nâng cấp.')
   ), [['Chơi thôi', closePanel, 1]])
 }
 function ending() {
@@ -383,7 +470,8 @@ function ending() {
 $('help').onclick = help; $('mute').onclick = () => { muted = !muted; store.set('localStorage', 'mute', muted ? '1' : '0'); set($('mute'), muted ? 'Bật tiếng' : 'Tắt tiếng') }; if (muted) set($('mute'), 'Bật tiếng')
 $('quit').onclick = () => panel('Thoát ván này?', b => b.append(para(solo ? 'Ván đang chơi sẽ mất.' : 'Những người còn lại vẫn chơi tiếp.')), [['Ở lại', closePanel], ['Thoát', leave, 1]])
 
-const cards = ROLES.map((r, i) => { const b = document.createElement('button'), c = document.createElement('canvas'), s = document.createElement('small'); c.width = c.height = 144; b.append(c, r.name, s); b.onclick = () => conn?.send({ t: 'role', r: i }); $('roles').append(b); const x = c.getContext('2d'); x.scale(2, 2); A.hero(x, 34, 46, i, { aim: 0.25, s: 1.1 }); return [b, s] })
+const cards = ROLES.map((r, i) => { const b = document.createElement('button'), c = document.createElement('img'), n = document.createElement('b'), j = document.createElement('span'), s = document.createElement('small'); c.src = `img/portrait${i}.webp?v=2`; c.alt = ''; n.textContent = r.name; j.textContent = r.job; b.append(c, n, j, s); b.style.setProperty('--c', A.COL[i]); b.onclick = () => conn?.send({ t: 'role', r: i }); $('roles').append(b); return [b, s] })
+$('see').onclick = () => { const r = lobby?.list.find(p => p.id === meId)?.role; if (r !== undefined) openTree(r) }
 function show() {
   $('menu').hidden = !!G; $('hud').hidden = !G; $('home').hidden = !!lobby; $('lobby').hidden = !lobby
   if (!G) { teamEls.forEach(e => e.remove()); teamEls.clear(); input.build = -1 }
@@ -391,7 +479,7 @@ function show() {
   const me = lobby.list.find(p => p.id === meId), host = lobby.host === meId
   $('codeRow').hidden = solo; set($('codeText'), lobby.code)
   cards.forEach(([b, s], i) => { b.setAttribute('aria-pressed', me?.role === i); set(s, solo ? '' : lobby.list.filter(p => p.role === i).map(p => p.name).join(', ')) })
-  if (me) { const r = ROLES[me.role]; set($('roleNote'), `${r.name}, ${r.hp} máu. Kỹ năng ${r.skill}: ${r.note}.`) }
+  if (me) { const r = ROLES[me.role]; set($('roleNote'), `${r.hp} máu. Chiêu ${r.skills[0].name}: ${r.skills[0].note}. Học thêm ${r.skills[1].name} và ${r.skills[2].name} trong cây kỹ năng.`) }
   $('start').hidden = !host; set($('wait'), host ? '' : 'Chờ chủ phòng bắt đầu.')
 }
 $('create').onclick = () => connect({ t: 'create' }); $('solo').onclick = () => connect(null)
@@ -406,3 +494,4 @@ $('name').value = store.get('localStorage', 'name') || ''
   fetch('api/ping').then(r => r.json()).then(j => { if (j.game !== 'giu-lua') return off(); const c = store.get('sessionStorage', 'code'); if (c && !conn && (!inv || inv === c)) connect({ t: 'join', code: c }) }).catch(off)
 }
 show(); requestAnimationFrame(frame)
+A.load(k => { $('load').firstElementChild.style.transform = `scaleX(${k})` }).then(() => { loaded = true; $('load').hidden = true }).catch(() => { $('load').lastElementChild.textContent = 'Tải hình bị lỗi. Tải lại trang để thử lại.' })
