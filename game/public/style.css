@@ -11,8 +11,7 @@
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:500 17px/1.35 "Alegreya Sans",system-ui,sans-serif;font-variant-numeric:lining-nums;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#vig,#hurt{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,transparent 52%,rgba(3,2,6,.72) 115%)}
-#hurt{background:radial-gradient(ellipse at center,transparent 45%,rgba(150,10,5,.6) 120%);opacity:0}#hurt.on{animation:hurt .45s}@keyframes hurt{0%{opacity:1}}
+#hurt{position:fixed;inset:0;pointer-events:none;will-change:opacity;background:radial-gradient(ellipse at center,transparent 45%,rgba(150,10,5,.6) 120%);opacity:0}#hurt.on{animation:hurt .45s}@keyframes hurt{0%{opacity:1}}
 button,input{font:800 17px "Alegreya Sans",system-ui,sans-serif;color:var(--ink);border:1px solid var(--line);border-radius:3px;background:linear-gradient(#26221f,#151317);min-height:44px;padding:8px 14px;box-shadow:inset 0 1px 0 rgba(255,235,200,.09),0 2px 6px rgba(0,0,0,.6)}
 button{cursor:pointer;touch-action:manipulation}
 button:hover{border-color:var(--gold)}button:active{transform:translateY(1px)}
@@ -63,7 +62,7 @@ h1{font:700 34px/1.05 var(--title)}h2{font:800 28px/1.1 "Alegreya Sans",sans-ser
 #bar button.on{border-color:#ffd879;box-shadow:inset 0 0 16px rgba(255,190,80,.4)}#bar button.poor small{color:#ff8a7a}
 #me{position:absolute;left:calc(12px + var(--l));bottom:calc(10px + var(--b));display:flex;align-items:flex-end;gap:8px}
 #orb{position:relative;width:104px;height:104px;border-radius:50%;overflow:hidden;border:3px solid #8a6a38;box-shadow:0 0 0 3px #1a130d,0 0 0 4px #5b4526,0 6px 20px #000;background:#120608}
-#orb i{position:absolute;inset:0;background:radial-gradient(circle at 38% 30%,#ff6a55,#b5120f 38%,#4a0407 80%);transform-origin:bottom;clip-path:inset(calc((1 - var(--hp,1))*100%) 0 0 0);transition:clip-path .15s}
+#orb i{position:absolute;inset:0;background:radial-gradient(circle at 38% 30%,#ff6a55,#b5120f 38%,#4a0407 80%);transform-origin:bottom;clip-path:inset(calc((1 - var(--hp,1))*100%) 0 0 0)}
 #orb:after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse at 38% 18%,rgba(255,255,255,.5),transparent 32%);box-shadow:inset 0 -8px 18px rgba(0,0,0,.75),inset 0 0 12px #000}
 #orb b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;text-shadow:0 1px 3px #000,0 0 5px #000;z-index:1}
 #grow{display:grid;gap:4px;width:112px;font-weight:800;text-shadow:0 1px 3px #000}#xp{height:7px;background:#0c0a0d;border:1px solid #5b4526}#xp i{display:block;height:100%;background:linear-gradient(90deg,#7a5a1e,#ffd879);transform-origin:left;transform:scaleX(0)}

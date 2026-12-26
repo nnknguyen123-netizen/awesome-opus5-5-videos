@@ -76,3 +76,15 @@ test('5 người chơi chung qua WebSocket', async t => {
   for (const c of all) { assert.ok(c.count > 14); assert.equal(c.last.s.P.length, 5) }
   assert.ok(host.last.s.P[1][1] > x0 + 60, 'người khác thấy mình di chuyển')
 })
+
+test('bù trễ mạng: chém trúng theo vị trí quái mà người chơi nhìn thấy', () => {
+  const hit = lag => {
+    const g = new Game(3); g.addPlayer(1, 0); g.start?.(); const p = g.players.get(1); p.x = 1500; p.y = 1300
+    const m = g.spawn(0, 1545, 1300); m.hp = m.max = 1e5
+    for (let i = 0; i < 9; i++) { m.x = 1545; m.y = 1300; m.stun = 9; g.step(1 / 30) }
+    const seen = g.time
+    for (let i = 0; i < 6; i++) { m.x = 1900; m.stun = 9; g.step(1 / 30) }
+    p.aim = 0; p.cd = 0; p.seen = lag ? seen : g.time; const before = m.hp; g.attack(p); return m.hp < before
+  }
+  assert.equal(hit(true), true); assert.equal(hit(false), false)
+})

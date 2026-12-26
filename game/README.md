@@ -63,6 +63,7 @@ Hiệp Sĩ (đỡ đòn), Cung Thủ (đánh xa), Thợ Rèn (xây dựng), Tư 
 - `public/client.js`: điều khiển, hiển thị, bù độ trễ mạng
 - `public/skills.js`: vai, chiêu và cây kỹ năng
 - `public/art.js`: vẽ nhân vật, ánh sáng, hiệu ứng, biểu tượng
+- `public/gl.js`: bộ vẽ WebGL, tự giảm độ nét trên máy yếu
 - `public/img`: ảnh đã render sẵn từ mô hình 3D
 - `tools/`: mô hình 3D và công cụ render. Chỉ cần khi muốn sửa hình: `cd tools`, `npm install`, `node render.mjs` (cần Playwright)
 - `server.js`: máy chủ

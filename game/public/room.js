@@ -4,7 +4,7 @@ export const MAX_PLAYERS = 5
 export const cleanName = s => (String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, 14) || 'Người chơi')
 
 export class Room {
-  constructor(code, seed) { this.code = code; this.seed = seed; this.members = new Map(); this.game = null; this.tickN = 0; this.nextId = 1; this.idleAt = 0 }
+  constructor(code, seed, every = 2) { this.every = every; this.code = code; this.seed = seed; this.members = new Map(); this.game = null; this.tickN = 0; this.nextId = 1; this.idleAt = 0 }
   get online() { return [...this.members.values()].filter(m => m.send) }
   get host() { return this.online[0]?.id }
 
@@ -49,11 +49,11 @@ export class Room {
     if (d.t === 'i') return this.game?.input(m.id, d)
     this.game?.action(m.id, d)
   }
-  // Gọi 30 lần mỗi giây, gửi trạng thái 15 lần mỗi giây
+  // Gọi 30 lần mỗi giây, gửi trạng thái 15 lần mỗi giây (chơi một mình thì 30)
   tick() {
     const g = this.game; if (!g || !this.online.length) return
     const was = g.over; g.step()
-    if (++this.tickN % 2 && was === g.over) return
+    if (++this.tickN % this.every && was === g.over) return
     if (g.over && was && this.tickN % 30) { g.flush(); for (const m of this.online) if (m.full) { m.send(g.snap(true)); m.full = false } return }
     let part, full
     for (const m of this.online) {

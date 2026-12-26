@@ -1,78 +1,88 @@
 // Nạp ảnh đã render sẵn (xem tools/) và vẽ: nhân vật, cảnh, ánh sáng, hiệu ứng, biểu tượng
+import { GL } from './gl.js'
 export const PY = 0.743 // máy quay nhìn xiên 48 độ nên trục dọc của mặt đất ngắn lại
 export const COL = ['#5aa9ff', '#6be07a', '#ff8a3a', '#ffd879', '#b96bff']
 export const FRAMES = 13
-const V = '?v=2', IMG = {}; let META = null
-export async function load(progress) {
+const V = '?v=2', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
+let META = null
+export let R = null
+const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
+const cols = {}
+const rgb = c => cols[c] ??= c[0] === '#' ? (c.length === 4 ? [...c.slice(1)].map(x => parseInt(x + x, 16)) : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))) : c.split(',').map(Number)
+export async function load(canvas, progress) {
+  R = new GL(canvas)
   const names = ['props', 'ground0', 'ground1', ...[0, 1, 2, 3, 4].flatMap(i => ['hero' + i, 'mon' + i])]; let n = 0
   META = await (await fetch('img/sprites.json' + V)).json()
-  await Promise.all(names.map(async k => { const i = new Image(); i.src = `img/${k}.webp${V}`; await i.decode(); IMG[k] = i; progress(++n / names.length) }))
-  prepare()
+  await Promise.all(names.map(async k => { const i = new Image(); i.src = `img/${k}.webp${V}`; await i.decode(); if (k === 'ground1') prepare(i); else R.add(k, i, k === 'ground0'); progress(++n / names.length) }))
+  document.fonts?.ready.then(() => { words = null })
 }
-const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
-const TAU = Math.PI * 2, glowC = {}
-export function glow(col) { // chấm sáng mềm, nhớ lại theo màu
-  if (glowC[col]) return glowC[col]
-  const c = cv(128), g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, `rgba(${col},1)`); q.addColorStop(0.25, `rgba(${col},.55)`); q.addColorStop(0.55, `rgba(${col},.17)`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return glowC[col] = c
+// Tấm hiệu ứng: đốm sáng, đĩa, vòng, vòng phép, vệt chém, máu, ao. Vẽ một lần, sau đó chỉ tô màu
+const FX = { glow: [0, 0, 128, 128], disc: [130, 0, 128, 128], px: [262, 4, 4, 4], ring: [0, 130, 256, 256], sigil: [260, 130, 384, 384], arc: [0, 390, 256, 256], s0: [650, 0, 128, 128], s1: [780, 0, 128, 128], s2: [650, 130, 128, 128], s3: [780, 130, 128, 128], pond: [650, 262, 256, 256], vig: [260, 520, 256, 256], plaza: [0, 780, 640, 640], shade: [650, 780, 256, 256] }
+function prepare(stone) {
+  const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(4242), sheet = cv(1024, 1424), G = sheet.getContext('2d'), put = (k, f) => { const [x, y, w, h] = FX[k], c = cv(w, h); f(c.getContext('2d'), w / 2); G.drawImage(c, x, y) }
+  const soft = (g, x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},1)`); q.addColorStop(0.25, `rgba(${c},.55)`); q.addColorStop(0.55, `rgba(${c},.17)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2) }
+  put('glow', g => soft(g, 64, 64, 64, '255,255,255')); put('disc', g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 62, 0, TAU); g.fill() }); G.fillStyle = '#fff'; G.fillRect(258, 0, 12, 12)
+  put('ring', g => { g.strokeStyle = '#fff'; for (const [w, a] of [[14, 0.12], [8, 0.25], [3.5, 1]]) { g.globalAlpha = a; g.lineWidth = w; g.beginPath(); g.arc(128, 128, 118, 0, TAU); g.stroke() } })
+  put('sigil', (g, m) => { g.strokeStyle = '#fff'; g.lineWidth = 4; const r = m - 4; for (const k of [1, 0.9, 0.5]) { g.beginPath(); g.arc(m, m, r * k, 0, TAU); g.stroke() } for (let j = 0; j < 2; j++) { g.beginPath(); for (let i = 0; i <= 4; i++) { const q = i * TAU / 4 + j * TAU / 8; g.lineTo(m + Math.cos(q) * r * 0.9, m + Math.sin(q) * r * 0.9) } g.stroke() } for (let i = 0; i < 16; i++) { const q = i * TAU / 16; g.beginPath(); g.moveTo(m + Math.cos(q) * r * 0.92, m + Math.sin(q) * r * 0.92); g.lineTo(m + Math.cos(q) * r, m + Math.sin(q) * r); g.stroke() } })
+  put('arc', g => { g.translate(128, 128); g.fillStyle = '#fff'; const w = 1.15; for (let i = 0; i < 4; i++) { g.globalAlpha = 0.3; g.beginPath(); g.arc(0, 0, 124 - i * 7, -w, w * 0.6); g.arc(-15, -6, 97 - i * 4, w * 0.55, -w + 0.12, true); g.closePath(); g.fill() } })
+  for (let k = 0; k < 4; k++) put('s' + k, q => { for (let i = 0; i < 46; i++) { const a = rnd() * TAU, d = rnd() ** 2 * 54, r = (1 - d / 60) * 13 * rnd() + 1.5; q.fillStyle = `rgba(${60 + rnd() * 50 | 0},${4 + rnd() * 8 | 0},6,.75)`; q.beginPath(); q.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r * 1.4, r, a, 0, TAU); q.fill() } })
+  put('pond', g => { for (const [r, c] of [[126, 'rgba(10,8,8,.5)'], [119, '#2b2a24']]) { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, TAU); g.fill() } const q = g.createRadialGradient(108, 98, 10, 128, 128, 112); q.addColorStop(0, '#3d5a57'); q.addColorStop(0.55, '#1c3033'); q.addColorStop(1, '#0c1518'); g.fillStyle = q; g.beginPath(); g.arc(128, 131, 110, 0, TAU); g.fill() })
+  put('vig', g => { const q = g.createRadialGradient(128, 133, 66, 128, 133, 185); q.addColorStop(0, 'rgba(3,2,6,0)'); q.addColorStop(1, 'rgba(3,2,6,.88)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256) })
+  put('plaza', g => { g.fillStyle = g.createPattern(stone, 'repeat'); g.fillRect(0, 0, 640, 640); const m = cv(640), h = m.getContext('2d'); for (let i = 0; i < 150; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 205; soft(h, 320 + Math.cos(a) * r, 320 + Math.sin(a) * r, 60 + rnd() * 55, '0,0,0') } g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0) })
+  put('shade', g => { g.globalAlpha = 0.5; for (let i = 0; i < 80; i++) soft(g, rnd() * 256, rnd() * 256, 13 + rnd() * 34, i % 4 ? '6,5,10' : '60,20,14'); g.globalAlpha = 1; for (const [gx, gy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = gx < 0 ? 256 : 0, Y = gy < 0 ? 256 : 0, q = g.createLinearGradient(X, Y, X + gx * 14, Y + gy * 14); q.addColorStop(0, '#050508'); q.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256) } })
+  R.add('fx', sheet)
 }
-export const puff = (g, col, x, y, r, ry = r) => g.drawImage(glow(col), x - r, y - ry, r * 2, ry * 2)
-let plaza, shade, splat = [], patG = null
-function prepare() {
-  const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(4242)
-  plaza = cv(640); let g = plaza.getContext('2d'); g.fillStyle = g.createPattern(IMG.ground1, 'repeat'); g.fillRect(0, 0, 640, 640)
-  const m = cv(640), h = m.getContext('2d'); for (let i = 0; i < 150; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 205; puff(h, '0,0,0', 320 + Math.cos(a) * r, 320 + Math.sin(a) * r, 60 + rnd() * 55) } g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0)
-  shade = cv(96); g = shade.getContext('2d'); for (let i = 0; i < 80; i++) { g.globalAlpha = 0.5; puff(g, i % 4 ? '6,5,10' : '60,20,14', rnd() * 96, rnd() * 96, 5 + rnd() * 13) }
-  for (let k = 0; k < 4; k++) { const c = cv(128), q = c.getContext('2d'); for (let i = 0; i < 46; i++) { const a = rnd() * TAU, d = rnd() ** 2 * 54, r = (1 - d / 60) * 13 * rnd() + 1.5; q.fillStyle = `rgba(${60 + rnd() * 50 | 0},${4 + rnd() * 8 | 0},6,.75)`; q.beginPath(); q.ellipse(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r * 1.4, r, a, 0, TAU); q.fill() } splat.push(c) }
+const fx = (k, x, y, w, h, c, a, add) => { const f = FX[k]; R.quad('fx', f[0], f[1], f[2], f[3], x, y, w, h, c, a, add) }
+const fxr = (k, x, y, r, ang, c, a, add) => { const f = FX[k]; R.spin('fx', f[0], f[1], f[2], f[3], x, y, r, r, ang, PY, c, a, add) }
+export const alpha = a => { R.alpha = a }
+export const puff = (col, x, y, r, ry = r, a = 1) => fx('glow', x - r, y - ry, r * 2, ry * 2, rgb(col), a, 1) // đốm sáng cộng dồn
+export const disc = (col, x, y, r, ry, a) => fx('disc', x - r, y - ry, r * 2, ry * 2, rgb(col), a, 0)
+export const rect = (col, x, y, w, h, a = 1) => fx('px', x, y, w, h, rgb(col), a, 0)
+export function streak(x0, y0, x1, y1, w, col, a = 1, add = 0) { const f = FX.px, dx = x1 - x0, dy = y1 - y0; R.spin('fx', f[0], f[1], f[2], f[3], (x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(dx, dy) / 2, w / 2, Math.atan2(dy, dx), 1, rgb(col), a, add) }
+export const splatter = (k, x, y, r, a) => fx('s' + k, x - r, (y - r) * PY, r * 2, r * 2 * PY, WHITE, a, 0)
+export function ground(size, x0, y0, x1, y1) {
+  const a = Math.max(0, x0), b = Math.max(0, y0), c = Math.min(size, x1), d = Math.min(size, y1), k = 1 / 0.62
+  if (c > a && d > b) R.quad('ground0', a * k, b * k, (c - a) * k, (d - b) * k, a, b * PY, c - a, (d - b) * PY, WHITE, 1, 0)
+  fx('shade', 0, 0, size, size * PY, WHITE, 1, 0)
 }
-export const splatter = (g, k, x, y, r, a) => { g.globalAlpha = a; g.drawImage(splat[k], x - r, y * PY - r * PY, r * 2, r * 2 * PY); g.globalAlpha = 1 }
+export const stones = (x, y, r) => fx('plaza', x - r, (y - r) * PY, r * 2, r * 2 * PY, WHITE, 1, 0)
+export function pond(n, t) { const r = n.r * 1.16, y = n.y * PY; fx('pond', n.x - r, y - r * PY, r * 2, r * 2 * PY, WHITE, 1, 0); for (let i = 0; i < 2; i++) { const k = (t * 0.17 + i / 2 + n.x) % 1; fxr('ring', n.x + Math.sin(i * 4 + n.y) * n.r * 0.3, y, k * n.r * 0.55, 0, [120, 150, 145], (1 - k) * 0.22, 1) } }
+export const shadow = (x, y, r, a = 0.75) => fx('glow', x - r * 1.5, (y - r * 1.5) * PY, r * 3, r * 3 * PY, BLACK, a, 0)
 
-export function ground(g, size, x0, y0, x1, y1) { // tọa độ thế giới, tự ép theo phối cảnh
-  g.save(); g.scale(1, PY); g.fillStyle = '#050508'; g.fillRect(x0, y0, x1 - x0, y1 - y0)
-  const a = Math.max(0, x0), b = Math.max(0, y0), c = Math.min(size, x1), d = Math.min(size, y1)
-  if (c > a && d > b) {
-    patG ??= g.createPattern(IMG.ground0, 'repeat'); patG.setTransform(new DOMMatrix().scale(0.62)); g.fillStyle = patG; g.fillRect(a, b, c - a, d - b)
-    g.drawImage(shade, 0, 0, size, size)
-    for (const [ex, ey, w, h, gx, gy] of [[0, 0, 130, size, 1, 0], [size - 130, 0, 130, size, -1, 0], [0, 0, size, 130, 0, 1], [0, size - 130, size, 130, 0, -1]]) { const X = gx < 0 ? size : 0, Y = gy < 0 ? size : 0, q = g.createLinearGradient(X, Y, X + gx * 130, Y + gy * 130); q.addColorStop(0, '#050508'); q.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = q; g.fillRect(ex, ey, w, h) }
-  }
-  g.restore()
-}
-export const stones = (g, x, y, r) => g.drawImage(plaza, x - r, (y - r) * PY, r * 2, r * 2 * PY)
-export function pond(g, n, t) {
-  const y = n.y * PY, r = n.r; g.fillStyle = 'rgba(10,8,8,.55)'; el(g, n.x, y, r + 11, (r + 11) * PY); g.fillStyle = '#2b2a24'; el(g, n.x, y, r + 5, (r + 5) * PY)
-  const q = g.createRadialGradient(n.x - r * 0.2, y - r * 0.3, r * 0.1, n.x, y, r); q.addColorStop(0, '#3d5a57'); q.addColorStop(0.55, '#1c3033'); q.addColorStop(1, '#0c1518'); g.fillStyle = q; el(g, n.x, y + 2, r, r * PY)
-  g.strokeStyle = 'rgba(170,205,200,.16)'; g.lineWidth = 1.3; for (let i = 0; i < 3; i++) { const k = (t * 0.17 + i / 3 + n.x) % 1; g.globalAlpha = 1 - k; g.beginPath(); g.ellipse(n.x + Math.sin(i * 4 + n.y) * r * 0.3, y + Math.cos(i * 3) * r * 0.2, k * r * 0.5, k * r * 0.5 * PY, 0, 0, TAU); g.stroke() } g.globalAlpha = 1
-}
-const el = (g, x, y, a, b) => { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fill() }
-export const shadow = (g, x, y, r, a = 0.75) => { g.globalAlpha = a; puff(g, '0,0,0', x, y * PY, r * 1.5, r * 1.5 * PY); g.globalAlpha = 1 }
-
-function put(g, img, f, s, x, y, k = 1, ky = k) { g.drawImage(img, f[0], f[1], f[2], f[3], x - f[4] * s * k, y - f[5] * s * ky, f[2] * s * k, f[3] * s * ky) }
+const put = (k, f, s, x, y, kx, ky, c, a, add) => R.quad(k, f[0], f[1], f[2], f[3], x - f[4] * s * kx, y - f[5] * s * ky, f[2] * s * kx, f[3] * s * ky, c, a, add)
 // Khung hình: 0 đứng, 1-8 đi, 9-12 đánh
-export function unit(g, name, x, y, aim, frame, o = {}) {
-  const M = META[name], d = ((Math.round(aim / TAU * M.D) % M.D) + M.D) % M.D, f = o.down ? M.fr[M.D * FRAMES] : M.fr[d * FRAMES + frame], yy = y * PY - (o.z || 0)
-  if (o.alpha !== undefined) g.globalAlpha = o.alpha
-  put(g, IMG[name], f, M.s, x, yy, 1, o.ky || 1)
-  if (o.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, o.flash); put(g, IMG[name], f, M.s, x, yy); g.globalCompositeOperation = 'source-over' }
-  g.globalAlpha = 1
+export function unit(name, x, y, aim, frame, o = {}) {
+  const M = META[name], d = ((Math.round(aim / TAU * M.D) % M.D) + M.D) % M.D, f = o.down ? M.fr[M.D * FRAMES] : M.fr[d * FRAMES + frame], yy = y * PY - (o.z || 0), a = o.alpha ?? 1
+  put(name, f, M.s, x, yy, 1, o.ky || 1, o.tint ? rgb(o.tint) : WHITE, a, 0); if (o.flash > 0) put(name, f, M.s, x, yy, 1, 1, WHITE, Math.min(1, o.flash) * a, 1)
 }
-export const prop = (g, k, x, y, s = 1, z = 0) => put(g, IMG.props, META.props.fr[k], META.props.s, x, y * PY - z, s)
+export const prop = (k, x, y, s = 1, z = 0) => put('props', META.props.fr[k], META.props.s, x, y * PY - z, s, s, WHITE, 1, 0)
 
-export function flames(g, x, y, t, life, s = 1) { // lửa: nhiều đốm sáng cộng dồn, đổi màu từ vàng sang đỏ khi bay lên
-  g.save(); g.globalCompositeOperation = 'lighter'; const yy = y * PY
-  g.globalAlpha = 0.5; puff(g, '255,96,22', x, yy - 10 * s, 95 * s * (0.6 + life * 0.5), 70 * s * (0.6 + life * 0.5))
-  for (let i = 0; i < 34; i++) { const k = (t * (0.75 + (i % 5) * 0.13) + i * 0.381) % 1, w = (1 - k) * 21 * s, h = (0.45 + life * 0.75) * 92 * s; g.globalAlpha = (1 - k) * 0.55; puff(g, k < 0.25 ? '255,214,120' : k < 0.55 ? '255,132,34' : '216,48,14', x + Math.sin(i * 2.4) * w + Math.sin(t * 6 + k * 7 + i) * 5 * s * k, yy - 5 * s - k * h, (19 * (1 - k) + 4) * s * (0.6 + life * 0.5)) }
-  for (let i = 0; i < 12; i++) { const k = (t * 0.31 + i * 0.27) % 1; g.globalAlpha = (1 - k) * life; puff(g, '255,150,60', x + Math.sin(i * 5 + t * 1.3 + k * 4) * (14 + k * 42) * s, yy - 20 * s - k * 170 * s, 3.4 * s) }
-  g.restore()
+const HOT = [[255, 214, 120], [255, 132, 34], [216, 48, 14]]
+export function flames(x, y, t, life, s = 1, n = 30) { // lửa: nhiều đốm sáng cộng dồn, đổi màu từ vàng sang đỏ khi bay lên
+  const yy = y * PY, g = (c, X, Y, r, a) => fx('glow', X - r, Y - r, r * 2, r * 2, c, a, 1); g([255, 96, 22], x, yy - 10 * s, 85 * s * (0.6 + life * 0.5), 0.5)
+  for (let i = 0; i < n; i++) { const k = (t * (0.75 + (i % 5) * 0.13) + i * 0.381) % 1, w = (1 - k) * 21 * s, h = (0.45 + life * 0.75) * 92 * s; g(HOT[k < 0.25 ? 0 : k < 0.55 ? 1 : 2], x + Math.sin(i * 2.4) * w + Math.sin(t * 6 + k * 7 + i) * 5 * s * k, yy - 5 * s - k * h, (19 * (1 - k) + 4) * s * (0.6 + life * 0.5), (1 - k) * 0.6) }
+  if (n > 20) for (let i = 0; i < 12; i++) { const k = (t * 0.31 + i * 0.27) % 1; g([255, 150, 60], x + Math.sin(i * 5 + t * 1.3 + k * 4) * (14 + k * 42) * s, yy - 20 * s - k * 170 * s, 3.4 * s, (1 - k) * life) }
 }
-export function crescent(g, x, y, r, a, k, col, w = 1.15) { // vệt chém
-  g.save(); g.translate(x, y * PY - 20); g.scale(1, PY); g.globalCompositeOperation = 'lighter'; g.rotate(a - w + k * w * 0.9)
-  for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, 0, r - i * 7, 0, w * 1.5); g.arc(-r * 0.12, -r * 0.05, r * 0.78 - i * 5, w * 1.45, 0.12, true); g.closePath(); g.globalAlpha = (1 - k) * [0.32, 0.3, 0.35][i]; g.fillStyle = i === 2 ? '#fff' : col; g.fill() }
-  g.restore()
+export const crescent = (x, y, r, a, k, col) => { fxr('arc', x, y * PY - 20, r * 1.03, a + k * 0.9, rgb(col), (1 - k) * 0.8, 1); fxr('arc', x, y * PY - 20, r * 0.92, a + k * 0.9, WHITE, (1 - k) * 0.45, 1) }
+export const ring = (x, y, r, col, a) => fxr('ring', x, y * PY, r * 1.085, 0, rgb(col), a, 1)
+export const sigil = (x, y, r, t, col, a) => fxr('sigil', x, y * PY, r, t * 0.5, rgb(col), a, 1)
+export function bolt(x, y, k, seed) { const yy = y * PY; for (const [w, c] of [[11, '120,90,40'], [4, '255,230,150'], [1.6, '#fff']]) { let px = x + Math.sin(seed) * 40, py = yy - 420; for (let i = 1; i < 10; i++) { const nx = i > 8 ? x : x + Math.sin(seed * 7 + i * 12.9) * 26 * (1 - i / 9), ny = i > 8 ? yy : yy - 420 + i * 47; streak(px, py, nx, ny, w, c, 1 - k, 1); px = nx; py = ny } } puff('255,220,130', x, yy, 60, 40, 1 - k) }
+
+// Chữ: mỗi chuỗi chỉ vẽ một lần vào tấm ảnh chung, các khung sau dùng lại
+let words = null, wx = 0, wy = 0, wh = 0
+export function label(s, x, y, size, col = '#e9dfc8') {
+  if (!words) { words = new Map(); wx = wy = wh = 0; R.add('txt', cv(1024)) }
+  const px = size > 16 ? 44 : 30, key = px + s; let w = words.get(key)
+  if (!w) {
+    const c = cv(4), m = c.getContext('2d'), font = `800 ${px}px "Alegreya Sans",sans-serif`; m.font = font; const cw = Math.min(1000, Math.ceil(m.measureText(s).width) + 14), ch = Math.ceil(px * 1.35)
+    if (wx + cw > 1024) { wx = 0; wy += wh; wh = 0 } if (wy + ch > 1024) { R.flush(); words = null; return label(s, x, y, size, col) }
+    c.width = cw; c.height = ch; m.font = font; m.lineWidth = px * 0.24; m.lineJoin = 'round'; m.strokeStyle = 'rgba(8,5,8,.92)'; m.strokeText(s, 7, px); m.fillStyle = '#fff'; m.fillText(s, 7, px); R.patch('txt', wx, wy, c); w = [wx, wy, cw, ch]; words.set(key, w); wx += cw; wh = Math.max(wh, ch)
+  }
+  const k = size / px; R.quad('txt', w[0], w[1], w[2], w[3], x - w[2] * k / 2, y - px * k, w[2] * k, w[3] * k, rgb(col), 1, 0)
 }
-export function ring(g, x, y, r, col, a, w = 4) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(x, y * PY, r, r * PY, 0, 0, TAU); g.stroke(); g.globalAlpha = a * 0.35; g.lineWidth = w * 3.5; g.stroke(); g.restore() }
-export function sigil(g, x, y, r, t, col, a) { // vòng phép có hoa văn
-  g.save(); g.translate(x, y * PY); g.scale(1, PY); g.rotate(t * 0.5); g.globalCompositeOperation = 'lighter'; g.strokeStyle = col; g.globalAlpha = a; g.lineWidth = 2.5; for (const k of [1, 0.9, 0.5]) { g.beginPath(); g.arc(0, 0, r * k, 0, TAU); g.stroke() } for (let j = 0; j < 2; j++) { g.beginPath(); for (let i = 0; i <= 4; i++) { const q = i * TAU / 4 + j * TAU / 8; g[i ? 'lineTo' : 'moveTo'](Math.cos(q) * r * 0.9, Math.sin(q) * r * 0.9) } g.stroke() } for (let i = 0; i < 16; i++) { const q = i * TAU / 16; g.beginPath(); g.moveTo(Math.cos(q) * r * 0.92, Math.sin(q) * r * 0.92); g.lineTo(Math.cos(q) * r, Math.sin(q) * r); g.stroke() } g.restore()
+export function lighting(W, H, amb, list, dim) {
+  R.lights(W, H, amb, () => { for (const [x, y, r, c, a] of list) if (x + r > 0 && x - r < W && y + r > 0 && y - r < H) puff(c, x, y, r, r * PY, a * dim); fx('vig', 0, 0, W, H, WHITE, 1, 0) })
 }
-export function bolt(g, x, y, k, seed) { g.save(); g.globalCompositeOperation = 'lighter'; const yy = y * PY; for (const [w, c] of [[11, 'rgba(255,200,90,.3)'], [4, 'rgba(255,230,150,.8)'], [1.6, '#fff']]) { g.globalAlpha = 1 - k; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(x + Math.sin(seed) * 40, yy - 420); for (let i = 1; i < 9; i++) g.lineTo(x + Math.sin(seed * 7 + i * 12.9) * 26 * (1 - i / 9), yy - 420 + i * 47); g.lineTo(x, yy); g.stroke() } puff(g, '255,220,130', x, yy, 60, 40); g.restore() }
 
 // ---------- Biểu tượng kỹ năng ----------
 const P = {

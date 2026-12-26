@@ -59,7 +59,7 @@ export class Game {
     this.r = rng(seed); this.time = 0; this.night = 0; this.phase = 0; this.left = DAY
     this.fire = FIRE_MAX; this.wood = 20; this.stone = 10; this.gem = 0; this.up = [0, 0, 0]
     this.players = new Map(); this.mons = []; this.builds = []; this.shots = []; this.nodes = []
-    this.ev = []; this.nid = 1; this.over = 0; this.buildsDirty = true; this.queue = 0; this.spawnT = 0; this.stomps = []; this.zones = []; this.treeDirty = true
+    this.ev = []; this.nid = 1; this.over = 0; this.buildsDirty = true; this.queue = 0; this.spawnT = 0; this.stomps = []; this.zones = []; this.past = []; this.treeDirty = true
     this.stats = { kills: 0 }
     this.gen()
   }
@@ -108,7 +108,7 @@ export class Game {
     const p = this.players.get(id); if (!p) return
     const n = v => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0)
     if (!Number.isInteger(m.s) || m.s <= p.ack) return
-    p.q.push({ s: m.s, x: n(m.x), y: n(m.y), a: Number.isFinite(m.a) ? m.a : 0, k: m.k ? 1 : 0 })
+    p.q.push({ s: m.s, x: n(m.x), y: n(m.y), a: Number.isFinite(m.a) ? m.a : 0, k: m.k ? 1 : 0, v: Number.isFinite(m.v) ? m.v / 1000 : this.time })
     if (p.q.length > 45) p.q.shift()
   }
 
@@ -220,7 +220,7 @@ export class Game {
       if (s.leech && !p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.min(d, m.hp) * s.leech)
     }
     m.hp -= d
-    this.ev.push(['hit', Math.round(m.x), Math.round(m.y), Math.round(d), crit, m.id])
+    this.ev.push(['hit', Math.round(m.x), Math.round(m.y), Math.round(d), crit, m.id, p?.id || 0])
     if (m.hp <= 0) {
       this.stats.kills++
       let g = 0
@@ -244,7 +244,7 @@ export class Game {
 
   step() {
     if (this.over) return
-    const dt = STEP; this.time += dt; this.clock(dt)
+    const dt = STEP; this.time += dt; this.clock(dt); this.past.push([this.time, new Map(this.mons.map(m => [m.id, [m.x, m.y]]))]); if (this.past.length > 18) this.past.shift()
     for (const p of this.players.values()) this.stepPlayer(p, dt)
     for (const m of this.mons) this.stepMon(m, dt)
     this.stepBuilds(dt); this.stepShots(dt); this.stepZones(dt)
@@ -309,7 +309,7 @@ export class Game {
     p.budget = Math.min(12, p.budget + (p.q.length > 4 ? 1.25 : 1)) // rút dần hàng chờ sau khi mạng khựng
     while (p.q.length && p.budget >= 1) {
       p.budget--
-      const i = p.q.shift(); p.ack = i.s; p.aim = i.a; p.atk = i.k
+      const i = p.q.shift(); p.ack = i.s; p.aim = i.a; p.atk = i.k; p.seen = i.v; if (i.k) p.want = 0.15
       if (!p.down) moveBody(p, i.x, i.y, this.speed(p), this.nodes)
     }
     if (p.down) {
@@ -323,17 +323,20 @@ export class Game {
     let heal = hyp(p.x - C, p.y - C) < FIRE_REACH ? 4 : 0
     for (const q of this.alive) if (q.role === 3 && !q.down && hyp(q.x - p.x, q.y - p.y) < 140) { heal += 3 + q.s.aura; break }
     const mx = this.maxHp(p); if (heal && p.hp < mx) p.hp = Math.min(mx, p.hp + heal * dt)
-    if (p.atk && p.cd <= 0) this.attack(p)
+    if (p.want > 0) { if (p.cd <= 0) { p.want = 0; this.attack(p) } else p.want -= dt } // nhớ cú bấm một thoáng để không bị nuốt
   }
 
+  // Bù trễ mạng: xét trúng theo vị trí quái ở thời điểm người chơi nhìn thấy, tối đa 0,45 giây trước
+  back(p) { return Math.max(0, Math.min(0.45, this.time - (p.seen ?? this.time))) }
+  at(m, ago) { return ago > 0.02 && this.past[Math.max(0, this.past.length - 1 - Math.round(ago / STEP))]?.[1].get(m.id) || [m.x, m.y] }
   attack(p) {
     const R = ROLES[p.role], s = p.s; p.cd = R.cd / (1 + s.aspd)
     let dm = this.dmg(p); if (p.hide > 0) { dm *= 2 + s.r; p.hide = 0 }
     this.ev.push(['swing', p.id])
-    if (R.shot) for (const o of s.multi ? [-0.13, 0, 0.13] : [0]) this.shoot(p.x, p.y, p.aim + o, R.shot, R.range * (1 + s.rng), dm * (o ? 0.6 : 1), 0, p.id, p.role === 3 ? 1 : 0, { pierce: s.pierce })
+    if (R.shot) for (const o of s.multi ? [-0.13, 0, 0.13] : [0]) this.shoot(p.x, p.y, p.aim + o, R.shot, R.range * (1 + s.rng), dm * (o ? 0.6 : 1), 0, p.id, p.role === 3 ? 1 : 0, { pierce: s.pierce, ago: this.back(p) })
     else for (const m of this.mons) {
-      const d = hyp(m.x - p.x, m.y - p.y) - MONS[m.ty].r
-      if (d < R.reach && (d < 14 || angDiff(Math.atan2(m.y - p.y, m.x - p.x), p.aim) < R.arc)) {
+      const [qx, qy] = this.at(m, this.back(p)), d = hyp(qx - p.x, qy - p.y) - MONS[m.ty].r
+      if (d < R.reach && (d < 14 || angDiff(Math.atan2(qy - p.y, qx - p.x), p.aim) < R.arc)) {
         this.hurtMon(m, dm, p); if (s.poison) { m.pois = 4; m.poisD = s.poison; m.poisBy = p.id }
         if (m.ty < 3) { const l = hyp(m.x - p.x, m.y - p.y) || 1; m.x += (m.x - p.x) / l * 12; m.y += (m.y - p.y) / l * 12 }
       }
@@ -425,15 +428,17 @@ export class Game {
     }
   }
   stepShots(dt) {
-    this.shots = this.shots.filter(s => {
+    const fly = s => {
       s.x += s.vx * dt; s.y += s.vy * dt; if ((s.life -= dt) <= 0) return false
-      if (s.team === 0) { for (const m of this.mons) if (m.hp > 0 && hyp(m.x - s.x, m.y - s.y) < MONS[m.ty].r + 9 && !s.hit?.includes(m.id)) { if (s.chill) m.chill = s.chill; this.hurtMon(m, s.dmg, s.own); if (s.pierce-- > 0) { (s.hit ??= []).push(m.id); continue } return false } } else {
+      if (s.team === 0) { for (const m of this.mons) { const q = s.ago ? this.at(m, s.ago) : [m.x, m.y]; if (m.hp > 0 && hyp(q[0] - s.x, q[1] - s.y) < MONS[m.ty].r + 9 && !s.hit?.includes(m.id)) { if (s.chill) m.chill = s.chill; this.hurtMon(m, s.dmg, s.own); if (s.pierce-- > 0) { (s.hit ??= []).push(m.id); continue } return false } } } else {
         for (const p of this.alive) if (!p.down && hyp(p.x - s.x, p.y - s.y) < 18) { this.hurtPlayer(p, s.dmg); return false }
         for (const b of this.builds) if (b.k !== 2 && b.hp > 0 && hyp(b.x - s.x, b.y - s.y) < 22) { this.hurtBuild(b, s.dmg * 1.6); return false }
         if (hyp(C - s.x, C - s.y) < 32) { this.hurtFire(s.dmg); return false }
       }
       return true
-    })
+    }
+    // Tên của người ở xa bay bù phần thời gian đã trễ trên đường truyền
+    this.shots = this.shots.filter(s => { while (s.ago > 0) { if (!fly(s)) return false; s.ago -= dt } s.ago = 0; return fly(s) })
   }
 
   snap(full) {

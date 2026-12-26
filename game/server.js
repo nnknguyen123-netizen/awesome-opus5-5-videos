@@ -6,7 +6,7 @@ import { Room } from './public/room.js'
 
 const PORT = process.env.PORT || 3000, MAX_ROOMS = 40, KEEP = 5 * 60e3
 const FILES = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/style.css': ['style.css', 'text/css'] }
-for (const f of ['client', 'art', 'sim', 'room', 'skills']) FILES[`/${f}.js`] = [f + '.js', 'text/javascript']
+for (const f of ['client', 'art', 'sim', 'room', 'skills', 'gl']) FILES[`/${f}.js`] = [f + '.js', 'text/javascript']
 
 const server = http.createServer(async (q, s) => {
   const path = q.url.split('?')[0]
@@ -21,6 +21,7 @@ const rooms = new Map()
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ'
 const newCode = () => { let c; do c = Array.from({ length: 4 }, () => ABC[randomInt(ABC.length)]).join(''); while (rooms.has(c)); return c }
 
+let memo = [] // 5 người nhận cùng một gói thì chỉ đóng gói một lần
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 })
 wss.on('connection', ws => {
   let room = null, token = null, count = 0
@@ -28,7 +29,7 @@ wss.on('connection', ws => {
   ws.on('pong', () => { ws.live = true })
   const rate = setInterval(() => { count = 0 }, 1000)
   // Trả về false khi đường truyền đang nghẽn, phòng sẽ gửi lại toàn bộ trạng thái sau
-  const send = o => { if (ws.readyState !== 1) return false; if (o.t === 's' && ws.bufferedAmount > 200e3) return false; ws.send(JSON.stringify(o)); return true }
+  const send = o => { if (ws.readyState !== 1) return false; if (o.t === 's' && ws.bufferedAmount > 200e3) return false; if (memo[0] !== o) memo = [o, JSON.stringify(o)]; ws.send(memo[1]); return true }
   const drop = forever => { if (room?.members.get(token)?.send === send) room.leave(token, forever); room = null }
   ws.on('message', raw => {
     if (++count > 150) return
