@@ -1,7 +1,7 @@
 import * as S from './sim.js'
 import { Room } from './room.js'
 import * as A from './art.js'
-import { TREES, canLearn, statsOf } from './skills.js'
+import { TREES, PERK, canLearn, statsOf, calc, facts, grown } from './skills.js'
 
 const $ = id => document.getElementById(id), { C, STEP, ROLES, BUILDS, MONS } = S
 const view = $('view'), map = $('map').getContext('2d')
@@ -26,12 +26,12 @@ function beep(name, f, f2, dur, type = 'triangle', vol = 0.12, noise) {
 }
 const snd = {
   swing: () => beep('swing', 900, 0, 0.09, '', 0.07, 1), shot: () => beep('shot', 700, 240, 0.1, 'triangle', 0.06), hit: () => beep('hit', 220, 90, 0.09, 'square', 0.04), chop: () => beep('chop', 320, 120, 0.09, 'triangle', 0.16),
-  chest: () => beep('chest', 520, 1240, 0.3), built: () => beep('built', 160, 260, 0.14, 'square', 0.06), ouch: () => beep('ouch', 300, 110, 0.18, 'sawtooth', 0.08), night: () => beep('night', 130, 75, 1.4, 'sawtooth', 0.12), day: () => beep('day', 390, 780, 0.7), boom: () => beep('boom', 260, 0, 0.5, '', 0.3, 1), up: () => beep('up', 440, 990, 0.35)
+  cast: id => { [[180, 90, 0.4, 'sawtooth', 0.08], [420, 900, 0.18, 'triangle', 0.1], [240, 480, 0.2, 'square', 0.05], [520, 1040, 0.45, 'sine', 0.12], [900, 260, 0.2, 'triangle', 0.09]].slice(id / 3 | 0, (id / 3 | 0) + 1).forEach(q => beep('cast' + (id / 3 | 0), ...q)) }, chest: () => beep('chest', 520, 1240, 0.3), built: () => beep('built', 160, 260, 0.14, 'square', 0.06), ouch: () => beep('ouch', 300, 110, 0.18, 'sawtooth', 0.08), night: () => beep('night', 130, 75, 1.4, 'sawtooth', 0.12), day: () => beep('day', 390, 780, 0.7), boom: () => beep('boom', 260, 0, 0.5, '', 0.3, 1), up: () => beep('up', 440, 990, 0.35)
 }
 
 // ---------- Trạng thái ----------
 let conn = null, solo = false, meId = 0, lobby = null, code = null, G = null, loaded = false, paused = false, ping = 0
-const newWorld = () => ({ nodes: [], builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], fx: [], zones: [], blood: [], mon: {}, hero: {}, tree: {}, learn: [], stats: null, showAim: -1, cd: 0, castAt: [0, 0, 0], over: 0, shake: 0 })
+const newWorld = () => ({ nodes: [], builds: [], camps: [], snaps: [], last: null, me: null, pend: [], seq: G?.seq || 0, err: [0, 0], off: null, jit: 0, evq: [], shots: [], fx: [], zones: [], decals: [], blood: [], mon: {}, hero: {}, tree: {}, learn: [], stats: null, showAim: -1, cd: 0, castAt: [0, 0, 0], over: 0, shake: 0 })
 const input = { keys: new Set(), mx: 0, my: 0, mouse: [0, 0], down: false, hit: false, stick: null, aim: 0, build: -1, tap: 0 }
 
 // ---------- Kết nối ----------
@@ -109,9 +109,9 @@ function snap(d) {
   if (now - lastHud > 90) { lastHud = now; hud() }
 }
 let lastHud = 0
-const fx = o => { if (G.fx.length < 260) G.fx.push({ t: 0, ...o }) }
+const fx = o => { if (G.fx.length < (lite ? 160 : 320)) G.fx.push({ t: 0, ...o }) }
 // col dạng "r,g,b" là đốm sáng, dạng "#..." là mảnh vụn đặc. y tính theo mặt đất
-const burst = (x, y, col, n = 6, h = 14, pow = 1) => { if (!calm) for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = (40 + Math.random() * 100) * pow; fx({ k: 'dot', x, y: y * A.PY - h, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 60, life: 0.35 + Math.random() * 0.35, col, solid: col[0] === '#' }) } }
+const burst = (x, y, col, n = 6, h = 14, pow = 1) => { if (!calm) for (let i = 0; i < (lite ? n * 0.6 : n); i++) { const a = Math.random() * 6.3, v = (40 + Math.random() * 100) * pow; fx({ k: 'dot', x, y: y * A.PY - h, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 60, life: 0.35 + Math.random() * 0.35, col, solid: col[0] === '#' }) } }
 const text = (x, y, s, col, size) => fx({ k: 'txt', x: x + (Math.random() - 0.5) * 14, y: y * A.PY - 44, vx: 0, vy: -38, life: 0.8, s, col, size })
 const bleed = (x, y, r) => { G.blood.push({ x, y, r, k: Math.random() * 4 | 0, t: 0 }); if (G.blood.length > 70) G.blood.shift() }
 const nameOf = id => lobby?.list.find(p => p.id === id)?.name || ''
@@ -121,6 +121,41 @@ const slash = (id, x, y, a, role) => { if (!ROLES[role].shot) fx({ k: 'arc', id,
 const SKILL_COL = ['#8fc2ff', '#8dffa0', '#ff9a4a', '#ffe08a', '#c78bff']
 // Chỉ những động tác này chờ khớp với hình đang nội suy. Trúng đòn, chết, nổ hiện ngay khi tin về
 const LATE = new Set(['swing', 'shot'])
+// ---------- Hiệu ứng chiêu ----------
+const rnd = (a, b) => a + Math.random() * (b - a), decal = o => { G.decals.push({ t: 0, rot: Math.random() * 6.3, ...o }); if (G.decals.length > 40) G.decals.shift() }
+const smoky = (x, y, n, col, r, h = 10) => { for (let i = 0; i < (lite ? n / 2 : n); i++) fx({ k: 'smoke', x: x + rnd(-r, r), y: y * A.PY - h + rnd(-r, r) * 0.6, vx: rnd(-22, 22), vy: rnd(-46, -12), life: rnd(0.6, 1.3), r: rnd(16, 34), rot: rnd(0, 6), col }) }
+const sparks = (x, y, h, n, v, col) => { if (!calm) for (let i = 0; i < (lite ? n / 2 : n); i++) { const a = rnd(0, 6.3), q = rnd(0.4, 1) * v; fx({ k: 'spark', x, y: y * A.PY - h, vx: Math.cos(a) * q, vy: Math.sin(a) * q * 0.7 - v * 0.35, life: rnd(0.25, 0.6), col }) } }
+const wave = (x, y, r, col, life = 0.6) => fx({ k: 'ring', x, y, vx: 0, vy: 0, life, r, col })
+const allies = (x, y, r) => [...G.last.pm.values()].filter(p => p[6] !== 2 && hyp(p[1] - x, p[2] - y) < r)
+function cast(pid, id, x, y, a) { // mỗi chiêu một bộ hiệu ứng riêng
+  const T = G.tree[pid], s = statsOf(id / 3 | 0, T?.ranks || Array(12).fill(0)), col = SKILL_COL[id / 3 | 0]; heroOf(pid).at = 0
+  fx({ k: 'flare', x, y: y * A.PY - 30, vx: 0, vy: 0, life: 0.28, r: 58, col })
+  if (id === 0) { wave(x, y, 260, '#ff6a4a'); wave(x, y, 180, col, 0.4); fx({ k: 'icon', i: 'shield', x, y: y * A.PY - 84, vx: 0, vy: -26, life: 1.1, r: 30, col }); smoky(x, y, 6, '#6d6a66', 40); sparks(x, y, 30, 16, 260, '#9fcbff') }
+  if (id === 2) { wave(x, y, 100, col, 0.4); smoky(x, y, 6, '#7a6a58', 50) }
+  if (id === 3 || id === 4) { const ice = id === 4; for (let i = 0; i < 8; i++) { const b = a + rnd(-0.45, 0.45), v = rnd(120, 340); fx({ k: ice ? 'shard' : 'spark', x: x + Math.cos(b) * 20, y: (y + Math.sin(b) * 20) * A.PY - 26, vx: Math.cos(b) * v, vy: Math.sin(b) * v * A.PY, life: rnd(0.2, 0.45), col: ice ? '#a8e4ff' : '#c9ffb0', r: 7 }) } if (ice) for (let i = 1; i < 9; i++) for (let j = 0; j < (s.e >= 3 ? 3 : 1); j++) { const b = a + (s.e >= 3 ? (j - 1) * 0.2 : 0); decal({ k: 'frost', x: x + Math.cos(b) * i * 58, y: y + Math.sin(b) * i * 58, r: rnd(24, 36), life: 2.2, wait: i * 0.09 }) } }
+  if (id === 6) { wave(x, y, 260, '#ffb45a'); fx({ k: 'icon', i: 'hammer', x, y: y * A.PY - 84, vx: 0, vy: -20, life: 1, r: 28, col: '#ffc47a' }); for (const b of G.builds) if (hyp(b.x - x, b.y - y) < 260) { sparks(b.x, b.y, 26, 7, 170, '#ffd27a'); fx({ k: 'icon', i: 'hammer', x: b.x, y: b.y * A.PY - 66, vx: 0, vy: -24, life: 0.9, r: 13, col: '#ffc47a' }); fx({ k: 'beam', x: b.x, y: b.y, vx: 0, vy: 0, life: 0.6, w: 44, h: 90, col: '#ffa94a' }) } }
+  if (id === 7) for (const q of G.zones) if (q.kind === 'bomb' && q.fx === undefined) { q.fx = x; q.fy = y }
+  if (id === 8) for (const b of G.builds.filter(b => b.k === 3 && hyp(b.x - x, b.y - y) < 260)) { smoky(b.x, b.y, 6, '#4a4038', 24); sparks(b.x, b.y, 20, 14, 220, '#ff9a3a'); wave(b.x, b.y, 70, '#ff8a3a', 0.5) }
+  if (id === 9) { wave(x, y, 240, col, 0.7); for (const p of allies(x, y, 240)) { fx({ k: 'beam', x: p[1], y: p[2], vx: 0, vy: 0, life: 0.9, w: 74, h: 250, col: '#ffe08a', pid: p[0] }); fx({ k: 'icon', i: 'cross', x: p[1], y: p[2] * A.PY - 84, vx: 0, vy: -24, life: 1.1, r: 20, col: '#fff0b0' }); for (let i = 0; i < 9; i++) fx({ k: 'dot', up: 1, x: p[1] + rnd(-24, 24), y: p[2] * A.PY - rnd(0, 30), vx: 0, vy: rnd(-90, -40), life: rnd(0.6, 1.1), col: '255,225,130' }) } }
+  if (id === 10) sparks(x, y, 34, 10, 180, '#ffe08a')
+  if (id === 11) { wave(x, y, 130, '#ffe9a0', 0.5); fx({ k: 'beam', x, y, vx: 0, vy: 0, life: 0.5, w: 60, h: 320, col: '#fff0b0' }); sparks(x, y, 40, 14, 260, '#fff2b8') }
+  if (id === 12) { wave(x, y, 70, col, 0.35); smoky(x, y, 5, '#7a6a80', 18); for (let i = 0; i < 9; i++) { const b = a + 3.14 + rnd(-0.5, 0.5), v = rnd(120, 300); fx({ k: 'spark', x, y: y * A.PY - rnd(8, 44), vx: Math.cos(b) * v, vy: Math.sin(b) * v * A.PY, life: 0.4, col: '#d9b0ff' }) } }
+  if (id === 13) { for (let i = 0; i < 3; i++) fx({ k: 'arc', id: pid, x, y, a: a + i * 2.09, r: 82, vx: 0, vy: 0, life: 0.34, col }); wave(x, y, 90, col, 0.35); sparks(x, y, 26, 14, 300, '#e6ccff') }
+  if (id === 14) { smoky(x, y, 14, '#2c2038', 26, 26); burst(x, y, '150,80,230', 16, 26); fx({ k: 'icon', i: 'hood', x, y: y * A.PY - 80, vx: 0, vy: -18, life: 0.9, r: 24, col }) }
+  snd.cast(id)
+}
+function blast(kind, x, y, r) { // khoảnh khắc chiêu nổ
+  if (kind === 'slam') {
+    decal({ k: 'crack', x, y, r: r * 1.05, life: 5, col: '#6fb4ff' }); wave(x, y, r, '#a9d0ff', 0.45); wave(x, y, r * 0.7, '#fff', 0.3); smoky(x, y, 12, '#75695c', r * 0.6, 4)
+    for (let i = 0; i < 12; i++) { const a = i * 0.524 + rnd(-0.2, 0.2), d = r * rnd(0.35, 0.9); fx({ k: 'rock', x: x + Math.cos(a) * d, y: (y + Math.sin(a) * d) * A.PY, vx: Math.cos(a) * 50, vy: rnd(-260, -140), life: rnd(0.55, 0.9), r: rnd(3, 7), rot: rnd(0, 6), col: i % 2 ? '#6b625a' : '#4b443f' }) }
+    fx({ k: 'flash', x, y, vx: 0, vy: 0, life: 0.25, r, col: '130,180,255' })
+  } else {
+    decal({ k: 'scorch', x, y, r: r * 0.95, life: 7 }); smoky(x, y, 12, '#2a2320', r * 0.5, 24); sparks(x, y, 14, 26, 420, '#ffb04a'); wave(x, y, r * 1.15, '#ffd9a0', 0.35)
+    for (let i = 0; i < 7; i++) { const a = rnd(0, 6.3); fx({ k: 'rock', x, y: y * A.PY - 8, vx: Math.cos(a) * rnd(60, 190), vy: rnd(-300, -150), life: rnd(0.5, 0.9), r: rnd(2, 5), rot: rnd(0, 6), col: '#231a16' }) }
+    fx({ k: 'boom', x, y, r, vx: 0, vy: 0, life: 0.55, col: '255,110,30' }); fx({ k: 'flare', x, y: y * A.PY - 16, vx: 0, vy: 0, life: 0.22, r: r * 1.6, col: '#ffe0a0' })
+  }
+  snd.boom(); G.shake = Math.max(G.shake, 0.8)
+}
 function impact(m) { m.hit = 1; if (G.me) knock(m, G.me); m.pre = performance.now(); burst(m.x, m.y, '#7a0f0c', 6, 26); burst(m.x, m.y, '255,210,140', 3, 28); G.shake = Math.max(G.shake, 0.25); snd.hit() } // phản hồi tức thì, số máu thật do máy chủ báo sau
 function onEvent(e) {
   const [t, a, b, c, d] = e
@@ -139,10 +174,10 @@ function onEvent(e) {
   if (t === 'crash') { burst(a, b, '#5b412c', 20, 20, 1.3); snd.boom(); G.shake = Math.max(G.shake, 0.6) }
   if (t === 'feed') { burst(C, C, '255,190,80', 26, 40, 1.3); snd.up() }
   if (t === 'up') { toast(`${nameOf(a)} nâng cấp ${S.UPS[b].name}`, 1); snd.up() }
-  if (t === 'skill') { heroOf(a).at = 0; const slot = b % 3; if (slot === 0 && b !== 3) fx({ k: 'ring', x: c, y: d, vx: 0, vy: 0, life: 0.6, r: b === 12 ? 60 : 250, col: SKILL_COL[b / 3 | 0] }); if (b === 14) burst(c, d, '130,60,200', 26); snd.up() }
+  if (t === 'skill') cast(a, b, c, d, e[5])
   if (t === 'zone' && d >= 0 && e[5] > 0) G.zones.push({ kind: a, x: b, y: c, r: d, t: e[5], max: e[5] })
-  if (t === 'boom') { fx({ k: 'boom', x: b, y: c, r: d, vx: 0, vy: 0, life: 0.55, col: a === 'slam' ? '110,160,255' : '255,110,30' }); burst(b, c, a === 'slam' ? '#6d6a66' : '255,140,50', 22, 8, 1.6); snd.boom(); G.shake = Math.max(G.shake, 0.7) }
-  if (t === 'bolt') { fx({ k: 'bolt', x: a, y: b, vx: 0, vy: 0, life: 0.35, seed: Math.random() * 9 }); burst(a, b, '255,225,140', 10); snd.boom() }
+  if (t === 'boom') blast(a, b, c, d)
+  if (t === 'bolt') { fx({ k: 'bolt', x: a, y: b, vx: 0, vy: 0, life: 0.35, seed: Math.random() * 9 }); sparks(a, b, 6, 12, 300, '#fff0b0'); decal({ k: 'crack', x: a, y: b, r: 44, life: 3, col: '#ffe08a' }); wave(a, b, 60, '#ffe9a0', 0.35); snd.boom(); G.shake = Math.max(G.shake, 0.35) }
   if (t === 'stomp') { G.zones.push({ kind: 'boss', x: a, y: b, r: c, t: d, max: d }); setTimeout(() => G && fx({ k: 'boom', x: a, y: b, r: c, vx: 0, vy: 0, life: 0.6, col: '255,80,20' }) || G && (snd.boom(), G.shake = 1), d * 1000) }
   if (t === 'rise') { burst(a, b, '#3a2c22', 16, 4, 1.2); burst(a, b, '150,60,220', 10, 6); fx({ k: 'ring', x: a, y: b, vx: 0, vy: 0, life: 0.5, r: 40, col: '#a35cff' }); snd.boom() }
   if (t === 'quest') {
@@ -221,6 +256,7 @@ function skill(k) {
   if (k && !G.stats?.[k === 1 ? 'e' : 'r']) return toast('Chưa học chiêu này. Mở cây kỹ năng để học', 1)
   if (p[7][k] > 0 || performance.now() < G.castAt[k]) return
   G.castAt[k] = performance.now() + 600; heroOf(meId).at = 0
+  fx({ k: 'flare', x: G.me.x, y: G.me.y * PY - 30, vx: 0, vy: 0, life: 0.25, r: 46, col: SKILL_COL[p[12]] }) // phản hồi ngay khi bấm
   let [a, d] = target(ROLES[p[12]].skills[k].aim); if (p[12] === 3 && k === 1 && touch) d = 0
   conn.send({ t: 'skill', k, a: +a.toFixed(3), d: Math.round(d) })
 }
@@ -256,8 +292,8 @@ function tick() {
 }
 
 // ---------- Vẽ ----------
-const PY = A.PY, label = A.label
-const ZCOL = { rain: '#8dffa0', holy: '#ffd879', bomb: '#ff7a2e', slam: '#8fc2ff' }
+const PY = A.PY, label = A.label, TAU = Math.PI * 2
+const ZCOL = { burn: '#ff7a2e', rain: '#8dffa0', holy: '#ffd879', bomb: '#ff7a2e', slam: '#8fc2ff' }
 const TINT = ['90,170,255', '107,224,122', '255,138,58', '255,216,121', '185,107,255']
 const hpBar = (x, y, w, v, col) => { A.rect('#080508', x - w / 2 - 1.5, y - 1.5, w + 3, 6, 0.85); A.rect(col, x - w / 2, y, w * clamp(v, 0, 1), 3) }
 const lerp = (a, b, k) => a + (b - a) * k
@@ -268,8 +304,13 @@ function decorate() { // cỏ khô, bia mộ, xương rải rác, giống nhau t
 }
 function drawShot(s) {
   const y = s.y * PY - 24, vx = Math.cos(s.a), vy = Math.sin(s.a) * PY
-  if (s.kind === 0 || s.kind === 6 || s.kind === 4) { A.streak(s.x - vx * 44, y - vy * 44, s.x, y, 4, s.kind === 4 ? '190,120,255' : s.kind === 6 ? '120,255,140' : '255,220,160', 0.33, 1); A.streak(s.x - vx * 21, y - vy * 21, s.x, y, 3.4, '#17100c'); A.streak(s.x - vx * 21, y - vy * 21, s.x, y, 1.7, s.kind === 4 ? '#d9cdf0' : '#c9a97a'); return }
-  const c = { 1: ['255,226,140', 15], 2: ['255,92,24', 17], 3: ['110,200,255', 19], 5: ['255,130,40', 13] }[s.kind]
+  if (s.kind === 4) { const r = s.life * 26; A.streak(s.x - vx * 40, y - vy * 40, s.x, y, 9, '170,90,255', 0.35, 1); A.shard(s.x, y, 15, 4.5, r, '#e6dcf5', 1, 0); A.shard(s.x, y, 17, 6, r, '#b070ff', 0.6); return } // dao xoay
+  if (s.kind === 3) { // mũi giáo băng
+    const g = Math.atan2(vy, vx); A.streak(s.x - vx * 90, y - vy * 90, s.x, y, 16, '70,160,255', 0.3, 1); A.puff('110,200,255', s.x, y, 34, 24, 0.6); for (const [o, l, w] of [[0, 34, 8], [0.28, 20, 5], [-0.28, 20, 5]]) A.shard(s.x - vx * (o ? 12 : 0) - Math.sin(g) * o * 26, y - vy * (o ? 12 : 0) + Math.cos(g) * o * 26, l, w, g, '#c4efff', 0.95)
+    if (Math.random() < 0.6 && !lite) fx({ k: 'shard', x: s.x - vx * 20, y, vx: rnd(-50, 50), vy: rnd(-50, 30), life: 0.4, r: rnd(3, 6), col: '#a8e4ff' }); return
+  }
+  if (s.kind === 0 || s.kind === 6) { A.streak(s.x - vx * 44, y - vy * 44, s.x, y, 4, s.kind === 4 ? '190,120,255' : s.kind === 6 ? '120,255,140' : '255,220,160', 0.33, 1); A.streak(s.x - vx * 21, y - vy * 21, s.x, y, 3.4, '#17100c'); A.streak(s.x - vx * 21, y - vy * 21, s.x, y, 1.7, s.kind === 4 ? '#d9cdf0' : '#c9a97a'); return }
+  const c = { 1: ['255,226,140', 15], 2: ['255,92,24', 17], 5: ['255,130,40', 13] }[s.kind]
   for (let i = 0; i < 6; i++) A.puff(c[0], s.x - vx * i * 7, y - vy * i * 7 + Math.sin(i * 2 + s.life * 30) * i * 0.7, c[1] * (1.25 - i * 0.14), undefined, 1 - i / 6)
   A.puff('255,255,235', s.x, y, 6)
 }
@@ -328,18 +369,36 @@ function frame(now) {
   G.decor ??= decorate(); for (const d of G.decor) if (d[0] > x0 - 40 && d[0] < x1 + 40 && d[1] > y0 - 30 && d[1] < y1 + 60) A.prop(d[2], d[0], d[1], d[3])
   G.blood = G.blood.filter(b => { b.t += dt; if (vis(b.x, b.y)) A.splatter(b.k, b.x, b.y, b.r, Math.min(1, (24 - b.t) / 6) * 0.85); return b.t < 24 })
   for (const b of G.builds) if (b.k === 2 && vis(b.x, b.y)) { A.prop('trap', b.x, b.y); if (b.hp < 100) hpBar(b.x, b.y * PY - 24, 28, b.hp / 100, '#d9a441') }
+  G.decals = G.decals.filter(d => { // dấu vết chiêu để lại trên đất
+    if ((d.t += paused ? 0 : dt) > d.life) return false; const u = d.t - (d.wait || 0); if (u < 0 || !vis(d.x, d.y, 150)) return true; const a = Math.min(1, (d.life - d.t) * 1.2), g = Math.min(1, 0.55 + u * 5)
+    if (d.k === 'crack') A.crack(d.x, d.y, d.r * g, d.rot, a, d.col, Math.max(0, 1 - u / 1.8))
+    else if (d.k === 'scorch') { A.shadow(d.x, d.y, d.r * 0.72, a * 0.8); A.crack(d.x, d.y, d.r * 0.85, d.rot, a * 0.5, '#ff6a1c', Math.max(0, 0.9 - u / 2.5)) }
+    else if (d.k === 'frost') { A.puff('60,140,230', d.x, d.y * PY, d.r * 1.3, d.r, a * 0.4); for (let i = 0; i < 4; i++) { const q = d.rot + i * 1.7; A.shard(d.x + Math.cos(q) * d.r * 0.5, (d.y + Math.sin(q) * d.r * 0.5) * PY - 6 * g, (8 + i * 2) * g, 3.4, -1.57 + Math.cos(q) * 0.5, '#9adcff', a * 0.85) } }
+    else if (d.k === 'arrow') { const X = d.x, Y = d.y * PY; A.streak(X, Y, X + 4, Y - 20, 2, '#b5966a', a); A.streak(X + 3, Y - 15, X + 5, Y - 22, 4, '#7fd98a', a) }
+    return true
+  })
   const lights = [], tops = [], list = [], fire = L.f / S.FIRE_MAX, flick = calm ? 1 : 1 + Math.sin(t * 9) * 0.025 + Math.sin(t * 23) * 0.015
   const lamp = (x, y, r, col, a = 1) => { if (x + r > x0 && x - r < x1 && y + r > y0 && y - r < y1) lights.push([x, y, r, col, a]) }
   lamp(C, C, (330 + 290 * fire) * flick, '255,176,104'); lamp(C, C, 210 * flick, '255,214,160', 0.8)
   G.zones = G.zones.filter(q => { // vùng chiêu trên mặt đất
     q.t -= paused ? 0 : dt; if (q.t <= 0) return false; const a = Math.min(1, q.t * 2, (q.max - q.t) * 5), col = ZCOL[q.kind] || '#fff'
-    if (q.kind === 'bomb') { A.disc('#ff5a14', q.x, q.y * PY, q.r, q.r * PY, 0.16); A.ring(q.x, q.y, q.r * (1 - q.t / q.max), '#ff7a2e', 0.7); A.puff('255,130,40', q.x, q.y * PY - Math.sin(q.t / q.max * Math.PI) * 80, 16) }
-    else if (q.kind === 'boss') { A.disc('#ff280a', q.x, q.y * PY, q.r, q.r * PY, 0.2); A.sigil(q.x, q.y, q.r, t * 2, '#ff4a1c', 0.85); A.ring(q.x, q.y, q.r * (1 - q.t / q.max), '#ff8a3a', 0.9) }
-    else if (q.kind === 'slam') A.ring(q.x, q.y, q.r, col, 0.4)
-    else if (q.kind !== 'fan') { A.sigil(q.x, q.y, q.r, t, col, a * 0.75); A.puff(q.kind === 'holy' ? '255,206,110' : '90,220,120', q.x, q.y * PY, q.r * 1.3, q.r * PY * 1.3, a * 0.35)
-      if (q.kind === 'rain') for (let i = 0; i < 15; i++) { const p = (t * 2.4 + i * 0.618) % 1, s = Math.floor(t * 2.4 + i * 0.618) * 7.3 + i * 2.4, rr = Math.sqrt(Math.abs(Math.sin(s * 5))) * q.r, X = q.x + Math.cos(s) * rr, Y = (q.y + Math.sin(s) * rr) * PY, h = (1 - p) * 260; A.streak(X + h * 0.12, Y - h - 26, X, Y - h, 1.8, '190,255,190', a * 0.8, 1) }
-      else for (let i = 0; i < 14; i++) { const p = (t * 0.7 + i * 0.27) % 1, s = i * 2.4, m = q.r * 0.85 * ((i % 4 + 1) / 4); A.puff('255,225,150', q.x + Math.cos(s) * m, (q.y + Math.sin(s) * m) * PY - p * 60, 5, 5, a * (1 - p) * 0.8) } }
-    lamp(q.x, q.y, q.r * 1.7, q.kind === 'boss' || q.kind === 'bomb' ? '255,90,30' : q.kind === 'rain' ? '110,220,130' : '255,214,130', 0.8 * a); return true
+    const u = 1 - q.t / q.max
+    if (q.kind === 'bomb') { // bom bay vòng cung từ tay thợ rèn tới đích
+      A.disc('#ff5a14', q.x, q.y * PY, q.r, q.r * PY, 0.14); A.sigil(q.x, q.y, q.r, t, '#ff7a2e', 0.35); A.ring(q.x, q.y, q.r * (1 - u), '#ffb070', 0.8); const X = lerp(q.fx ?? q.x, q.x, u), Y = lerp(q.fy ?? q.y, q.y, u) * PY - 24 * (1 - u) - Math.sin(u * Math.PI) * 120
+      tops.push(() => { A.disc('#17120f', X, Y, 9, 9, 1); A.disc('#5a4a40', X - 3, Y - 3, 3, 3, 0.9); A.flare(X + 6, Y - 9, 15, t * 20, '#ffd27a', 1); A.puff('255,130,40', X, Y, 26, 26, 0.6) }); if (Math.random() < 0.5 && !lite) fx({ k: 'smoke', x: X, y: Y, vx: 0, vy: -10, life: 0.5, r: 9, rot: t, col: '#5b5048' })
+    } else if (q.kind === 'boss') { A.disc('#ff280a', q.x, q.y * PY, q.r, q.r * PY, 0.2); A.sigil(q.x, q.y, q.r, t * 2, '#ff4a1c', 0.85); A.ring(q.x, q.y, q.r * (1 - q.t / q.max), '#ff8a3a', 0.9) }
+    else if (q.kind === 'slam') { A.ring(q.x, q.y, q.r * u, col, 0.7); A.crack(q.x, q.y, q.r * 0.8, 1, 0.3, col, u * 0.6) }
+    else if (q.kind === 'burn') { A.puff('255,90,20', q.x, q.y * PY, q.r * 1.2, q.r * PY * 1.2, a * 0.45); for (let i = 0; i < 6; i++) { const b = i * 2.4 + q.x, d = q.r * [0.15, 0.7, 0.45][i % 3]; list.push([q.y + Math.sin(b) * d, () => A.flames(q.x + Math.cos(b) * d, q.y + Math.sin(b) * d, t + i, 0.3 * a, 0.42 * a + 0.05, 7)]) } }
+    else if (q.kind === 'rain') {
+      A.puff('70,200,110', q.x, q.y * PY, q.r * 1.3, q.r * PY * 1.3, a * 0.32); A.sigil(q.x, q.y, q.r, t, col, a * 0.7); A.ring(q.x, q.y, q.r, '#d8ffd0', a * 0.5)
+      tops.push(() => { for (let i = 0; i < (lite ? 9 : 18); i++) { const c = t * 2.6 + i * 0.618, p = c % 1, s = Math.floor(c) * 7.3 + i * 2.4, rr = Math.sqrt(Math.abs(Math.sin(s * 5))) * q.r, X = q.x + Math.cos(s) * rr, Y = (q.y + Math.sin(s) * rr) * PY, h = (1 - p) * 300; A.streak(X + h * 0.16 + 7, Y - h - 44, X + h * 0.16, Y - h, 5, '120,255,140', a * 0.35, 1); A.streak(X + h * 0.16 + 4, Y - h - 26, X + h * 0.16, Y - h, 2, '#e8ffd8', a); if (p > 0.86) A.flare(X, Y - 2, 13, s, '#c9ffb0', a * (1 - p) * 6) } })
+      if (Math.random() < dt * 9) { const b = rnd(0, 6.3), d = Math.sqrt(Math.random()) * q.r; decal({ k: 'arrow', x: q.x + Math.cos(b) * d, y: q.y + Math.sin(b) * d, life: 2.5 }) }
+    } else if (q.kind === 'holy') { // vòng phép hai lớp quay ngược nhau, hàng rào ánh sáng dựng quanh mép
+      A.puff('255,206,110', q.x, q.y * PY, q.r * 1.3, q.r * PY * 1.3, a * 0.35); A.sigil(q.x, q.y, q.r, t, col, a * 0.8); A.sigil(q.x, q.y, q.r * 0.55, -t * 2, '#fff0c0', a * 0.6); A.ring(q.x, q.y, q.r * ((t * 0.9) % 1), '#fff0c0', a * (1 - (t * 0.9) % 1) * 0.7)
+      for (let i = 0; i < 12; i++) { const b = i * TAU / 12 + t * 0.3, X = q.x + Math.cos(b) * q.r * 0.97, Y = q.y + Math.sin(b) * q.r * 0.97; list.push([Y, () => A.beam(X, Y, 30, 62 + Math.sin(t * 4 + i * 2) * 16, '#ffd879', a * 0.5)]) }
+      for (let i = 0; i < 10; i++) { const p = (t * 0.6 + i * 0.27) % 1, b = i * 2.4, m = q.r * 0.8 * ((i % 4 + 1) / 4); A.flare(q.x + Math.cos(b) * m, (q.y + Math.sin(b) * m) * PY - p * 70, 9 * (1 - p) + 2, p * 3, '#fff0b8', a * (1 - p)) }
+    }
+    lamp(q.x, q.y, q.r * 1.7, q.kind === 'boss' || q.kind === 'bomb' || q.kind === 'burn' ? '255,90,30' : q.kind === 'rain' ? '110,220,130' : '255,214,130', 0.8 * a); return true
   })
   list.push([C, () => { A.shadow(C, C, 48); A.prop('pit', C, C); A.flames(C, C, calm ? 2 : t, fire) }])
   for (const n of G.nodes) if (n.ty < 3 && (n.hp > 0 || n.ty === 2) && vis(n.x, n.y, 110)) {
@@ -360,11 +419,11 @@ function frame(now) {
     if (!paused) { const sl = m[5] & 1 ? 0.5 : 1; if (go) q.w += dt * [0.95, 1.7, 0.6, 0.5, 0.72][ty] * sl; q.i += dt * 0.45; if (!(m[5] & 2)) q.at += dt * [1.7, 2.4, 1.7, 1.14, 1.26][ty] * sl; q.hit = Math.max(0, q.hit - dt * 7); q.kn = Math.max(0, q.kn - dt * 6) } q.x = x; q.y = y; q.ty = ty; q.seen = now
     if (q.dead) continue
     mons.push([x, y, MONS[ty].r, q]); if (!vis(x, y, 130)) continue
-    if (m[5] & 1) A.puff('80,170,255', x, y * PY, 38, 28, 0.55)
+    if (m[5] & 1) { A.puff('80,170,255', x, y * PY, 38, 28, 0.55); for (let i = 0; i < 4; i++) A.shard(x + Math.cos(i * 1.7 + id) * 17, (y + Math.sin(i * 1.7 + id) * 13) * PY - 4, 9 + i, 3, -1.57 + Math.cos(i * 1.7 + id) * 0.5, '#9adcff', 0.8) }
     const act = q.at < 1 ? 'atk' : q.kn > 0.35 && ty !== 3 && ty !== 4 ? 'hurt' : go ? 'walk' : 'idle', nm = 'mon' + ty, fr = pose(q, nm, act, act === 'atk' ? q.at : act === 'walk' ? q.w : q.i, dt), kb = Math.sin(q.kn * Math.PI) * (ty === 3 ? 1.5 : ty === 4 ? 3 : 7), hov = ty === 2 ? 6 + Math.sin(t * 2 + id) * 3 : 0, big = (ty === 3 ? 96 : ty === 4 ? 78 : 58) * q.sc
     list.push([y, () => { A.shadow(x, y, MONS[ty].r * (ty === 1 ? 1.7 : 1.35)); if (m[5] & 8) A.puff('255,50,20', x, y * PY, 52, 36, 0.4); A.unit(nm, x, y, q.f, fr, { flash: q.hit, z: hov, tint: m[5] & 1 ? '150,200,255' : m[5] & 8 ? '255,190,170' : 0, sc: q.sc, dx: (q.kx || 0) * kb, dy: (q.ky || 0) * kb, lean: (q.kx || 0) * q.kn * 5, sq: 1 - q.hit * 0.05 })
       if (m[5] & 4) for (let i = 0; i < 3; i++) { const p = (t + i / 3 + id * 0.1) % 1; A.puff('120,255,70', x + Math.sin(i * 3 + id) * 12, y * PY - 12 - p * 36, 6, 6, 1 - p) } }])
-    if (m[5] & 2) tops.push(() => { for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.09; A.puff('255,240,150', x + Math.cos(a) * 13, y * PY - big + 6 + Math.sin(a) * 4, 5) } })
+    if (m[5] & 2) tops.push(() => { for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.09; A.flare(x + Math.cos(a) * 15, y * PY - big + 6 + Math.sin(a) * 5, 9, t * 4 + i, '#ffe98a', 1) } })
     if (ty === 3) { lamp(x, y, 260, '255,96,34', 0.9); if (Math.random() < 0.4 && !paused) fx({ k: 'dot', x: x + (Math.random() - 0.5) * 60, y: y * PY - 40 - Math.random() * 60, vx: 0, vy: -50, life: 0.8, col: '255,110,30', up: 1 }) } else { if (ty === 2) lamp(x, y, 90, '255,110,40', 0.7); if (m[5] & 8) { lamp(x, y, 130, '255,80,40', 0.6); tops.push(() => { label('Đầu Lĩnh', x, y * PY - big - 6, 14, '#ff8a6a'); hpBar(x, y * PY - big, 60, m[4] / 100, '#e0402a') }) } else if (m[4] < 100 || ty === 4) tops.push(() => hpBar(x, y * PY - big, ty === 4 ? 46 : 30, m[4] / 100, '#b3261e')) }
   }
   for (const id in G.mon) if (now - G.mon[id].seen > 3000) delete G.mon[id]
@@ -384,13 +443,16 @@ function frame(now) {
     const nm = 'hero' + role, act = fl & 2 ? 'ratk' : h.at < 1 ? (far2 ? 'ratk' : 'atk') : h.hit > 0.3 ? 'hurt' : far2 ? 'walk' : 'idle', fr = pose(h, nm, act, fl & 2 ? 0.5 : h.at < 1 ? 0.26 + h.at * 0.74 : act === 'walk' ? h.w : h.i, dt), lu = h.at < 0.6 && !ROLES[role].shot ? Math.sin(h.at / 0.6 * Math.PI) * 7 : 0
     list.push([y, () => { A.shadow(x, y, 21); A.puff(TINT[role], x, y * PY, 30, 22, self ? 0.32 : 0.2)
       A.unit(nm, x, y, h.f, fr, { down, flash: h.hit * 0.8, lean: h.vx * 0.026, dx: Math.cos(h.f) * lu, dy: Math.sin(h.f) * lu, alpha: fl & 4 ? 0.35 : 1 })
-      if (fl & 2) for (let i = 0; i < 3; i++) A.crescent(x, y, 100 - i * 14, t * 15 + i * 2.1, 0.25, '#7db8ff')
-      if (fl & 1) { A.puff('110,180,255', x, y * PY - 26, 46, 54, 0.35 + Math.sin(t * 6) * 0.08); A.ring(x, y, 32, '#8fc2ff', 0.6, 2) } }])
+      if (fl & 2) { A.wind(x, y, 118, t * 13, '#a9cdff', 0.7, 6); A.wind(x, y, 92, t * 17 + 2, '#e4f0ff', 0.55, 30); for (let i = 0; i < 3; i++) A.crescent(x, y, 100 - i * 14, t * 15 + i * 2.1, 0.25, '#7db8ff') }
+      if (fl & 8) A.wind(x, y, 40, t * 12, '#c78bff', 0.5, 4)
+      if (fl & 1) { const c = role === 0 ? '#8fc2ff' : '#ffe08a'; A.puff(role === 0 ? '110,180,255' : '255,220,130', x, y * PY - 26, 46, 54, (role === 0 ? 0.28 : 0.14) + Math.sin(t * 6) * 0.05); A.ring(x, y, 32, c, 0.6); for (let i = 0; i < 6; i++) { const b = t * 1.6 + i * 1.047; A.plate(x + Math.cos(b) * 34, y * PY - 30 + Math.sin(b) * 13, Math.abs(Math.sin(b)) * 24 + 6, 32, c, Math.sin(b) > 0 ? 0.85 : 0.3) } }
+      if (fl & 4 && !lite) for (let i = 0; i < 4; i++) { const p = (t * 0.6 + i / 4) % 1; A.smoke(x + Math.sin(i * 2.4 + t) * 16, y * PY - 6 - p * 46, 13 + p * 10, i + t, '#3a2850', (1 - p) * 0.55) } }])
+    if (fl & 2 && !paused && Math.random() < dt * 22) { const b = rnd(0, 6.3); sparks(x + Math.cos(b) * 80, y + Math.sin(b) * 80, 18, 2, 160, '#cfe4ff') }
     tops.push(() => { const yy = y * PY; if (!self) label(nameOf(id), x, yy - 74, 14, A.COL[role]); if (down) { label(`${q[13]}`, x, yy - 34, 17, '#ff8a7a'); hpBar(x, yy - 30, 40, q[9], '#8ff0c4') } else if (!self || q[3] < q[4]) hpBar(x, yy - 70, 36, q[3] / q[4], '#c8322b') })
   }
   list.sort((a, b) => a[0] - b[0]).forEach(l => l[1]())
   if (input.build >= 0 && playing() && !mine()?.[6]) { const [x, y] = ghost(), ok = S.canBuild(G, x, y) && hyp(x - me.x, y - me.y) <= S.BUILD_REACH && canPay(input.build); A.rect(ok ? '#78e68c' : '#ff3c28', x - 20, (y - 20) * PY, 40, 40 * PY, 0.38); if (input.build === 1) A.ring(x, y, BUILDS[1].range, '#cdbb90', 0.35, 1.5); A.alpha(0.6); drawBuild({ k: input.build, x, y }, t); A.alpha(1) }
-  const pc = mine(), aimed = input.mouse && !touch && playing() && pc && !pc[6] && ROLES[pc[12]].skills.find((s, i) => s.aim && i === G.showAim); if (aimed) { const q = target(aimed.aim); A.ring(me.x + Math.cos(q[0]) * q[1], me.y + Math.sin(q[0]) * q[1], 85, '#fff0c0', 0.5, 2) }
+  const pc = mine(), aimed = input.mouse && !touch && playing() && pc && !pc[6] && ROLES[pc[12]].skills.find((s, i) => s.aim && i === G.showAim); if (aimed) { const q = target(aimed.aim); A.ring(me.x + Math.cos(q[0]) * q[1], me.y + Math.sin(q[0]) * q[1], calcR(pc[12]), '#fff0c0', 0.5) }
 
   G.lights = lights; A.R.camera(W, H, 1, 0, 0)
   if (!calm && !lite) for (let i = 0; i < 4; i++) { const r = 300 * z, X = ((i * 397 + t * (9 + i * 3) - cx * z * 0.9) % (W + r * 2) + W + r * 2) % (W + r * 2) - r, Y = ((i * 263 - cy * PY * z * 0.9) % (H + r) + H + r) % (H + r) - r / 2; A.puff('150,165,190', X, Y, r, r * 0.45, 0.07 + nk * 0.03) } // sương trôi
@@ -409,6 +471,14 @@ function frame(now) {
     else if (f.k === 'txt') { A.alpha(Math.min(1, a * 2)); label(f.s, f.x, f.y, f.size || 14, f.col); A.alpha(1) }
     else if (f.k === 'ring') A.ring(f.x, f.y, f.r * (1 - a * a), f.col, a, 5)
     else if (f.k === 'arc') { A.crescent(f.id === meId ? mx : f.x, f.id === meId ? my : f.y, f.r, f.a, u, f.col) }
+    else if (f.k === 'smoke') A.smoke(f.x, f.y, f.r * (0.6 + u * 1.3), f.rot + u, f.col, Math.min(1, u * 8) * a * 0.55)
+    else if (f.k === 'spark') { f.vx *= 1 - dt * 2; f.vy += 260 * dt; A.streak(f.x - f.vx * 0.06, f.y - f.vy * 0.06, f.x, f.y, 2.2, f.col, Math.min(1, a * 2), 1) }
+    else if (f.k === 'shard') { f.vy += 160 * dt; A.shard(f.x, f.y, f.r * (0.5 + a), 2.6, Math.atan2(f.vy, f.vx), f.col, a) }
+    else if (f.k === 'rock') { f.vy += 720 * dt; f.rot += dt * 9; A.shard(f.x, f.y, f.r * 1.3, f.r, f.rot, f.col, Math.min(1, a * 4), 0) }
+    else if (f.k === 'flare') A.flare(f.x, f.y, f.r * (0.5 + u * 0.7), u, f.col, a)
+    else if (f.k === 'icon') A.emblem(f.i, f.x, f.y, f.r * (u < 0.15 ? 1.6 - u * 4 : 1), f.col, Math.min(1, a * 2))
+    else if (f.k === 'beam') { const q = f.pid && (f.pid === meId ? [0, mx, my] : L.pm.get(f.pid)); A.beam(q ? q[1] : f.x, (q ? q[2] : f.y) + 6, f.w * (0.4 + a * 0.6), f.h, f.col, a) }
+    else if (f.k === 'flash') A.puff(f.col, f.x, f.y * PY, f.r * 1.4, f.r * PY * 1.4, a * 0.8)
     else if (f.k === 'dust') A.disc('120,104,86', f.x, f.y * PY, 3 + u * 9, 2 + u * 6, a * 0.16)
     else if (f.k === 'ghost') A.unit('hero' + f.role, f.x, f.y, f.f, A.clip('hero' + f.role, 'walk', 0.3), { alpha: a * 0.4 })
     else if (f.k === 'bolt') A.bolt(f.x, f.y, u, f.seed)
@@ -421,7 +491,7 @@ function frame(now) {
     A.puff(col === '#ffd879' ? '255,216,121' : ty ? '255,90,50' : '170,90,255', X, Y, 26, 26, 0.5 + Math.sin(t * 5) * 0.2); for (const e of [2.5, -2.5]) A.streak(X + Math.cos(a) * 11, Y + Math.sin(a) * 11, X + Math.cos(a + e) * 11, Y + Math.sin(a + e) * 11, 4, col)
     label(`${S.QUESTS[ty].name} ${Math.round(hyp(x - me.x, y - me.y) / 20)}m`, clamp(X, x0 + 60, x1 - 60), Y + (Math.sin(a) > 0 ? -16 : 30), 13, col)
   }
-  A.R.flush()
+  A.R.end()
   if (now - lastMap > 100) { lastMap = now; minimap(L, me) }
 }
 function drawBuild(b, t) {
@@ -457,7 +527,7 @@ function hud() {
   set($('feed').lastElementChild, `${S.FEED_COST} gỗ`); $('feed').classList.toggle('poor', L.r[0] < S.FEED_COST)
   set($('ups').lastElementChild, S.UPS.some((_, i) => L.u[i] < S.UP_MAX && L.r[2] >= S.upCost(L.u[i])) ? 'Đủ ngọc!' : `${L.r[2]} ngọc`)
   document.querySelectorAll('[data-s]').forEach((b, i) => {
-    const K = ROLES[p[12]].skills[i], has = !i || G.stats?.[i === 1 ? 'e' : 'r'], key = p[12] + '.' + i; if (b.dataset.v !== key) { b.dataset.v = key; b.querySelector('span').innerHTML = A.svg(A.SKILL_ICON[p[12]][i], A.COL[p[12]]); b.title = `${K.name}: ${K.note}`; b.setAttribute('aria-label', K.name) }
+    const K = ROLES[p[12]].skills[i], has = !i || G.stats?.[i === 1 ? 'e' : 'r'], key = p[12] + '.' + i + '.' + (G.tree[meId]?.ranks || ''); if (b.dataset.v !== key) { b.dataset.v = key; b.querySelector('span').innerHTML = A.svg(A.SKILL_ICON[p[12]][i], A.COL[p[12]]); b.title = `${K.name}: ${K.note}\n` + facts(p[12], i, G.stats || statsOf(p[12], Array(12).fill(0)), baseDmg(p[12], G.stats)).map(f => f.join(': ')).join('\n'); b.setAttribute('aria-label', K.name) }
     b.classList.toggle('lock', !has); const cd = has ? clamp(p[7][i] / K.cd, 0, 1).toFixed(2) : '0'; if (b.dataset.c !== cd) { b.dataset.c = cd; b.style.setProperty('--cd', cd) } set(b.querySelector('b'), has && p[7][i] > 0 ? String(Math.ceil(p[7][i])) : '')
   })
   $('orb').style.setProperty('--hp', clamp(p[3] / p[4], 0, 1)); set($('orb').lastElementChild, `${p[3]}/${p[4]}`)
@@ -494,17 +564,27 @@ function learn(k) {
   snd.up(); hud(); drawTree(); $('body').querySelectorAll('.node')[k]?.classList.add('pop')
 }
 let treeSig = '', treeImg = null
+const baseDmg = (role, s) => ROLES[role].dmg * (1 + 0.2 * (G?.last?.u?.[0] || 0) + (s?.dmg || 0))
+const calcR = role => calc(role, G.showAim, G.stats || statsOf(role, Array(12).fill(0)), 1).r || 60
 function drawTree() {
   const { role, view } = treeOpen, T = view ? { pts: 0, lv: 1, ranks: Array(12).fill(0) } : G.tree[meId]; if (!T) return
-  const sig = [role, view, pick, T.pts, T.lv, T.ranks].join(); if (sig === treeSig && $('body').querySelector('.tw')) return // chỉ có điểm kinh nghiệm đổi thì giữ nguyên nút, để cú bấm không bị mất
+  const sig = [role, view, pick, T.pts, T.lv, T.ranks, G?.last?.u?.[0]].join(); if (sig === treeSig && $('body').querySelector('.tw')) return // chỉ có điểm kinh nghiệm đổi thì giữ nguyên nút, để cú bấm không bị mất
   treeSig = sig
   const D = TREES[role], b = $('body'), mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e }, can = i => T.pts > 0 && canLearn(role, T.ranks, i)
-  const wrap = mk('div', 'tw'), side = mk('div', 'side'), img = treeImg?.kind === role ? treeImg : mk('img'); if (img !== treeImg) { img.src = `img/portrait${role}.webp?v=3`; img.alt = ''; img.kind = role; treeImg = img } side.append(img); if (!view) side.append(mk('b', 'pts', `${T.pts} điểm`), mk('span', '', `Cấp ${T.lv}`))
+  const wrap = mk('div', 'tw'), side = mk('div', 'side'), img = treeImg?.kind === role ? treeImg : mk('img'); if (img !== treeImg) { img.src = `img/portrait${role}.webp?v=4`; img.alt = ''; img.kind = role; treeImg = img } side.append(img); if (!view) side.append(mk('b', 'pts', `${T.pts} điểm`), mk('span', '', `Cấp ${T.lv}`))
+  const qb = mk('button', 'qskill' + (pick < 0 ? ' on' : '')); qb.innerHTML = A.svg(A.SKILL_ICON[role][0], A.COL[role]); qb.append(mk('span', '', `Q ${ROLES[role].skills[0].name}`)); qb.onclick = () => { pick = -1; drawTree() }; side.append(qb)
   const grid = mk('div', 'grid')
   D.cols.forEach((c, x) => { const col = mk('div', 'col'); col.append(mk('h3', '', c)); for (let y = 0; y < 4; y++) { const i = x * 4 + y, n = D.nodes[i], e = mk('button', 'node' + (T.ranks[i] ? ' own' : '') + (can(i) ? ' can' : '') + (pick === i ? ' pick' : '') + (y === 3 ? ' key' : '') + (n.st.e || n.st.r ? ' act' : '') + (y && !T.ranks[i - 1] ? ' shut' : '')); e.style.setProperty('--c', A.COL[role]); e.innerHTML = A.svg(A.nodeIcon(role, i, n.st), T.ranks[i] ? A.COL[role] : '#8b8171'); e.append(mk('i', '', `${T.ranks[i]}/${n.max}`)); e.setAttribute('aria-label', `${n.name}, cấp ${T.ranks[i]} trên ${n.max}`); e.onclick = () => { if (armed && pick === i && can(i)) learn(i); else { armed = true; pick = i; drawTree() } }; col.append(e) } grid.append(col) })
-  const n = D.nodes[pick], info = mk('div', 'info'), txt = mk('div'), sk = n.st.e ? ROLES[role].skills[1] : n.st.r ? ROLES[role].skills[2] : null
-  txt.append(mk('b', '', n.name + (sk ? ` (chiêu ${n.st.e ? 'E' : 'R'}, hồi ${sk.cd} giây)` : '')), mk('p', '', sk ? `${sk.note}. ${n.note.split('. ')[1]}.` : n.note + '.')); info.append(txt)
-  if (!view) { const full = T.ranks[pick] >= n.max, l = mk('button', 'main', full ? 'Đã tối đa' : pick % 4 && !T.ranks[pick - 1] ? 'Cần học ô phía trên' : T.pts < 1 ? 'Hết điểm' : 'Học'); l.disabled = !can(pick); l.onclick = () => learn(pick); info.append(l) }
+  // Bảng chi tiết: chiêu thì liệt kê số liệu cấp này so với cấp sau, ô cộng chỉ số thì ghi tổng đang có
+  const n = D.nodes[pick], info = mk('div', 'info'), txt = mk('div'), k = pick < 0 ? 0 : n.st.e ? 1 : n.st.r ? 2 : -1
+  if (k >= 0) {
+    const K = ROLES[role].skills[k], rank = pick < 0 ? 1 : T.ranks[pick], next = pick >= 0 && rank > 0 && rank < n.max, now = [...T.ranks], then = [...T.ranks]; if (pick >= 0) { now[pick] = Math.max(1, rank); then[pick] = rank + 1 }
+    const F = r => { const s = statsOf(role, r); return facts(role, k, s, baseDmg(role, s)) }, A1 = F(now), B1 = next ? F(then) : A1, dl = mk('div', 'facts')
+    for (const [l, v] of B1) { const o = A1.find(f => f[0] === l)?.[1], e = mk('span', o !== v ? 'more' : ''); e.append(mk('small', '', l), mk('b', '', o === v ? v : o ? `${o.split(' ')[0]} → ${v}` : v)); dl.append(e) }
+    txt.append(mk('b', '', `${K.name} (chiêu ${'QER'[k]}${pick < 0 ? ', có sẵn' : rank ? `, cấp ${rank}${next ? ` → ${rank + 1}` : ''}` : ''})`), mk('p', '', K.note + '.'), dl); if (PERK[role][k]) txt.append(mk('p', 'perk' + (rank >= 3 ? ' on' : ''), `Cấp 3: ${PERK[role][k]}.`))
+  } else { const rank = T.ranks[pick]; txt.append(mk('b', '', n.name), mk('p', '', (n.max > 1 ? grown(n, Math.max(1, rank)) : n.note) + '.')); if (n.max > 1 && rank && rank < n.max) txt.append(mk('p', 'perk on', `Cấp sau: ${grown(n, rank + 1)}.`)) }
+  info.append(txt)
+  if (!view && pick >= 0) { const full = T.ranks[pick] >= n.max, l = mk('button', 'main', full ? 'Đã tối đa' : pick % 4 && !T.ranks[pick - 1] ? 'Cần học ô phía trên' : T.pts < 1 ? 'Hết điểm' : 'Học'); l.disabled = !can(pick); l.onclick = () => learn(pick); info.append(l) }
   wrap.append(side, grid); b.replaceChildren(wrap, info)
 }
 const para = t => { const p = document.createElement('p'); p.textContent = t; return p }
@@ -535,7 +615,7 @@ function ending() {
 $('help').onclick = help; $('mute').onclick = () => { muted = !muted; store.set('localStorage', 'mute', muted ? '1' : '0'); set($('mute'), muted ? 'Bật tiếng' : 'Tắt tiếng') }; if (muted) set($('mute'), 'Bật tiếng')
 $('quit').onclick = () => panel('Thoát ván này?', b => b.append(para(solo ? 'Ván đang chơi sẽ mất.' : 'Những người còn lại vẫn chơi tiếp.')), [['Ở lại', closePanel], ['Thoát', leave, 1]])
 
-const cards = ROLES.map((r, i) => { const b = document.createElement('button'), c = document.createElement('img'), n = document.createElement('b'), j = document.createElement('span'), s = document.createElement('small'); c.src = `img/portrait${i}.webp?v=3`; c.alt = ''; n.textContent = r.name; j.textContent = r.job; b.append(c, n, j, s); b.style.setProperty('--c', A.COL[i]); b.onclick = () => conn?.send({ t: 'role', r: i }); $('roles').append(b); return [b, s] })
+const cards = ROLES.map((r, i) => { const b = document.createElement('button'), c = document.createElement('img'), n = document.createElement('b'), j = document.createElement('span'), s = document.createElement('small'); c.src = `img/portrait${i}.webp?v=4`; c.alt = ''; n.textContent = r.name; j.textContent = r.job; b.append(c, n, j, s); b.style.setProperty('--c', A.COL[i]); b.onclick = () => conn?.send({ t: 'role', r: i }); $('roles').append(b); return [b, s] })
 $('see').onclick = () => { const r = lobby?.list.find(p => p.id === meId)?.role; if (r !== undefined) openTree(r) }
 function show() {
   $('menu').hidden = !!G; $('hud').hidden = !G; $('home').hidden = !!lobby; $('lobby').hidden = !lobby
@@ -559,4 +639,4 @@ $('name').value = store.get('localStorage', 'name') || ''
   fetch('api/ping').then(r => r.json()).then(j => { if (j.game !== 'giu-lua') return off(); const c = store.get('sessionStorage', 'code'); if (c && !conn && (!inv || inv === c)) connect({ t: 'join', code: c }) }).catch(off)
 }
 fit(); show(); requestAnimationFrame(frame)
-A.load(view, k => { $('load').firstElementChild.style.transform = `scaleX(${k})` }).then(() => { quality(); loaded = true; for (const q of lobby?.list || []) A.want('hero' + q.role); A.want('mon2').then(() => { A.want('mon4'); A.want('mon3') }); $('load').hidden = true }).catch(() => { $('load').lastElementChild.textContent = 'Không tải được hình hoặc trình duyệt tắt WebGL. Tải lại trang để thử lại.' })
+A.load(view, k => { $('load').firstElementChild.style.transform = `scaleX(${k})` }, slow => A.sharp(zoom() * 0.64 * (slow || gfx === 1 ? 0.6 : best()))).then(() => { quality(); loaded = true; for (const q of lobby?.list || []) A.want('hero' + q.role); A.want('mon2').then(() => { A.want('mon4'); A.want('mon3') }); $('load').hidden = true }).catch(() => { $('load').lastElementChild.textContent = 'Không tải được hình hoặc trình duyệt tắt WebGL. Tải lại trang để thử lại.' })

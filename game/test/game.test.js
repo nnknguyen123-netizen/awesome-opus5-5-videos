@@ -113,3 +113,17 @@ test('Tế Đàn ban phép, Rương Nguyền trả thưởng sau khi hạ hết 
   for (let i = 0; i < 90 && g.quests.length; i++) { p.hp = 500; g.step(); for (const m of g.quests[0]?.mobs || []) m.hp = 0 }
   assert.equal(g.quests.length, 0); assert.ok(g.gem > gem)
 })
+
+test('số liệu chiêu: có đủ cho mọi vai, cấp cao không yếu đi, đặc điểm cấp 3 chạy thật', async () => {
+  const { ROLES, TREES, PERK, calc, facts, grown, statsOf } = await import('../public/skills.js'), at = (r, e, k9) => { const t = Array(12).fill(0); t[4] = e; t[8] = k9; return statsOf(r, t) }
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) {
+    const a = calc(r, k, at(r, 1, 1), 10), b = calc(r, k, at(r, 3, 3), 10); assert.ok(facts(r, k, at(r, 1, 1), 10).length >= 3)
+    for (const q in a) if (typeof a[q] === 'number') assert.ok(Number.isFinite(b[q]) && b[q] >= a[q], `${r} ${k} ${q}`)
+    if (k) { assert.ok(PERK[r][k]); assert.ok(b.top && !a.top) }
+  }
+  assert.equal(grown(TREES[0].nodes[0], 2), 'Giảm 12% sát thương nhận vào'); assert.equal(grown(TREES[0].nodes[5], 2), 'Choáng lâu thêm 0,8 giây')
+  const run = (role, k, rank) => { const g = new Game(5), p = g.addPlayer(1, role); g.mons = []; p.x = 1700; p.y = 1500; p.tree[k === 1 ? 4 : 8] = rank; p.s = statsOf(role, p.tree); g.skill(p, k, 0, 60); return [g, p] }
+  assert.equal(run(1, 1, 1)[0].shots.length, 1); assert.equal(run(1, 1, 3)[0].shots.length, 3); assert.equal(run(4, 1, 3)[0].shots.length, 18)
+  for (const [rank, want] of [[1, false], [3, true]]) { const [g] = run(2, 1, rank); let burn = false; for (let i = 0; i < 30; i++) { g.step(); burn ||= g.zones.some(z => z.kind === 'burn') } assert.equal(burn, want) }
+  const [g, p] = run(0, 2, 3), m = g.spawn(4, p.x + 150, p.y); m.stun = 9; m.hp = m.max = 1e5; for (let i = 0; i < 30; i++) g.step(); assert.ok(Math.hypot(m.x - p.x, m.y - p.y) < 120)
+})

@@ -2,29 +2,34 @@
 import { GL } from './gl.js'
 export const PY = 0.743 // máy quay nhìn xiên 48 độ nên trục dọc của mặt đất ngắn lại
 export const COL = ['#5aa9ff', '#6be07a', '#ff8a3a', '#ffd879', '#b96bff']
-const V = '?v=3', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
+const V = '?v=4', TAU = Math.PI * 2, WHITE = [255, 255, 255], BLACK = [0, 0, 0]
 let META = null
 export let R = null
 const cv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 const cols = {}
 const rgb = c => cols[c] ??= c[0] === '#' ? (c.length === 4 ? [...c.slice(1)].map(x => parseInt(x + x, 16)) : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))) : c.split(',').map(Number)
+// Ảnh nhân vật chỉ nạp vừa đủ nét so với màn hình, đỡ tốn bộ nhớ card đồ họa gấp nhiều lần
+let fine = 1
+export const sharp = k => { fine = Math.max(0.45, Math.min(1, k)) }
 async function sheet(k) { // giải nén ngoài luồng chính để không khựng hình
-  const b = await (await fetch(`img/${k}.webp${V}`)).blob()
-  try { return await createImageBitmap(b, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }) } catch { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return i }
+  const b = await (await fetch(`img/${k}.webp${V}`)).blob(), o = { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' }
+  const i = await createImageBitmap(b, o).catch(async () => { const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return i }), w = i.width, h = i.height
+  let s = i; if (fine < 0.95) try { s = await createImageBitmap(i, { ...o, resizeWidth: Math.round(w * fine), resizeHeight: Math.round(h * fine), resizeQuality: 'medium' }); i.close?.() } catch { s = i }
+  await R.stream(k, s, w, h)
 }
 const asked = {}; let chain = Promise.resolve()
 export const has = k => !!R?.tex[k]
-export const want = k => asked[k] ??= chain = chain.then(async () => { R.add(k, await sheet(k)) }).catch(() => { delete asked[k] }) // tải lần lượt từng nhân vật khi cần
-export async function load(canvas, progress) {
-  R = new GL(canvas); R.onback = () => { for (const k in asked) { delete asked[k]; want(k) } }
+export const want = k => asked[k] ??= chain = chain.then(() => sheet(k)).catch(() => { delete asked[k] }) // tải lần lượt từng nhân vật khi cần
+export async function load(canvas, progress, need) {
+  R = new GL(canvas); R.onback = () => { for (const k in asked) { delete asked[k]; want(k) } }; need(R.slow)
   const names = ['props', 'ground0', 'ground1', 'mon0', 'mon1']; let n = 0
   META = await (await fetch('img/sprites.json' + V)).json()
-  await Promise.all(names.map(async k => { const i = new Image(); i.src = `img/${k}.webp${V}`; await i.decode(); if (k === 'ground1') prepare(i); else R.add(k, i, k === 'ground0'); progress(++n / names.length) }))
+  await Promise.all(names.map(async k => { if (k[0] === 'm') { await want(k); if (!has(k)) throw Error(k) } else { const i = new Image(); i.src = `img/${k}.webp${V}`; await i.decode(); if (k === 'ground1') prepare(i); else R.add(k, i, k === 'ground0') } progress(++n / names.length) }))
   document.fonts?.ready.then(() => { words = null })
 }
 // Tấm hiệu ứng: đốm sáng, đĩa, vòng, vòng phép, vệt chém, máu, ao. Vẽ một lần, sau đó chỉ tô màu
 let shades = null
-const FX = { glow: [0, 0, 128, 128], disc: [130, 0, 128, 128], px: [262, 4, 4, 4], ring: [0, 130, 256, 256], sigil: [260, 130, 384, 384], arc: [0, 390, 256, 256], s0: [650, 0, 128, 128], s1: [780, 0, 128, 128], s2: [650, 130, 128, 128], s3: [780, 130, 128, 128], pond: [650, 262, 256, 256], plaza: [0, 780, 640, 640] }
+const FX = { glow: [0, 0, 128, 128], disc: [130, 0, 128, 128], px: [262, 4, 4, 4], ring: [0, 130, 256, 256], sigil: [260, 130, 384, 384], arc: [0, 390, 256, 256], s0: [650, 0, 128, 128], s1: [780, 0, 128, 128], s2: [650, 130, 128, 128], s3: [780, 130, 128, 128], pond: [650, 262, 256, 256], plaza: [0, 780, 640, 640], crack: [650, 780, 256, 256], beam: [912, 780, 64, 256], star: [650, 1040, 128, 128], hex: [780, 1040, 128, 128], shard: [912, 1040, 32, 128], shield: [650, 1172, 90, 90], hammer: [742, 1172, 90, 90], cross: [834, 1172, 90, 90], hood: [926, 1172, 90, 90], smoke: [650, 1266, 128, 128], wind: [780, 1266, 150, 150] }
 function prepare(stone) {
   const rnd = (n => () => (n = (n * 16807) % 2147483647) / 2147483647)(4242), sheet = cv(1024, 1424), G = sheet.getContext('2d'), put = (k, f) => { const [x, y, w, h] = FX[k], c = cv(w, h); f(c.getContext('2d'), w / 2); G.drawImage(c, x, y) }
   const soft = (g, x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${c},1)`); q.addColorStop(0.25, `rgba(${c},.55)`); q.addColorStop(0.55, `rgba(${c},.17)`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2) }
@@ -36,10 +41,27 @@ function prepare(stone) {
   put('pond', g => { for (const [r, c] of [[126, 'rgba(10,8,8,.5)'], [119, '#2b2a24']]) { g.fillStyle = c; g.beginPath(); g.arc(128, 128, r, 0, TAU); g.fill() } const q = g.createRadialGradient(108, 98, 10, 128, 128, 112); q.addColorStop(0, '#3d5a57'); q.addColorStop(0.55, '#1c3033'); q.addColorStop(1, '#0c1518'); g.fillStyle = q; g.beginPath(); g.arc(128, 131, 110, 0, TAU); g.fill() })
   put('plaza', g => { g.fillStyle = g.createPattern(stone, 'repeat'); g.fillRect(0, 0, 640, 640); const m = cv(640), h = m.getContext('2d'); for (let i = 0; i < 150; i++) { const a = rnd() * TAU, r = Math.sqrt(rnd()) * 205; soft(h, 320 + Math.cos(a) * r, 320 + Math.sin(a) * r, 60 + rnd() * 55, '0,0,0') } g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0) })
   { const g = cv(256).getContext('2d', { willReadFrequently: true }); g.globalAlpha = 0.5; for (let i = 0; i < 80; i++) soft(g, rnd() * 256, rnd() * 256, 13 + rnd() * 34, i % 4 ? '6,5,10' : '60,20,14'); g.globalAlpha = 1; for (const [gx, gy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = gx < 0 ? 256 : 0, Y = gy < 0 ? 256 : 0, q = g.createLinearGradient(X, Y, X + gx * 14, Y + gy * 14); q.addColorStop(0, '#050508'); q.addColorStop(1, 'rgba(5,5,8,0)'); g.fillStyle = q; g.fillRect(0, 0, 256, 256) } const d = g.getImageData(0, 0, 256, 256).data; shades = Float32Array.from({ length: 65536 }, (_, i) => 1 - d[i * 4 + 3] / 255 * 0.93) }
+  // Vết nứt, cột sáng, tia lóe, mảnh khiên, mảnh băng, khói, gió xoáy và dấu hiệu của chiêu
+  put('crack', g => { g.translate(128, 128); g.strokeStyle = '#fff'; g.lineCap = 'round'; const go = (x, y, a, l, w) => { for (let i = 0; i < l; i++) { const s = 9 + rnd() * 10; a += (rnd() - 0.5) * 0.9; const X = x + Math.cos(a) * s, Y = y + Math.sin(a) * s; if (Math.hypot(X, Y) > 122) return; g.lineWidth = Math.max(1, w * (1 - i / l)); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); x = X; y = Y; if (rnd() < 0.3 && w > 2) go(x, y, a + (rnd() < 0.5 ? 1 : -1) * (0.5 + rnd() * 0.5), l - i - 1, w * 0.55) } }; for (let i = 0; i < 9; i++) go(0, 0, i * TAU / 9 + rnd() * 0.4, 9, 5.5) })
+  put('beam', g => { const q = g.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.5, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 256); g.globalCompositeOperation = 'destination-in'; const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.7, '#000'); v.addColorStop(0.93, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = v; g.fillRect(0, 0, 64, 256) })
+  put('star', g => { soft(g, 64, 64, 34, '255,255,255'); g.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { const a = i * TAU / 8, l = i % 2 ? 32 : 62, w = i % 2 ? 3 : 5; g.beginPath(); g.moveTo(64 + Math.cos(a) * l, 64 + Math.sin(a) * l); g.lineTo(64 - Math.sin(a) * w, 64 + Math.cos(a) * w); g.lineTo(64 + Math.sin(a) * w, 64 - Math.cos(a) * w); g.fill() } })
+  put('hex', g => { g.strokeStyle = g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(64 + Math.cos(i * TAU / 6) * 56, 64 + Math.sin(i * TAU / 6) * 56); g.closePath(); g.globalAlpha = 0.22; g.fill(); g.globalAlpha = 0.3; g.lineWidth = 12; g.stroke(); g.globalAlpha = 1; g.lineWidth = 4; g.stroke() })
+  put('shard', g => { g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.moveTo(16, 1); g.lineTo(30, 88); g.lineTo(16, 127); g.lineTo(2, 88); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(16, 1); g.lineTo(16, 127); g.lineTo(6, 88); g.fill() })
+  for (const k of ['shield', 'hammer', 'cross', 'hood']) put(k, g => { g.scale(90 / 64, 90 / 64); const p = new Path2D(P[k]); g.strokeStyle = g.fillStyle = '#fff'; g.lineJoin = 'round'; g.globalAlpha = 0.3; g.fill(p, 'evenodd'); g.lineWidth = 7; g.stroke(p); g.globalAlpha = 1; g.lineWidth = 2.6; g.stroke(p) })
+  put('smoke', g => { for (let i = 0; i < 16; i++) { const a = rnd() * TAU, d = rnd() * 34, r = 14 + rnd() * 14; g.globalAlpha = 0.45; soft(g, 64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r * 1.25, '255,255,255') } })
+  put('wind', g => { g.translate(75, 75); g.strokeStyle = '#fff'; g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const r = 34 + rnd() * 38, a = rnd() * TAU; for (let j = 0; j < 8; j++) { g.globalAlpha = (j + 1) / 14; g.lineWidth = 0.6 + j * 0.28; g.beginPath(); g.arc(0, 0, r, a + j * 0.1, a + j * 0.1 + 0.11); g.stroke() } } })
   R.add('fx', sheet)
 }
 const fx = (k, x, y, w, h, c, a, add) => { const f = FX[k]; R.quad('fx', f[0], f[1], f[2], f[3], x, y, w, h, c, a, add) }
 const fxr = (k, x, y, r, ang, c, a, add) => { const f = FX[k]; R.spin('fx', f[0], f[1], f[2], f[3], x, y, r, r, ang, PY, c, a, add) }
+export const crack = (x, y, r, rot, a, col, glow) => { fxr('crack', x, y * PY, r, rot, BLACK, a * 0.6, 0); if (glow > 0) { fxr('crack', x, y * PY, r * 0.96, rot, rgb(col), glow * 0.75, 1); fx('glow', x - r, (y - r) * PY, r * 2, r * 2 * PY, rgb(col), glow * 0.3, 1) } }
+export const beam = (x, y, w, h, col, a) => fx('beam', x - w / 2, y * PY - h, w, h * 1.05, rgb(col), a, 1)
+export const flare = (x, y, r, ang, col, a) => { const f = FX.star; R.spin('fx', f[0], f[1], f[2], f[3], x, y, r, r, ang, 1, rgb(col), a, 1) }
+export const plate = (x, y, w, h, col, a) => fx('hex', x - w / 2, y - h / 2, w, h, rgb(col), a, 1)
+export const shard = (x, y, len, w, ang, col, a = 1, add = 1) => { const f = FX.shard; R.spin('fx', f[0], f[1], f[2], f[3], x, y, w, len, ang + Math.PI / 2, 1, rgb(col), a, add) } // ang là hướng mũi nhọn
+export const smoke = (x, y, r, ang, col, a) => { const f = FX.smoke; R.spin('fx', f[0], f[1], f[2], f[3], x, y, r, r, ang, 1, rgb(col), a, 0) }
+export const wind = (x, y, r, ang, col, a, up = 0) => { const f = FX.wind; R.spin('fx', f[0], f[1], f[2], f[3], x, y * PY - up, r, r, ang, PY * 0.75, rgb(col), a, 1) }
+export const emblem = (k, x, y, r, col, a) => fx(k, x - r, y - r, r * 2, r * 2, rgb(col), a, 1)
 export const alpha = a => { R.alpha = a }
 export const puff = (col, x, y, r, ry = r, a = 1) => fx('glow', x - r, y - ry, r * 2, ry * 2, rgb(col), a, 1) // đốm sáng cộng dồn
 export const disc = (col, x, y, r, ry, a) => fx('disc', x - r, y - ry, r * 2, ry * 2, rgb(col), a, 0)
@@ -49,7 +71,7 @@ const flat = (k, x, y, w, h, n, a) => { const f = FX[k]; R.floor('fx', f[0], f[1
 export const splatter = (k, x, y, r, a) => flat('s' + k, x - r, y - r, r * 2, r * 2, 1, a)
 export function ground(size, x0, y0, x1, y1) {
   const a = Math.max(0, x0), b = Math.max(0, y0), c = Math.min(size, x1), d = Math.min(size, y1), k = 1 / 0.62, m = 256 / size
-  if (c > a && d > b) R.floor('ground0', a * k, b * k, (c - a) * k, (d - b) * k, a, b, c - a, d - b, Math.ceil((c - a) / 46), Math.ceil((d - b) / 46), PY, WHITE, 1, (x, y) => { const u = Math.min(254, Math.max(0, x * m - 0.5)), v = Math.min(254, Math.max(0, y * m - 0.5)), i = u | 0, j = v | 0, p = u - i, q = v - j, o = j * 256 + i; return (shades[o] * (1 - p) + shades[o + 1] * p) * (1 - q) + (shades[o + 256] * (1 - p) + shades[o + 257] * p) * q })
+  R.solid(true); if (c > a && d > b) R.floor('ground0', a * k, b * k, (c - a) * k, (d - b) * k, a, b, c - a, d - b, Math.ceil((c - a) / 46), Math.ceil((d - b) / 46), PY, WHITE, 1, (x, y) => { const u = Math.min(254, Math.max(0, x * m - 0.5)), v = Math.min(254, Math.max(0, y * m - 0.5)), i = u | 0, j = v | 0, p = u - i, q = v - j, o = j * 256 + i; return (shades[o] * (1 - p) + shades[o + 1] * p) * (1 - q) + (shades[o + 256] * (1 - p) + shades[o + 257] * p) * q }); R.solid(false)
 }
 export const stones = (x, y, r) => flat('plaza', x - r, y - r, r * 2, r * 2, 11, 1)
 export function pond(n, t) { const r = n.r * 1.16, y = n.y * PY; flat('pond', n.x - r, n.y - r, r * 2, r * 2, 5, 1); for (let i = 0; i < 2; i++) { const k = (t * 0.17 + i / 2 + n.x) % 1; fxr('ring', n.x + Math.sin(i * 4 + n.y) * n.r * 0.3, y, k * n.r * 0.55, 0, [120, 150, 145], (1 - k) * 0.12, 1) } }
@@ -70,12 +92,13 @@ export function clip(name, act, u) {
 export function unit(name, x, y, aim, f, o = {}) {
   const M = META[name], a = o.alpha ?? 1, sc = M.s * (o.sc || 1); if (!has(name)) return void puff('200,190,170', x, y * PY - 26, 16, 30, 0.35)
   x += o.dx || 0; const yy = (y + (o.dy || 0)) * PY - (o.z || 0), d = ((Math.round(aim / TAU * M.D) % M.D) + M.D) % M.D, sq = o.sq || 1, c = o.tint ? rgb(o.tint) : WHITE
-  const one = (i, al, add) => { const f = M.fr[i], kx = sc * (2 - sq), ky = sc * sq, X = x - f[4] * kx, Y = yy - f[5] * ky, w = f[2] * kx, h = f[3] * ky; if (al <= 0.01) return; if (add) R.quad(name, f[0], f[1], f[2], f[3], X, Y, w, h, WHITE, al, 1); else R.stand(name, f[0], f[1], f[2], f[3], X, Y, w, h, y, (o.lean || 0) * f[5] / 60, c, al) }
+  const one = (i, al, add) => { if (al <= 0.01) return; const f = M.fr[i], kx = sc * (2 - sq), ky = sc * sq; R.stand(name, f, x - f[4] * kx, yy - f[5] * ky, kx, ky, y, (o.lean || 0) * f[5] / 60, add ? WHITE : c, al, add) }
   if (o.down) return one(M.D * M.F, a)
   if (o.die !== undefined) { const q = ((Math.floor(aim / TAU * 4) % 4) + 4) % 4, u = Math.max(0, Math.min(4.999, o.die * 6 - 1)), i = u | 0, b = M.D * M.F + q * 6; one(b + i, a * Math.min(1, 2 - 2 * (u - i))); return one(b + i + 1, a * Math.min(1, 2 * (u - i))) }
-  const b = d * M.F, k = f[2]; one(b + f[0], a * Math.min(1, 2 - 2 * k)); if (f[1] !== f[0]) one(b + f[1], a * Math.min(1, 2 * k)); if (o.flash > 0) one(b + (k < 0.5 ? f[0] : f[1]), Math.min(1, o.flash) * a, 1)
+  const b = d * M.F, k = f[2]; one(b + f[0], a * Math.min(1, 3 - 4 * k)); if (f[1] !== f[0]) one(b + f[1], a * Math.min(1, 4 * k - 1)); // chỉ chồng hai khung ở quãng giữa, còn lại vẽ một hình cho nhẹ
+  if (o.flash > 0) one(b + (k < 0.5 ? f[0] : f[1]), Math.min(1, o.flash) * a, 1)
 }
-export const prop = (k, x, y, s = 1, z = 0) => { const f = META.props.fr[k], q = META.props.s * s; R.stand('props', f[0], f[1], f[2], f[3], x - f[4] * q, y * PY - z - f[5] * q, f[2] * q, f[3] * q, y, 0, WHITE, 1) }
+export const prop = (k, x, y, s = 1, z = 0) => { const f = META.props.fr[k], q = META.props.s * s; R.stand('props', f, x - f[4] * q, y * PY - z - f[5] * q, q, q, y, 0, WHITE, 1) }
 
 const HOT = [[255, 214, 120], [255, 132, 34], [216, 48, 14]]
 export function flames(x, y, t, life, s = 1, n = 30) { // lửa: nhiều đốm sáng cộng dồn, đổi màu từ vàng sang đỏ khi bay lên
@@ -95,7 +118,7 @@ export function label(s, x, y, size, col = '#e9dfc8') {
   const px = size > 16 ? 44 : 30, key = px + s; let w = words.get(key)
   if (!w) {
     const c = cv(4), m = c.getContext('2d'), font = `800 ${px}px "Alegreya Sans",sans-serif`; m.font = font; const cw = Math.min(1000, Math.ceil(m.measureText(s).width) + 14), ch = Math.ceil(px * 1.35)
-    if (wx + cw > 1024) { wx = 0; wy += wh; wh = 0 } if (wy + ch > 1024) { R.flush(); words = null; return label(s, x, y, size, col) }
+    if (wx + cw > 1024) { wx = 0; wy += wh; wh = 0 } if (wy + ch > 1024) { words = null; return label(s, x, y, size, col) }
     c.width = cw; c.height = ch; m.font = font; m.lineWidth = px * 0.24; m.lineJoin = 'round'; m.strokeStyle = 'rgba(8,5,8,.92)'; m.strokeText(s, 7, px); m.fillStyle = '#fff'; m.fillText(s, 7, px); R.patch('txt', wx, wy, c); w = [wx, wy, cw, ch]; words.set(key, w); wx += cw; wh = Math.max(wh, ch)
   }
   const k = size / px; R.quad('txt', w[0], w[1], w[2], w[3], x - w[2] * k / 2, y - px * k, w[2] * k, w[3] * k, rgb(col), 1, 0)

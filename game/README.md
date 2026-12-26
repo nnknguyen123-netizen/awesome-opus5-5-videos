@@ -65,6 +65,10 @@ Tốp quái nhỏ liên tục đi săn người chơi. Ngoài ra có 4 loại s�
 - Đầu Lĩnh: quái to, máu dày, rơi ngọc và vật liệu
 - Bầy Săn: cả bầy Quỷ Khuyển lao tới
 
+## Chiêu thức
+
+Mở cây kỹ năng rồi bấm vào một chiêu để xem sát thương, tầm, thời gian hồi và mức tăng ở cấp sau. Chiêu E và R lên cấp 3 có thêm một đặc điểm riêng, ví dụ Tên Băng bắn 3 mũi, Lốc Kiếm hút quái lại gần. Các con số nằm ở hàm `calc` trong `public/skills.js`, luật chơi và bảng mô tả cùng đọc từ đó.
+
 Nếu máy bị giật: mở Cách chơi, bấm nút Hình ảnh để chuyển sang chế độ nhẹ.
 
 ## Cấu trúc

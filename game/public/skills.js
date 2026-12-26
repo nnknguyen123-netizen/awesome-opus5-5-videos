@@ -42,3 +42,51 @@ export function statsOf(role, ranks) {
   const s = { arm: 0, qdur: 0, thorn: 0, undying: 0, e: 0, r: 0, stun: 0, hp: 0, quake: 0, dmg: 0, leech: 0, gale: 0, aspd: 0, pierce: 0, crit: 0, multi: 0, chill: 0, rng: 0, shatter: 0, qn: 0, storm: 0, bhp: 0, bcost: 0, cdr: 0, fort: 0, bomb: 0, cluster: 0, ttl: 0, twin: 0, aura: 0, heal: 0, ward: 0, zdur: 0, holy: 0, bolts: 0, shock: 0, spd: 0, gath: 0, ghost: 0, poison: 0, volley: 0, hide: 0, exec: 0 }
   TREES[role].nodes.forEach((n, i) => { for (const k in n.st) s[k] += n.st[k] * ranks[i] }); return s
 }
+
+// Đặc điểm mở thêm khi chiêu E hoặc R đạt cấp 3
+export const PERK = [
+  [, 'Nứt đất rộng hơn 20%', 'Lốc xoáy hút quái lại gần'], [, 'Bắn 3 mũi băng cùng lúc', 'Quái trong vùng tên bị chậm'], [, 'Bom để lại lửa cháy 3 giây', 'Lò phun 2 cầu lửa mỗi lần'],
+  [, 'Vòng rộng hơn 25%', 'Sét lan sang quái đứng cạnh'], [, 'Phóng 18 lưỡi dao thay vì 12', 'Hồi 30 máu khi ẩn mình']
+]
+// Mọi con số của một chiêu. Luật chơi và bảng mô tả cùng đọc từ đây nên không bao giờ lệch nhau. dmg là sát thương đánh thường
+export function calc(role, k, s, dmg) {
+  const rank = [1, s.e, s.r][k] || 1, top = k > 0 && rank >= 3, up = 1 + 0.25 * (rank - 1), pw = dmg * up, o = { rank, top, cd: ROLES[role].skills[k].cd * (1 - s.cdr) }
+  return Object.assign(o, [
+    () => ({ r: 260, t: 4 + s.qdur }),
+    () => ({ dmg: pw * 2.2, again: s.quake ? pw * 1.6 : 0, r: 130 * (s.quake ? 1.4 : 1) * (top ? 1.2 : 1), stun: 1.4 + s.stun }),
+    () => ({ dmg: pw * 0.9, every: 0.3, r: 100, t: 3 + (s.gale ? 2 : 0) }),
+    () => ({ dmg: pw * 1.3, n: 9 + s.qn, r: 420 * (1 + s.rng) }),
+    () => ({ dmg: pw * 3, n: top ? 3 : 1, r: 520, chill: 2.5 + s.chill }),
+    () => ({ dmg: pw * 0.75, every: 0.35, r: 95 * (s.storm ? 1.4 : 1), t: 4 + (s.storm ? 2 : 0), chill: top ? 0.8 : 0 }),
+    () => ({ r: 260, fix: 0.5 }),
+    () => ({ dmg: pw * 3.6, n: s.cluster ? 3 : 1, r: 85 * (1 + s.bomb), burn: top ? pw * 0.45 : 0 }),
+    () => ({ dmg: pw * 0.75, balls: top ? 2 : 1, n: s.twin ? 2 : 1, t: 14 + s.ttl }),
+    () => ({ heal: 50 + s.heal, r: 240 }),
+    () => ({ dmg: pw * 0.9 * (s.holy ? 2 : 1), heal: 6 * up, every: 0.5, r: 115 * (top ? 1.25 : 1), t: 5 + s.zdur }),
+    () => ({ dmg: pw * 3.2, n: 5 + s.bolts, r: 340, stun: s.shock, splash: top ? pw * 1.2 : 0 }),
+    () => ({ fast: 90, t: 2 }),
+    () => ({ dmg: pw * 1.2, n: top ? 18 : 12, waves: s.volley ? 2 : 1, r: 220 }),
+    () => ({ mult: 2 + (s.r || 1), t: 4 + s.hide, heal: top ? 30 : 0 })
+  ][role * 3 + k]())
+}
+// Đổi các con số thành dòng chữ để so cấp này với cấp sau
+const num = (v, d = 0) => String(+v.toFixed(d)).replace('.', ',')
+export function facts(role, k, s, dmg) {
+  const c = calc(role, k, s, dmg), per = c.every && c.dmg, o = []
+  if (c.dmg) o.push(['Sát thương', num(c.dmg) + (per ? ` mỗi ${num(c.every, 2)} giây` : '')])
+  if (c.again) o.push(['Đợt hai', num(c.again)])
+  if (c.burn) o.push(['Lửa cháy', `${num(c.burn)} mỗi 0,5 giây`])
+  if (c.splash) o.push(['Sét lan', num(c.splash)])
+  if (c.mult) o.push(['Nhát chém kế', `gấp ${c.mult} lần`])
+  if (c.heal) o.push(['Hồi máu', num(c.heal) + (per ? ' mỗi 0,5 giây' : '')])
+  if (c.fix) o.push(['Sửa', '50% độ bền'])
+  if (c.fast) o.push(['Tốc độ', `thêm ${c.fast}%`])
+  if (c.n) o.push([['', 'Mũi tên', 'Số lượng', 'Mục tiêu', 'Lưỡi dao'][role], num(c.n) + (c.waves > 1 ? ' x 2 đợt' : '') + (c.balls > 1 ? ' lò, 2 cầu lửa' : '')])
+  if (c.stun) o.push(['Choáng', `${num(c.stun, 1)} giây`])
+  if (c.chill) o.push(['Làm chậm', `${num(c.chill, 1)} giây`])
+  if (c.t) o.push(['Kéo dài', `${num(c.t, 1)} giây`])
+  if (c.r) o.push(['Tầm', `${num(c.r / 20)}m`])
+  o.push(['Hồi chiêu', `${num(c.cd, 1)} giây`]); return o
+}
+// Mô tả ô cộng chỉ số theo cấp: con số đầu tiên trong câu nhân với số cấp
+export const grown = (n, rank) => n.note.replace(/\d+(,\d+)?/, v => num(parseFloat(v.replace(',', '.')) * rank, 1))

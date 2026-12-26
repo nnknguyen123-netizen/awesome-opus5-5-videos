@@ -18,4 +18,4 @@ const work = async () => {
     console.log(j, ((Date.now() - t) / 1000).toFixed(1) + 's') }
   await b.close()
 }
-await Promise.all([work(), work(), work(), work()]); await writeFile(new URL('sprites.json', out), JSON.stringify(meta)); srv.close()
+await Promise.all([work(), work(), work(), work()]); await writeFile(new URL('sprites.json', out), JSON.stringify(meta)); srv.close(); await (await import('./trim.mjs')).trim()
