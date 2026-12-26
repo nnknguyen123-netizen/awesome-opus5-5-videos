@@ -122,7 +122,7 @@ test('5 người chơi chung qua WebSocket', async t => {
   if (!server.listening) await new Promise(r => server.once('listening', r))
   t.after(() => { for (const c of wss.clients) c.terminate(); server.close() })
   const base = `localhost:${server.address().port}`
-  assert.equal((await fetch(`http://${base}/../server.js`)).status, 404)
+  assert.equal((await fetch(`http://${base}/../server.js`)).status, 404); assert.equal((await fetch(`http://${base}/snd/fx.mp3?v=9`)).headers.get('content-type'), 'audio/mpeg')
   const mk = msg => new Promise(res => { const ws = new WebSocket(`ws://${base}/ws`), o = { ws, last: {}, count: 0 }; ws.on('open', () => ws.send(JSON.stringify(msg))); ws.on('message', (d, bin) => { if (bin) o.zip = 1; d = JSON.parse(bin ? inflateRawSync(d) : d); o.last[d.t] = d; if (d.t === 's') o.count++; if (d.t === 'lobby') res(o) }) })
   const tok = i => 'token-token-token-' + i, host = await mk({ t: 'create', token: tok(0), name: 'A' }), code = host.last.you.code, all = [host]
   for (let i = 1; i < 5; i++) all.push(await mk({ t: 'join', code, token: tok(i), name: 'N' + i, z: i > 1 ? 1 : 0 }))

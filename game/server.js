@@ -12,8 +12,8 @@ for (const f of ['client', 'art', 'sim', 'room', 'skills', 'gl', 'sound']) FILES
 const server = http.createServer(async (q, s) => {
   const path = q.url.split('?')[0]
   if (path === '/api/ping') return s.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }).end('{"game":"giu-lua"}')
-  const asset = /^\/(img\/[a-z0-9]+\.(webp|json)|font\/[a-z0-9-]+\.(woff2))$/.exec(path)
-  const f = asset ? [asset[1], { webp: 'image/webp', json: 'application/json', woff2: 'font/woff2' }[asset[2] || asset[3]]] : Object.hasOwn(FILES, path) && FILES[path]
+  const asset = /^\/((?:img|snd)\/[a-z0-9]+\.(webp|json|mp3)|font\/[a-z0-9-]+\.(woff2))$/.exec(path)
+  const f = asset ? [asset[1], { webp: 'image/webp', json: 'application/json', mp3: 'audio/mpeg', woff2: 'font/woff2' }[asset[2] || asset[3]]] : Object.hasOwn(FILES, path) && FILES[path]
   if (!f) return s.writeHead(404).end('Not found')
   try { const b = await readFile(new URL('./public/' + f[0], import.meta.url)); s.writeHead(200, { 'content-type': asset ? f[1] : f[1] + '; charset=utf-8', 'cache-control': asset ? 'public, max-age=604800' : 'no-cache' }).end(b) } catch { s.writeHead(404).end() }
 })

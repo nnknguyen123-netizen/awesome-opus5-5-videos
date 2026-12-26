@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
       Uri u = q.getUrl(); String path = u.getPath() == null ? "/" : u.getPath();
       if (LOCAL.equals(u.getHost())) { WebResourceResponse r = asset(path.equals("/") ? "/index.html" : path); return r != null ? r : missing(); }
       // Hình và phông chữ của máy chủ giống hệt bản trong APK thì lấy luôn trong máy, khỏi tải
-      if (server.equals(u.getHost()) && (path.startsWith("/font/") || path.startsWith("/img/") && versions.contains(String.valueOf(u.getQuery())))) return asset(path);
+      if (server.equals(u.getHost()) && (path.startsWith("/font/") || (path.startsWith("/img/") || path.startsWith("/snd/")) && versions.contains(String.valueOf(u.getQuery())))) return asset(path);
       return null;
     }
 
@@ -104,6 +104,7 @@ public class MainActivity extends Activity {
       case "css": type = "text/css"; break;
       case "json": type = "application/json"; break;
       case "webp": type = "image/webp"; break;
+      case "mp3": type = "audio/mpeg"; break;
       case "woff2": type = "font/woff2"; break;
       default: return null;
     }

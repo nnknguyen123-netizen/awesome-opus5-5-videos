@@ -142,7 +142,8 @@ Nếu máy bị giật: mở Menu, bấm nút Hình ảnh để chuyển sang ch
 - `public/room.js`: phòng chờ và vào lại khi rớt mạng
 - `public/client.js`: điều khiển, hiển thị, bù độ trễ mạng
 - `public/skills.js`: vai, vũ khí, chiêu, cây kỹ năng và món đồ
-- `public/sound.js`: âm thanh và nhạc, tổng hợp ngay trong trình duyệt
+- `public/sound.js`: phát tiếng động theo vị trí, nhạc và gió tổng hợp ngay trong trình duyệt
+- `public/snd/`: kho tiếng dựng sẵn của vũ khí, 54 chiêu, giọng từng nhân vật và từng loại quái. Dựng lại bằng `python3 tools/sounds.py` (cần numpy và ffmpeg)
 - `public/art.js`: vẽ nhân vật, ánh sáng, hiệu ứng, biểu tượng
 - `public/gl.js`: bộ vẽ WebGL, tự giảm độ nét trên máy yếu
 - `public/img`: ảnh đã render sẵn từ mô hình 3D

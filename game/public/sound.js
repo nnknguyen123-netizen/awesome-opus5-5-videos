@@ -1,4 +1,4 @@
-// Âm thanh tổng hợp ngay trong trình duyệt, không cần tải file. Mỗi tiếng gồm nhiều lớp: va chạm, thân tiếng, đuôi vang.
+// Tiếng vũ khí, chiêu, giọng người và quái dựng sẵn trong snd/fx.mp3 (tools/sounds.py). Tiếng nhỏ lẻ và nhạc nền tổng hợp ngay trong trình duyệt.
 // Có tiếng vang hang động, trái phải và xa gần theo vị trí, nhạc nền đổi theo lúc nghỉ, lúc đánh và lúc gặp trùm.
 let ac = null, out, sfx, mus, verb, noise, live = 0, muted = false, tune = true, ear = [0, 0, 700], last = {}
 const rnd = (a, b) => a + Math.random() * (b - a)
@@ -7,13 +7,15 @@ export function wake() {
   try {
     if (ac) return void ac.resume()
     ac = new AudioContext(); const n = ac.sampleRate; noise = ac.createBuffer(1, n * 2, n); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-    out = ac.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 5; out.attack.value = 0.004; out.release.value = 0.18; const vol = ac.createGain(); vol.gain.value = 0.9; out.connect(vol).connect(ac.destination)
-    sfx = ac.createGain(); sfx.connect(out); mus = ac.createGain(); mus.gain.value = tune ? 0.42 : 0; mus.connect(out)
+    out = ac.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 5; out.attack.value = 0.004; out.release.value = 0.18; const vol = ac.createGain(), lim = ac.createWaveShaper(), Q = new Float32Array(2049); vol.gain.value = 0.62
+    for (let i = 0; i < 2049; i++) { const v = i / 1024 - 1, a = Math.abs(v); Q[i] = Math.sign(v) * (a < 0.6 ? a : 0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)) } // chặn đỉnh êm, lúc đông không rè
+    lim.curve = Q; out.connect(vol).connect(lim).connect(ac.destination)
+    sfx = ac.createGain(); sfx.connect(out); mus = ac.createGain(); mus.gain.value = tune ? 0.56 : 0; mus.connect(out)
     const imp = ac.createBuffer(2, n * 1.7, n); for (let c = 0; c < 2; c++) { const q = imp.getChannelData(c); let lp = 0; for (let i = 0; i < q.length; i++) { const t = i / q.length; lp += (Math.random() * 2 - 1 - lp) * (0.5 - t * 0.42); q[i] = lp * (1 - t) ** 3.2 } }
-    verb = ac.createConvolver(); verb.buffer = imp; const wet = ac.createGain(); wet.gain.value = 0.55; verb.connect(wet).connect(out); mus.connect(verb); hush(); bed(); setInterval(beat, 120)
+    verb = ac.createConvolver(); verb.buffer = imp; const wet = ac.createGain(); wet.gain.value = 0.55; verb.connect(wet).connect(out); mus.connect(verb); hush(); bed(); load(); setInterval(beat, 120)
   } catch { ac = null }
 }
-const hush = () => { if (sfx) { sfx.gain.value = muted ? 0 : 1; mus.gain.value = muted || !tune ? 0 : 0.42; if (loops) loops.gain.value = muted ? 0 : 1 } }
+const hush = () => { if (sfx) { sfx.gain.value = muted ? 0 : 1; mus.gain.value = muted || !tune ? 0 : 0.56; if (loops) loops.gain.value = muted ? 0 : 1 } }
 export const mute = v => { muted = v; hush() }
 export const music = v => { tune = v; hush() }
 export const listen = (x, y, r) => { ear = [x, y, r] }
@@ -72,8 +74,33 @@ const T = {
   day: (o, t) => { for (const [f, d] of [[392, 0], [523, 0.22], [659, 0.44], [784, 0.7]]) for (const [k, v] of [[1, 0.13], [2.76, 0.03], [5.4, 0.012]]) O(o, t + d, 1.6 / k ** 0.5, f * k, f * k, v, 'sine', 0.004) }, win: (o, t) => { chord(o, t, [392, 523, 659, 784, 1047, 1319], 1.8, 0.12, 'sawtooth', 0.14); T.day(o, t + 0.9) }, lose: (o, t) => chord(o, t, [392, 311, 262, 196, 131], 1.6, 0.13, 'sawtooth', 0.3)
 }
 const WET = { boom: 0.6, thunder: 0.7, roar: 0.8, wave: 0.9, day: 0.8, slam: 0.5, gun: 0.5, ghost: 0.9, heal: 0.6, ward: 0.6, holy: 0.35, level: 0.5, chest: 0.4, warp: 0.6, shout: 0.6, win: 0.7, lose: 0.8, metal: 0.3, die: 0.2, crash: 0.35, mine: 0.3 }, GAP = { flesh: 0.045, bone: 0.06, metal: 0.07, die: 0.07, yelp: 0.09, flame: 0.09, xbow: 0.05, boom: 0.07, gas: 0.07, thunder: 0.09, ice: 0.09, coin: 0.06, built: 0.06, groan: 1.1, snarl: 0.9, crash: 0.08, warn: 0.6 }
+// ---------- Kho tiếng dựng sẵn ----------
+let bank = null, at0 = 0, idx = {}, busy = 0
+async function load() {
+  try {
+    const get = f => fetch(`snd/${f}?v=9`).then(r => { if (!r.ok) throw r.status; return f.endsWith('json') ? r.json() : r.arrayBuffer() }), [i, b] = await Promise.all([get('fx.json'), get('fx.mp3')])
+    const buf = await new Promise((ok, no) => ac.decodeAudioData(b, ok, no)), d = buf.getChannelData(0); let k = 0; while (k < buf.sampleRate * 0.4 && Math.abs(d[k]) < 0.3) k++ // dò tiếng tách đầu tệp
+    at0 = k / buf.sampleRate; idx = i; bank = buf; camp()
+  } catch (e) { console.warn('Không tải được kho tiếng, dùng tiếng tổng hợp', e) }
+}
+function camp() { const q = idx.campfire?.[0]; if (!q || !fireG) return; const s = ac.createBufferSource(); s.buffer = bank; s.loop = true; s.loopStart = at0 + q[0]; s.loopEnd = s.loopStart + q[1]; s.connect(fireG); s.start(0, s.loopStart) }
+// Giọng và tiếng va chạm rất nhiều lúc đông quái: mỗi loại cách nhau một chút, gần hết chỗ thì bỏ tiếng nhỏ trước
+const HOLD = { z_say: 1.1, d_say: 0.9, c_say: 1.6, b_say: 1.4, p_say: 1.2, a_say: 1.3, z_atk: 0.28, d_atk: 0.22, c_atk: 0.3, b_atk: 0.35, a_atk: 0.35, p_atk: 0.4, z_die: 0.16, d_die: 0.16, c_die: 0.22, b_die: 0.2, a_die: 0.18, cut: 0.05, blunt: 0.05, stick: 0.05, sizzle: 0.07, shock: 0.07, smite: 0.07, hex: 0.07, bone: 0.07, metal: 0.08, flame: 0.1, xbow: 0.06, fireboom: 0.09, slam: 0.09, thunder: 0.09, ice: 0.1, gas: 0.1, burn: 0.5, zap: 0.06 }
+for (let i = 0; i < 6; i++) HOLD['hurt' + i] = 0.32
+for (const i of [3, 7, 8, 9, 10]) { HOLD['boss' + i] = 1.6; HOLD['roar' + i] = 2 }
 export function play(name, x, y, vol = 1) {
-  if (!on() || !T[name] || live > 90) return
+  if (!on()) return; const L = bank && idx[name]; if (!L) return synth(OLD[name] || name, x, y, vol)
+  const t = ac.currentTime; if (t - (last[name] || 0) < (HOLD[name] ?? 0.03) || busy > (vol >= 1 ? 44 : L[0][1] > 0.5 ? 20 : 30)) return // tiếng ngắn được ưu tiên hơn tiếng dài, của mình được ưu tiên hơn của người khác
+  let v = vol, pan = 0; if (x !== undefined) { const dx = x - ear[0], d = Math.hypot(dx, y - ear[1]) / ear[2]; if (d > 1.9) return; v *= 1 / (1 + d * d * 2.2); pan = Math.max(-0.8, Math.min(0.8, dx / ear[2])) }
+  last[name] = t; const q = L[Math.random() * L.length | 0], s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), r = rnd(0.94, 1.07); s.buffer = bank; s.playbackRate.value = r; g.gain.value = v; p.pan.value = pan
+  s.connect(g).connect(p).connect(sfx); busy++; s.onended = () => { busy--; s.disconnect(); g.disconnect(); p.disconnect() }; s.start(t, at0 + q[0], q[1])
+}
+// Chưa tải xong kho tiếng thì tạm dùng tiếng tổng hợp gần giống nhất
+const OLD = { sword: 'blade', dagger: 'blade', cut: 'flesh', stick: 'bone', blunt: 'flesh', axe: 'heavy', hammer: 'heavy', scythe: 'heavy', spin: 'heavy', reap: 'heavy', musket: 'gun', cannon: 'gun', ember: 'flame', burn: 'flame', fireball: 'flame', sizzle: 'flame', fireboom: 'boom', frost: 'ice', frostbolt: 'ice', shock: 'zap', charge2: 'zap', smite: 'holy', holywave: 'holy', hex: 'dark', drain: 'dark', curse: 'ghost', vanish: 'ghost', blink: 'warp', hole: 'warp', ray: 'dark', wind: 'dash', twister: 'dash', leapup: 'dash', taunt: 'shout', shieldhit: 'metal', chain: 'metal', cagehit: 'bone', shatter: 'boom', crackrun: 'slam', meteor: 'fuse', bossdie: 'roar', z_say: 'groan', b_say: 'groan', a_say: 'groan', p_say: 'groan', c_say: 'groan', d_say: 'snarl', z_die: 'die', b_die: 'die', a_die: 'die', c_die: 'die', d_die: 'yelp' }
+for (let i = 0; i < 6; i++) { OLD['hurt' + i] = 'ouch'; OLD['fall' + i] = 'fall' }
+for (const i of [3, 7, 8, 9, 10]) OLD['roar' + i] = 'roar'
+function synth(name, x, y, vol) {
+  if (!T[name] || live > 90) return
   const t = ac.currentTime; if (t - (last[name] || 0) < (GAP[name] ?? 0.03)) return
   let v = vol, pan = 0; if (x !== undefined) { const dx = x - ear[0], d = Math.hypot(dx, y - ear[1]) / ear[2]; if (d > 1.9) return; v *= 1 / (1 + d * d * 2.2); pan = Math.max(-0.8, Math.min(0.8, dx / ear[2])) }
   last[name] = t; const g = ac.createGain(), p = ac.createStereoPanner(); g.gain.value = v; p.pan.value = pan; g.connect(p).connect(sfx); if (WET[name]) { const w = ac.createGain(); w.gain.value = WET[name]; p.connect(w).connect(verb) }
@@ -85,17 +112,17 @@ let loops, fireG
 function bed() {
   loops = ac.createGain(); loops.gain.value = muted ? 0 : 1; loops.connect(out)
   const mk = (type, f, q, v) => { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = v; s.connect(l).connect(g).connect(loops); s.start(); return [l, g] }
-  const [w, wg] = mk('bandpass', 380, 1.6, 0.035), lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.09; lg.gain.value = 170; lfo.connect(lg).connect(w.frequency); lfo.start(); const l2 = ac.createOscillator(), g2 = ac.createGain(); l2.frequency.value = 0.13; g2.gain.value = 0.02; l2.connect(g2).connect(wg.gain); l2.start(); fireG = mk('lowpass', 260, 0.7, 0)[1]
+  const [w, wg] = mk('bandpass', 380, 1.6, 0.035), lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 0.09; lg.gain.value = 170; lfo.connect(lg).connect(w.frequency); lfo.start(); const l2 = ac.createOscillator(), g2 = ac.createGain(); l2.frequency.value = 0.13; g2.gain.value = 0.02; l2.connect(g2).connect(wg.gain); l2.start(); fireG = ac.createGain(); fireG.gain.value = 0; fireG.connect(loops)
 }
 // ---------- Nhạc: trống trận và giai điệu Rê thứ ----------
 let mood = 0, heat = 0, near = 0, step = 0, nextT = 0, low = 0
 // m: 0 nghỉ, 1 đang có đợt quái, 2 có trùm. h: 0-1 đông quái tới đâu. fire: 0-1 gần lửa. hurt: máu dưới 30%
-export const scene = (m, h, fire, hurt) => { mood = m; heat = h; near = fire; low = hurt; if (fireG) fireG.gain.setTargetAtTime(fire * 0.16, ac.currentTime, 0.3) }
+export const scene = (m, h, fire, hurt) => { mood = m; heat = h; near = fire; low = hurt; if (fireG) fireG.gain.setTargetAtTime(fire * 0.75, ac.currentTime, 0.3) }
 const D = 73.42, SC = [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17, 19], hz = n => D * 2 ** (n / 12), BASS = [0, 0, -4, -4, -2, -2, 3, 2]
 function beat() {
   if (!on()) { nextT = 0; return }
   const t = ac.currentTime, len = 60 / [66, 116, 138][mood] / 4; if (nextT < t) nextT = t + 0.05
-  if (near > 0.05 && Math.random() < 0.5) { const g = ac.createGain(); g.gain.value = near; g.connect(sfx); N(g, t, 0.025, rnd(1500, 5000), 800, 0.16, 'bandpass', 3); setTimeout(() => g.disconnect(), 300) }
+  if (!bank && near > 0.05 && Math.random() < 0.5) { const g = ac.createGain(); g.gain.value = near; g.connect(sfx); N(g, t, 0.025, rnd(1500, 5000), 800, 0.16, 'bandpass', 3); setTimeout(() => g.disconnect(), 300) }
   while (nextT < t + 0.26) {
     const s = step++ % 128, q = s % 16, bar = s >> 4, b = BASS[bar], at = nextT; nextT += len; if (!tune) continue
     if (low && q % 8 === 0) { O(sfx, at, 0.12, 62, 40, 0.5); O(sfx, at + 0.17, 0.14, 55, 36, 0.35) }

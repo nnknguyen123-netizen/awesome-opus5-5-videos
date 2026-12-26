@@ -10,7 +10,7 @@ mkdir -p "$O"/{assets/www,gen,cls,dex,res/values}; cp -r ../public/. "$O/assets/
 V=$(grep -ohE '\?v=[0-9]+' ../public/*.js ../public/*.css ../public/index.html | tr -d '?' | sort -u | paste -sd,)
 echo "<resources><string name=\"versions\" translatable=\"false\">$V</string></resources>" > "$O/res/values/gen.xml"
 "$T/aapt2" compile --dir "$O/res" -o "$O/res.zip"
-"$T/aapt2" link -o "$O/a.apk" -I "$J" --manifest AndroidManifest.xml --java "$O/gen" -A "$O/assets" -0 webp -0 woff2 --min-sdk-version 24 --target-sdk-version 35 --version-code "$CODE" --version-name "1.$CODE" "$O/res.zip"
+"$T/aapt2" link -o "$O/a.apk" -I "$J" --manifest AndroidManifest.xml --java "$O/gen" -A "$O/assets" -0 webp -0 woff2 -0 mp3 --min-sdk-version 24 --target-sdk-version 35 --version-code "$CODE" --version-name "1.$CODE" "$O/res.zip"
 javac -nowarn --release 17 -cp "$J" -d "$O/cls" $(find src "$O/gen" -name '*.java')
 "$T/d8" --release --min-api 24 --lib "$J" --output "$O/dex" $(find "$O/cls" -name '*.class')
 (cd "$O/dex" && zip -q "$O/a.apk" classes.dex)
