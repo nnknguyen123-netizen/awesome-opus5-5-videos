@@ -130,7 +130,7 @@ test('chiêu đi đúng hướng ngắm', () => {
 })
 test('đồ gọi ra: lính xương tự chém, bóng giả nhử quái, hố đen hút vào giữa, vũng dầu bén lửa', () => {
   const at = (role, w) => { const g = new Game(9), p = g.addPlayer(1, role, w); g.mons = []; g.roamT = g.questT = 99; p.x = 1700; p.y = 1600; p.tree = TREES[role].nodes.map((n, i) => i % 4 ? 0 : 1); g.refresh(p); return [g, p] }, foe = (g, x, y) => { const m = g.spawn(4, x, y); m.hp = m.max = 9000; m.roam = 1; return m }
-  { const [g, p] = at(3, 2), m = foe(g, 1900, 1600); g.skill(p, 2, 0, 120); assert.equal(g.pets.length, 4); run(g, 3); assert.ok(m.hp < 9000); run(g, 14); assert.equal(g.pets.length, 0) }
+  { const [g, p] = at(3, 2), m = foe(g, 1900, 1600); g.skill(p, 2, 0, 120); assert.equal(g.pets.length, 3); run(g, 3); assert.ok(m.hp < 9000); run(g, 14); assert.equal(g.pets.length, 0) }
   { const [g, p] = at(4, 1), m = foe(g, 1800, 1600), hp = p.hp; g.skill(p, 0, Math.PI, 0); run(g, 1); assert.ok(m.lure && Math.hypot(m.x - 1700, m.y - 1600) < 90); assert.equal(p.hp, hp); assert.ok(p.x < 1600); run(g, 3); assert.ok(m.hp < 9000 && !m.lure) }
   { const [g, p] = at(5, 2), m = foe(g, 1960, 1600); p.x = 1500; g.skill(p, 1, 0, 340); for (let i = 0; i < 40; i++) { m.cd = 9; m.stun = 1; g.step() } assert.ok(Math.hypot(m.x - 1840, m.y - 1600) < 40) }
   { const [g, p] = at(2, 1); g.skill(p, 1, 0, 100); run(g, 0.2); p.aim = 0; g.attack(p); run(g, 0.4); assert.ok(g.zones.some(z => z.kind === 'burn') && !g.zones.some(z => z.kind === 'oil')) }

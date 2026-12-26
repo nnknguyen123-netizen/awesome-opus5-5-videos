@@ -402,8 +402,8 @@ export class Game {
       if (s.exec && m.hp < m.max * 0.3) d *= 2
       if (s.leech && !p.down) p.hp = Math.min(this.maxHp(p), p.hp + Math.min(d, m.hp) * s.leech)
     }
-    if (m.curse > 0) d *= 1.3
-    if (m.mark > 0) d *= 1.5
+    if (m.curse > 0) d *= 1.2
+    if (m.mark > 0) d *= 1.35
     if (MONS[m.ty].hard && d < m.max * 0.3) d *= 0.75 // giáp chặn bớt các đòn nhẹ
     m.hp -= d
     this.ev.push(['hit', Math.round(m.x), Math.round(m.y), Math.round(d), crit, m.id, p?.id || 0])

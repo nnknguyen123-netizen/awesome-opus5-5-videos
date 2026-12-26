@@ -13,9 +13,9 @@ export const ROLES = [
       K('Gầm Thét', 'skull', 'rage', 16, 'Cả nhóm ở gần đánh mạnh hơn 30%', { r: 300, t: 6 }),
       K('Bổ Núi', 'axe', 'line', 9, 'Bổ rìu xẻ đất thành một đường dài trước mặt', { m: 2.4, n: 3, r: 78, stun: 0.9 }, 'Đường nứt dài thêm 2 nhịp', { n: 5 }),
       K('Xoáy Máu', 'whirl', 'whirl', 14, 'Vừa chạy vừa xoay rìu, mỗi nhát hồi một ít máu', { m: 1.25, every: 0.36, r: 125, t: 2.6, leech: 0.05 }, 'Hút quái vào vòng xoáy', { pull: 1 })] },
-    { name: 'Thương Dài', pro: 'Đâm rất xa, xuyên cả hàng, đánh được từ sau tường', con: 'Góc đâm hẹp, dễ bị vây', dmg: 17, cd: 0.5, reach: 142, arc: 0.42, hpx: 0.92, st: { crit: 0.08 }, skills: [
+    { name: 'Thương Dài', pro: 'Đâm rất xa, xuyên cả hàng, đánh được từ sau tường', con: 'Góc đâm hẹp, dễ bị vây', dmg: 16, cd: 0.52, reach: 136, arc: 0.4, hpx: 0.92, st: { crit: 0.05 }, skills: [
       K('Xung Phong', 'spear', 'charge', 8, 'Lao thẳng tới, húc văng quái trên đường và dựng khiên', { m: 2, r: 64, t: 2 }),
-      K('Móc Xích', 'hook', 'hook', 9, 'Phóng xích móc cả đám quái phía trước kéo về chân mình', { m: 1.9, r: 330, arc: 0.55, stun: 0.9 }, 'Móc xa hơn 25%', { r: 412 }),
+      K('Móc Xích', 'hook', 'hook', 9, 'Phóng xích móc cả đám quái phía trước kéo về chân mình', { m: 1.9, r: 310, arc: 0.5, stun: 0.7 }, 'Móc xa hơn 25%', { r: 388 }),
       K('Thiên Giáng', 'leap', 'leap', 14, 'Nhảy vọt tới chỗ ngắm, giáo ánh sáng mọc lên quanh chỗ đáp', { m: 2.6, r: 125, stun: 0.8, after: 0.55 }, 'Giáo mọc lâu gấp đôi', { long: 1 }, 330)] }] },
   { key: 'archer', name: 'Cung Thủ', job: 'Đánh xa', hp: 90, spd: 168, weapons: [
     { name: 'Cung Dài', pro: 'Bắn xa, cân bằng', con: 'Máu ít', dmg: 14, cd: 0.5, shot: 560, range: 400, skills: [
@@ -26,9 +26,9 @@ export const ROLES = [
       K('Nhảy Lùi', 'vault', 'vault', 7, 'Xả một loạt tên ra trước rồi nhảy lùi thoát thân', { m: 0.95, n: 9, r: 320, gap: 0.09, v: 680, look: 6, pierce: 1 }),
       K('Bẫy Băng', 'snare', 'snare', 10, 'Rải 3 bẫy trên đất, quái dẫm vào thì nổ băng và đứng hình', { m: 1.9, n: 3, r: 80, chill: 2.5, stun: 1.1, t: 14 }, 'Rải 5 bẫy', { n: 5 }, 300),
       K('Cuồng Xạ', 'crit', 'frenzy', 16, 'Tốc độ bắn tăng gấp đôi', { t: 4, fast: 2 }, 'Tên xuyên thêm 1 quái', { pierce: 1 })] },
-    { name: 'Súng Hỏa Mai', pro: 'Một phát cực mạnh, xuyên 3 quái, xa nhất', con: 'Nạp đạn lâu, chạy chậm', dmg: 46, cd: 1.25, shot: 950, range: 540, pierce: 2, spdx: 0.9, pow: 15, look: 8, skills: [
+    { name: 'Súng Hỏa Mai', pro: 'Một phát cực mạnh, xuyên 3 quái, xa nhất', con: 'Nạp đạn lâu, chạy chậm', dmg: 42, cd: 1.3, shot: 950, range: 500, pierce: 2, spdx: 0.9, pow: 15, look: 8, skills: [
       K('Đạn Chùm', 'fanshot', 'shots', 8, 'Nổ một chùm đạn cận chiến, hất văng quái', { m: 1.5, n: 10, r: 230, gap: 0.09, v: 800, look: 8, pierce: 1, knock: 26 }),
-      K('Dấu Săn', 'crit', 'mark', 10, 'Đánh dấu quái mạnh nhất: chậm lại, chịu thêm 50% sát thương, chết thì nổ tung', { m: 1.2, bm: 4.5, n: 1, r: 130, t: 8, chill: 2.5 }, 'Đánh dấu 2 con', { n: 2 }, 460),
+      K('Dấu Săn', 'crit', 'mark', 10, 'Đánh dấu quái mạnh nhất: chậm lại, chịu thêm 35% sát thương, chết thì nổ tung', { m: 1.2, bm: 4.5, n: 1, r: 130, t: 8, chill: 2.5 }, 'Đánh dấu 2 con', { n: 2 }, 460),
       K('Phát Bắn Hủy Diệt', 'snipe', 'snipe', 15, 'Ngắm nửa giây rồi bắn một luồng sáng xuyên thủng mọi thứ trên đường', { m: 9, n: 1, r: 820, wide: 40 }, 'Luồng sáng làm choáng', { stun: 0.9 })] }] },
   { key: 'builder', name: 'Thợ Rèn', job: 'Xây dựng', hp: 125, spd: 163, weapons: [
     { name: 'Búa Rèn', pro: 'Sửa mạnh nhất, bom lửa đau', con: 'Đánh gần, tầm ngắn', dmg: 15, cd: 0.6, reach: 74, arc: 1.2, skills: [
@@ -52,10 +52,10 @@ export const ROLES = [
       K('Cứu Viện', 'rescue', 'rescue', 12, 'Nhảy tới chỗ ngắm, đáp xuống là hồi máu, đỡ dậy đồng đội và hất văng quái', { heal: 42, r: 150, knock: 80 }, '', null, 360),
       K('Sóng Thánh', 'wave', 'wave', 9, 'Đẩy một bức tường ánh sáng về phía trước: quái bị cuốn lùi, đồng đội được hồi máu', { m: 2, heal: 22, r: 380, wide: 62, v: 330, knock: 34 }, 'Sóng đi xa hơn 30%', { r: 494 }),
       K('Búa Xoay', 'hammer', 'orbit', 13, 'Ba cây búa ánh sáng bay vòng quanh mình, đập mọi con lại gần', { m: 1.5, n: 3, r: 112, t: 5 }, 'Thêm 1 búa', { n: 4 })] },
-    { name: 'Sách Cấm', pro: 'Nguyền cả bầy, hút máu, gọi quân xương', con: 'Không đỡ dậy được đồng đội bằng chiêu', dmg: 11, cd: 0.42, shot: 400, range: 340, look: 7, hpx: 0.95, st: { leech: 0.05 }, pow: 13, skills: [
-      K('Rút Hồn', 'drain', 'drain', 10, 'Hút sinh lực đám quái phía trước, chia thành máu cho cả nhóm ở gần', { m: 1.8, heal: 34, n: 6, r: 320, arc: 0.8 }),
-      K('Vùng Nguyền', 'skull', 'holy', 12, 'Vùng tối làm quái chậm và nhận thêm 30% sát thương', { m: 0.95, every: 0.5, r: 120, t: 5, chill: 0.8, curse: 1 }, 'Vùng rộng hơn 25%', { r: 150 }, 300),
-      K('Gọi Quân Xương', 'bones', 'raise', 16, 'Dựng dậy một toán lính xương tự lao vào chém quái', { m: 1.5, n: 4, t: 12 }, 'Gọi thêm 2 lính', { n: 6 }, 240)] }] },
+    { name: 'Sách Cấm', pro: 'Nguyền cả bầy, hút máu, gọi quân xương', con: 'Không đỡ dậy được đồng đội bằng chiêu', dmg: 10, cd: 0.42, shot: 400, range: 340, look: 7, hpx: 0.92, st: { leech: 0.03 }, pow: 12, skills: [
+      K('Rút Hồn', 'drain', 'drain', 10, 'Hút sinh lực đám quái phía trước, chia thành máu cho cả nhóm ở gần', { m: 1.6, heal: 22, n: 6, r: 320, arc: 0.8 }),
+      K('Vùng Nguyền', 'skull', 'holy', 12, 'Vùng tối làm quái chậm và nhận thêm 20% sát thương', { m: 0.85, every: 0.5, r: 120, t: 4, chill: 0.8, curse: 1 }, 'Vùng rộng hơn 25%', { r: 150 }, 300),
+      K('Gọi Quân Xương', 'bones', 'raise', 16, 'Dựng dậy một toán lính xương tự lao vào chém quái', { m: 1.4, n: 3, t: 10 }, 'Gọi thêm 2 lính', { n: 5 }, 240)] }] },
   { key: 'scout', name: 'Sát Thủ', job: 'Trinh sát', hp: 95, spd: 205, weapons: [
     { name: 'Song Đao', pro: 'Chém rất nhanh, ám sát mục tiêu lớn', con: 'Tầm ngắn, máu ít', dmg: 13.5, cd: 0.32, reach: 70, arc: 1.1, skills: [
       K('Bứt Tốc', 'boot', 'dash', 8, 'Lao đi rất nhanh. Luôn gom đồ được nhiều hơn', { t: 2, fast: 90 }),
@@ -65,10 +65,10 @@ export const ROLES = [
       K('Thế Thân', 'decoy', 'decoy', 9, 'Lướt đi, để lại bóng giả nhử quái rồi phát nổ', { m: 2.4, r: 110, t: 2.6, far: 170 }),
       K('Phi Tiêu Hồi', 'star', 'shots', 8, 'Ném phi tiêu khổng lồ xuyên mọi quái, bay hết tầm thì quay về tay', { m: 2.1, n: 1, r: 360, gap: 0.42, v: 400, look: 10, pierce: 99, wide: 30, ret: 1 }, 'Ném 3 phi tiêu', { n: 3 }),
       K('Bão Phi Tiêu', 'whirl', 'starstorm', 14, 'Vừa chạy vừa phóng phi tiêu ra khắp nơi', { m: 0.75, every: 0.3, n: 8, r: 260, t: 3 }, 'Mỗi loạt 12 phi tiêu', { n: 12 })] },
-    { name: 'Lưỡi Hái', pro: 'Quét rộng nửa vòng, hút máu', con: 'Đánh chậm hơn, chạy chậm hơn', dmg: 23, cd: 0.66, reach: 106, arc: 1.9, spdx: 0.94, st: { leech: 0.05 }, pow: 15, skills: [
+    { name: 'Lưỡi Hái', pro: 'Quét rộng nửa vòng, hút máu', con: 'Đánh chậm hơn, chạy chậm hơn', dmg: 21, cd: 0.68, reach: 102, arc: 1.8, spdx: 0.94, st: { leech: 0.035 }, pow: 14, skills: [
       K('Bước Bóng', 'ghost', 'blink', 8, 'Biến mất rồi hiện ra chỗ ngắm, chém quái quanh đó', { m: 1.8, r: 90 }, '', null, 260),
       K('Liên Trảm', 'arc', 'combo', 8, 'Lướt tới chém 3 nhát liên tiếp, nhát sau rộng hơn nhát trước', { m: 1.7, n: 3, r: 125 }, 'Chém 4 nhát', { n: 4 }),
-      K('Gặt Hồn', 'scythe', 'reap', 14, 'Vung hái một vòng lớn: quái thường còn dưới 35% máu chết ngay, mỗi con trúng hồi máu cho mình', { m: 3.2, r: 185, exec: 0.35, heal: 4 }, 'Ngưỡng chết ngay thành 50% máu', { exec: 0.5 })] }] },
+      K('Gặt Hồn', 'scythe', 'reap', 14, 'Vung hái một vòng lớn: quái thường còn dưới 30% máu chết ngay, mỗi con trúng hồi máu cho mình', { m: 3.2, r: 185, exec: 0.3, heal: 3 }, 'Ngưỡng chết ngay thành 40% máu', { exec: 0.4 })] }] },
   { key: 'mage', name: 'Pháp Sư', job: 'Phép thuật', hp: 85, spd: 163, weapons: [
     { name: 'Trượng Nguyên Tố', pro: 'Lửa và băng, nổ lan cả đám', con: 'Rất mỏng, quái áp sát là nguy', dmg: 12, cd: 0.62, shot: 440, range: 360, look: 14, blast: 46, bm: 0.6, pow: 15, skills: [
       K('Vòng Băng', 'frost', 'nova', 11, 'Băng nổ ra quanh mình, đóng cứng mọi con ở gần', { m: 1.7, r: 150, stun: 1.3, chill: 3 }),
@@ -78,9 +78,9 @@ export const ROLES = [
       K('Cuồng Phong', 'gust', 'gust', 8, 'Thổi bay mọi con phía trước ra thật xa', { m: 1.3, r: 300, arc: 0.7, knock: 170, chill: 1.5 }),
       K('Lốc Xoáy', 'tornado', 'twister', 10, 'Thả cơn lốc đi về phía trước, cuốn quái theo và nghiền liên tục', { m: 0.7, n: 1, every: 0.3, r: 88, t: 3.4, v: 125, pull: 190 }, 'Thả 2 cơn lốc', { n: 2 }),
       K('Bão Sấm', 'storm', 'storm', 16, 'Mây giông bay theo mình, sét liên tục giáng xuống quái ngẫu nhiên', { m: 1.55, every: 0.32, n: 2, r: 310, t: 6 }, 'Mỗi nhịp 3 tia sét', { n: 3 })] },
-    { name: 'Trượng Hư Không', pro: 'Bóng tối gom quái, tia hủy diệt cực đau', con: 'Hồi chiêu lâu, đứng yên khi phóng tia', dmg: 15, cd: 0.6, shot: 330, range: 380, look: 17, home: 1, pow: 16, skills: [
-      K('Xúc Tu', 'tentacle', 'roots', 11, 'Xúc tu trồi lên trói chặt quái trong vùng ngắm', { m: 0.6, every: 0.5, r: 105, t: 2.5, stun: 0.6 }, '', null, 360),
-      K('Hố Đen', 'hole', 'hole', 13, 'Mở hố đen hút cả bầy vào giữa rồi sụp nổ', { m: 0.35, bm: 3, every: 0.3, r: 165, t: 2.2, pull: 230 }, 'Hố đen rộng hơn 25%', { r: 206 }, 360),
+    { name: 'Trượng Hư Không', pro: 'Bóng tối gom quái, tia hủy diệt cực đau', con: 'Hồi chiêu lâu, đứng yên khi phóng tia', dmg: 13.5, cd: 0.62, shot: 330, range: 360, look: 17, home: 1, pow: 14.5, skills: [
+      K('Xúc Tu', 'tentacle', 'roots', 11, 'Xúc tu trồi lên trói chặt quái trong vùng ngắm', { m: 0.6, every: 0.5, r: 100, t: 2, stun: 0.6 }, '', null, 360),
+      K('Hố Đen', 'hole', 'hole', 13, 'Mở hố đen hút cả bầy vào giữa rồi sụp nổ', { m: 0.35, bm: 3, every: 0.3, r: 150, t: 2, pull: 205 }, 'Hố đen rộng hơn 25%', { r: 188 }, 360),
       K('Tia Hư Không', 'ray', 'ray', 16, 'Phóng tia tối thiêu mọi thứ trên đường, xoay theo hướng ngắm', { m: 0.9, every: 0.15, r: 430, wide: 26, t: 2.6 }, 'Tia to gấp rưỡi', { wide: 39 })] }] }
 ]
 export const arms = (role, w = 0) => ROLES[role].weapons[w] || ROLES[role].weapons[0]
