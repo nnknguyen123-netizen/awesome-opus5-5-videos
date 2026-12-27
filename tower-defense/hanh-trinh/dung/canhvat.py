@@ -23,6 +23,7 @@ def box(w, d, h, bev=.03):
     b = bmesh.new(); bmesh.ops.create_cube(b, size=1); bmesh.ops.scale(b, vec=(w, d, h), verts=b.verts)
     if bev: bmesh.ops.bevel(b, geom=b.edges[:], offset=bev, segments=1, affect='EDGES')
     return b
+def chia(b, n=9): bmesh.ops.subdivide_edges(b, edges=b.edges[:], cuts=n, use_grid_fill=True); return b  # chia nhỏ mặt lớn để bóng khe mịn
 def cyl(r0, r1, h, n=16, cap=True): b = bmesh.new(); bmesh.ops.create_cone(b, cap_ends=cap, segments=n, radius1=r0, radius2=r1, depth=h); bmesh.ops.translate(b, vec=(0, 0, h / 2), verts=b.verts); return b
 def lathe(P, n=20):
     b = bmesh.new(); R = [[b.verts.new((r * math.cos(i / n * 6.2832), r * math.sin(i / n * 6.2832), z)) for i in range(n)] for r, z in P]
@@ -145,8 +146,8 @@ def cayduoi(): return tree(23, 4.6, .3, 5, (5, 1, .42), 2600, .055, .25)
 def caykho(): return tree(31, 3.8, .27, 5, (6, 2, .4), 3200, .05, -.5)
 @vat
 def nha():  # nhà gỗ trát vữa
-    V = Vat(); V.add(box(3.1, 2.5, .5, .04), 0, 'b8ae9c', M=T(z=.25)); V.add(box(2.9, 2.3, 1.7, 0), 3, 'e6d8b8', M=T(z=1.35))
-    b = bmesh.new(); P = [(-1.45, -1.15, 2.2), (1.45, -1.15, 2.2), (-1.45, 1.15, 2.2), (1.45, 1.15, 2.2), (-1.45, 0, 3.6), (1.45, 0, 3.6)]; q = [b.verts.new(p) for p in P]; [b.faces.new([q[i] for i in f]) for f in ((0, 4, 2), (1, 3, 5), (0, 1, 5, 4), (2, 4, 5, 3))]; V.add(b, 3, 'dccba6')
+    V = Vat(); V.add(box(3.1, 2.5, .5, .04), 0, 'b8ae9c', M=T(z=.25)); V.add(chia(box(2.9, 2.3, 1.7, 0)), 3, 'f2e6c8', M=T(z=1.35))
+    b = bmesh.new(); P = [(-1.45, -1.15, 2.2), (1.45, -1.15, 2.2), (-1.45, 1.15, 2.2), (1.45, 1.15, 2.2), (-1.45, 0, 3.6), (1.45, 0, 3.6)]; q = [b.verts.new(p) for p in P]; [b.faces.new([q[i] for i in f]) for f in ((0, 4, 2), (1, 3, 5), (0, 1, 5, 4), (2, 4, 5, 3))]; V.add(chia(b), 3, 'eadcb8')
     w = '6b4a30'
     for x in (-1.45, 0, 1.45):
         for y in (-1.17, 1.17): V.add(box(.16, .1, 1.75, .02), 1, w, M=T(x, y, 1.35))
@@ -216,10 +217,10 @@ def rao():  # hàng rào gỗ
     return V
 @vat
 def rom():  # đống rơm
-    V = Vat(); r = np.random.default_rng(1); b = lathe([(.62, 0), (.68, .3), (.6, .75), (.36, 1.15), (.06, 1.4)], 24)
+    V = Vat(); r = np.random.default_rng(1); b = lathe([(.74, 0), (.72, .22), (.6, .55), (.44, .9), (.24, 1.22), (.05, 1.5)], 24)
     for v in b.verts: v.co *= 1 + .06 * nz(v.co, 9, 2)
-    V.add(b, 3, 'cfa850', True)
-    for i in range(130): a = r.uniform(0, 6.28); z = r.uniform(.05, 1.2); R = .68 * (1 - (z / 1.45) ** 1.8) + .02; V.add(box(.025, .02, .36, 0), 3, tuple(np.array(c('e4c26a')) * r.uniform(.75, 1.15)), M=T(R * math.cos(a), R * math.sin(a), z, 0, .45 + r.uniform(-.3, .3), a))
+    V.add(b, 3, 'a88238', True); V.add(cyl(.03, .02, .5, 6), 1, '6b4a2e', M=T(z=1.35))
+    for i in range(900): a = r.uniform(0, 6.28); z = 1.42 * r.uniform(0, 1) ** 1.25; R = np.interp(z, [0, .22, .55, .9, 1.22, 1.5], [.76, .74, .62, .46, .26, .06]) + r.uniform(0, .05); V.add(box(.026, .016, r.uniform(.3, .52), 0), 3, tuple(np.array(c('dcb458')) * r.uniform(.62, 1.2)), M=T(R * math.cos(a), R * math.sin(a), max(z, .12), r.uniform(-.3, .3), -.42 + r.uniform(-.28, .2), a))
     return V
 @vat
 def dalua():  # trụ lửa
@@ -283,6 +284,73 @@ def mu():  # mũ sừng của Orc Chúa, tâm ở giữa đầu
     for s in (-1, 1): V.add(tube([(s * .38, 0, .18), (s * .72, .02, .24), (s * .95, 0, .55), (s * .86, -.06, .98)], [.13, .115, .08, .01], 9), 3, 'e0d0a8', True)
     for i in range(5): a = -2.6 + i * .52; V.add(cyl(.05, .004, .26, 6), 4, 'c89838', M=T(.47 * math.cos(a), .47 * math.sin(a), .08))
     return V
+@vat
+def gieng():  # giếng nước có mái
+    V = Vat(); r = np.random.default_rng(9)
+    for j in range(4):
+        for i in range(12): a = (i + .5 * (j % 2)) / 12 * 6.283; wall_block(V, .68 * math.cos(a), .68 * math.sin(a), j * .19, .22, .37, .19, r, 'c8bfae', a)
+    V.add(cyl(.6, .6, .03, 20), 3, '24505a', M=T(z=.5)); w = '7a5636'
+    for x in (-.74, .74): V.add(box(.12, .12, 1.9, .02), 1, w, M=T(x, 0, .95))
+    V.add(cyl(.06, .06, 1.5, 8), 1, '8a6440', M=T(-.75, 0, 1.45, 0, math.pi / 2)); V.add(cyl(.11, .11, .5, 10), 3, 'cdb68a', M=T(-.25, 0, 1.45, 0, math.pi / 2)); V.add(cyl(.012, .012, .6, 5), 3, 'cdb68a', M=T(0, -.1, .85)); V.add(cyl(.12, .16, .24, 12), 1, '9a7048', M=T(0, -.1, .72))
+    for q in (-1, 1):
+        for j in range(4):
+            for i in range(6): t = (j + .5) / 4; V.add(box(.33, .26, .045, .01), 3, tuple(np.array(c('9c4c34')) * r.uniform(.75, 1.12)), M=T(-.86 + (i + .5 * (j % 2)) * .32, q * (.78 - .74 * t), 1.86 + .55 * t, q * -.64))
+    V.add(box(2.05, .12, .1, .02), 1, w, M=T(0, 0, 2.42)); return V
+@vat
+def xe():  # xe đẩy chở rơm
+    V = Vat(); r = np.random.default_rng(12); w = '86603c'
+    for i in range(6): V.add(box(1.9, .17, .06, .01), 1, tuple(np.array(c(w)) * r.uniform(.85, 1.15)), M=T(0, -.45 + i * .18, .62))
+    for y in (-.56, .56):
+        for z in (.76, .94): V.add(box(1.9, .05, .13, .01), 1, tuple(np.array(c(w)) * r.uniform(.85, 1.15)), M=T(0, y, z, y * -.35))
+        for x in (-.85, 0, .85): V.add(box(.07, .07, .5, .01), 1, '6b4a2e', M=T(x, y * 1.03, .84))
+        V.add(box(1.5, .07, .07, .01), 1, '6b4a2e', M=T(1.6, y * .7, .58, 0, .12))
+        n = 14
+        for i in range(n): a = i / n * 6.283; V.add(box(.09, .08, .235, .01), 1, '6b4a2e', M=T(-.2 + .5 * math.cos(a), y * 1.22, .5 + .5 * math.sin(a), 0, -a))
+        for i in range(8): a = i / 8 * 6.283; V.add(box(.46, .04, .05, 0), 1, w, M=T(-.2 + .25 * math.cos(a), y * 1.22, .5 + .25 * math.sin(a), 0, -a))
+        V.add(cyl(.09, .09, .14, 10), 4, '4a4a50', M=T(-.2, y * 1.22 + .07, .5, math.pi / 2))
+    b = ico(1, 4)
+    for v in b.verts: v.co = Vector((v.co.x * .95, v.co.y * .55, max(-.1, v.co.z * .6))) * (1 + .08 * nz(v.co, 5, 3))
+    V.add(b, 3, 'd8ae54', True, T(0, 0, .85))
+    for i in range(260): a = r.uniform(0, 6.28); u = r.uniform(.05, 1); x, y, z = .95 * math.sin(math.acos(u)) * math.cos(a), .55 * math.sin(math.acos(u)) * math.sin(a), .6 * u; V.add(box(.02, .02, .34, 0), 3, tuple(np.array(c('ecc868')) * r.uniform(.75, 1.15)), M=T(x, y, .86 + z, r.uniform(-1.3, 1.3), r.uniform(-1.3, 1.3), a))
+    return V
+@vat
+def thung():  # thùng gỗ, hòm và bao tải
+    V = Vat(); r = np.random.default_rng(14)
+    for x, y, h in ((-.5, .1, 1), (.05, .42, .9)):
+        n = 14
+        for i in range(n):
+            a = i / n * 6.283; b = bmesh.new(); P = [(.29, 0), (.36, .3), (.36, .55), (.29, .85)]; da = 3.05 / n; q = [[b.verts.new((R * math.cos(a + k), R * math.sin(a + k), z)) for k in (-da, da)] for R, z in P]
+            for u, t in zip(q, q[1:]): b.faces.new((u[0], u[1], t[1], t[0]))
+            V.add(b, 1, tuple(np.array(c('9a7046')) * r.uniform(.8, 1.15)), M=T(x, y, 0, s=h))
+        V.add(cyl(.29, .29, .04, 14), 1, 'b08a5a', M=T(x, y, .78 * h))
+        for z in (.16, .68): V.add(lathe([(.345, z), (.352, z + .07)], 18), 4, '55555c', M=T(x, y, 0, s=h))
+    def hom(x, y, z, w, rz):
+        V.add(box(w, w, w, .02), 1, 'a07a4c', M=T(x, y, z + w / 2, 0, 0, rz))
+        for a in range(4):
+            for k in (.08, .92): V.add(box(w * 1.06, .06, .1, .01), 1, '7a5836', M=T(x, y, z + w * k, 0, 0, rz + a * 1.5708) @ T(0, -w / 2, 0))
+            V.add(box(.09, .05, w * .9, .01), 1, '7a5836', M=T(x, y, z + w / 2, 0, 0, rz + a * 1.5708) @ T(-w / 2 + .04, -w / 2 - .01, 0))
+    hom(.45, -.32, 0, .62, .3); hom(.42, -.3, .64, .42, .8)
+    for x, y, a in ((-.35, -.5, 0), (-.78, -.38, 1.2)):
+        b = ico(1, 3)
+        for v in b.verts: v.co = Vector((v.co.x * .26 * (1.1 - .35 * v.co.z), v.co.y * .22 * (1.1 - .35 * v.co.z), .27 + v.co.z * .27)) * (1 + .07 * nz(v.co, 4, a))
+        V.add(b, 3, 'c8b083', True, T(x, y, 0, 0, 0, a)); V.add(cyl(.05, .1, .1, 8), 3, 'd8c294', M=T(x, y, .5))
+    return V
+@vat
+def bien():  # biển chỉ đường
+    V = Vat(); V.add(box(.15, .15, 2.1, .03), 1, '7a5636', M=T(0, 0, 1.0, .03, -.04))
+    for z, a, k in ((1.75, .25, 1), (1.4, -2.7, .85)):
+        b = bmesh.new(); P = [(-.35, -.14), (.55, -.14), (.78, 0), (.55, .14), (-.35, .14)]; u = [b.verts.new((x * k, -.03, y)) for x, y in P]; d = [b.verts.new((x * k, .03, y)) for x, y in P]; b.faces.new(u); b.faces.new(d[::-1])
+        for i in range(5): b.faces.new((u[i], d[i], d[(i + 1) % 5], u[(i + 1) % 5])[::-1])
+        V.add(b, 1, 'b48a58', M=T(0, 0, z, 0, 0, a) @ T(0, -.1, 0))
+    r = np.random.default_rng(3)
+    for i in range(6): a = i * 1.05; V.add(rock(40 + i, tri=60), 0, 'b4ac9e', True, T(.2 * math.cos(a), .2 * math.sin(a), .03, s=.14))
+    return V
+@vat
+def cui():  # đống củi và gốc cây cắm rìu
+    V = Vat(); r = np.random.default_rng(15)
+    for j in range(4):
+        for i in range(6 - j): x = -.6 + (i + j * .5) * .235; V.add(cyl(.115, .115, 1.0, 9), 1, tuple(np.array(c('6b4c32')) * r.uniform(.85, 1.2)), M=T(x, .5, .12 + j * .2, math.pi / 2)); V.add(cyl(.1, .1, .02, 9), 3, 'd8b684', M=T(x, -.49, .12 + j * .2, math.pi / 2))
+    V.add(cyl(.32, .26, .42, 14), 1, '6b4c32', M=T(1.15, -.1, 0)); V.add(cyl(.25, .25, .02, 14), 3, 'd8b684', M=T(1.15, -.1, .42)); V.add(cyl(.025, .03, .7, 7), 1, 'a07848', M=T(1.1, -.1, .55, 0, 1.0)); V.add(box(.05, .06, .26, .01), 4, '9aa0a8', M=T(1.13, -.1, .55, 0, .3)); return V
 # ---------- nướng bóng khe và ghi ----------
 BIN = bytearray(); J = {}
 def put(a): 
@@ -294,7 +362,7 @@ for ten, f in VAT.items():
     if ten[:2] in ('da', 'va') and ten != 'dalua': me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.62)
     if ten not in ('khien', 'gay', 'mu', 'canhquat'): bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, 0)); g = bpy.context.object; g.select_set(False); o.select_set(True); bpy.context.view_layer.objects.active = o
     else: g = None
-    A = me.color_attributes.new('ao', 'BYTE_COLOR', 'CORNER'); me.color_attributes.active_color = A; sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = 1.6 if ten[:3] in ('cay', 'vac', 'coi', 'tha', 'nha') else .9
+    A = me.color_attributes.new('ao', 'BYTE_COLOR', 'CORNER'); me.color_attributes.active_color = A; sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = 1.6 if ten[:3] in ('cay', 'vac', 'coi', 'tha', 'nha', 'gie') else .9
     for m in MAT: m.use_nodes = True
     sc.render.bake.target = 'VERTEX_COLORS'; bpy.ops.object.bake(type='AO'); 
     if g: bpy.data.objects.remove(g)
