@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Triệu hồi tướng</title>
+<meta name="claude:search" content="Trang triệu hồi và xem thử 12 tướng 3D cho game thủ thành trung cổ kỳ ảo. Người chơi quay tướng bằng ngọc trong game theo sáu bậc SSS, SS, S, A, B, C, xem tỉ lệ và bảo hiểm, đổi mảnh lấy tướng, rồi cho từng tướng tung kỹ năng riêng vào bù nhìn. Kiểu gacha, tower defense.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Grenze+Gotisch:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light;--pine:#22312c;--deep:#17221e;--paper:#efe2c4;--paper2:#e2d0a8;--ink:#2a2017;--soft:#5f4f3a;--wax:#a92a1c;--gold:#d9a93a}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--pine);color:var(--ink);font:16px/1.5 'Be Vietnam Pro',system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 420px}
+#stage{position:relative;overflow:hidden;background:#5a6a62}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+h1,h2,h3,p{margin:0}h1,h2,.rk{font-family:'Grenze Gotisch','Be Vietnam Pro',Georgia,serif;font-weight:700}
+#who{position:absolute;left:24px;top:20px;color:#fff6e0;text-shadow:0 2px 10px #0009;pointer-events:none;display:flex;gap:14px;align-items:center}
+#who h1{font-size:clamp(34px,5vw,52px);line-height:.95}#who p{font-weight:600}
+.flag{display:grid;place-items:start center;width:64px;height:84px;padding-top:10px;color:#fff;font-size:34px;line-height:1.15;background:var(--k);clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);text-shadow:0 1px 3px #0007}
+.flag.l3{font-size:27px;padding-top:15px}
+#act{position:absolute;left:0;right:0;bottom:18px;display:flex;gap:10px;justify-content:center;padding:0 16px;flex-wrap:wrap}
+button{font:700 16px/1.2 'Be Vietnam Pro',system-ui,sans-serif;min-height:46px;padding:8px 18px;border:0;border-radius:6px;color:var(--ink);background:var(--paper);cursor:pointer;box-shadow:0 3px 0 #0005}
+button:hover{filter:brightness(1.07)}button:active{transform:translateY(2px);box-shadow:0 1px 0 #0005}button:disabled{opacity:.5;cursor:default;filter:none}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--wax)}
+.go{background:var(--wax);color:#fff4dc}
+#side{background:var(--paper);display:flex;flex-direction:column;height:100%;overflow:hidden}
+#purse{display:flex;gap:18px;align-items:center;padding:12px 18px;background:var(--deep);color:#f4e6c6;font-weight:700}#purse span{display:flex;gap:7px;align-items:center}#purse svg{width:20px;height:20px}#purse button{margin-left:auto;min-height:44px;padding:4px 12px;font-size:14px;background:#3a4d45;color:#f4e6c6}
+#tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--deep);padding:0 12px;gap:6px}#tabs button{border-radius:8px 8px 0 0;box-shadow:none;background:#33463e;color:#e8dcc0}#tabs button[aria-selected=true]{background:var(--paper);color:var(--ink)}
+.pane{overflow-y:auto;padding:16px 18px 24px;flex:1}
+#list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin-bottom:18px}
+.card{position:relative;padding:0;border-radius:4px;overflow:hidden;background:var(--deep);box-shadow:0 0 0 3px var(--k);color:#fff;aspect-ratio:3/4;min-height:0;display:block;text-align:left}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.card.no img{filter:grayscale(1) brightness(.5)}
+.card b{position:absolute;left:0;top:0;padding:1px 7px 3px;font:700 20px/1.1 'Grenze Gotisch',Georgia,serif;background:var(--k);color:#fff;border-radius:0 0 6px 0;text-shadow:0 1px 2px #0008}
+.card i{position:absolute;inset:auto 0 0;padding:14px 4px 4px;font:700 13px/1.2 'Be Vietnam Pro',sans-serif;text-align:center;background:linear-gradient(#0000,#000c)}
+.card em{display:block;font-style:normal;color:#ffd45a;font-size:13px;letter-spacing:0;line-height:1}.card.on{outline:4px solid var(--ink);outline-offset:3px}
+#info h2{font-size:30px;line-height:1.05;margin-bottom:6px}#info .meta{color:var(--soft);font-weight:600;margin-bottom:8px}#info button{margin-top:14px;width:100%;background:#fff6df;border:2px solid var(--soft);box-shadow:none}#info button:disabled{opacity:1;color:var(--soft);background:none;border-style:dashed}#p1{display:flex;flex-direction:column}
+#sum h2{font-size:30px;line-height:1.05}#sum>p{color:var(--soft)}#rows{display:grid;gap:7px;margin:14px 0}
+.r{display:grid;grid-template-columns:46px minmax(0,1fr) 54px;gap:10px;align-items:center;font-weight:700}.r .rk{font-size:22px;line-height:1;text-align:center;color:#fff;background:var(--k);border-radius:4px;padding:2px 0 4px;text-shadow:0 1px 2px #0007}.r u{display:block;height:14px;background:var(--paper2);border-radius:3px;overflow:hidden;text-decoration:none}.r u span{display:block;height:100%;background:var(--k)}.r s{text-decoration:none;text-align:right}
+#pity{background:var(--paper2);border-radius:6px;padding:12px 14px;display:grid;gap:4px;margin-bottom:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.two button{padding:10px 8px}.two small{display:block;font-weight:600;font-size:14px;margin-top:2px}
+#note{font-size:14px;color:var(--soft)}
+#res{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding:16px;background:linear-gradient(#0000 35%,#0d1512d9 78%)}
+#res[hidden],[hidden]{display:none!important}#cards{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;width:min(100%,900px)}#cards.one{grid-template-columns:minmax(0,130px);justify-content:center}
+#cards .card{animation:up .4s both}#cards q{position:absolute;right:0;top:0;padding:2px 5px;font:700 13px/1.3 'Be Vietnam Pro',sans-serif;background:var(--wax);quotes:none}@keyframes up{from{opacity:0;transform:translateY(24px)}}
+#msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--deep);color:#f4e6c6;padding:10px 18px;border-radius:6px;font-weight:700;text-align:center;max-width:88%}
+@media(max-width:899px){#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,47fr) minmax(0,53fr)}#who{left:14px;top:10px;gap:10px}#who h1{font-size:32px}#who p{font-size:14px}.flag{width:48px;height:64px;font-size:26px;padding-top:7px}.flag.l3{font-size:21px;padding-top:10px}#act{bottom:12px;gap:8px;padding:0 10px;flex-wrap:nowrap}#act button{padding:8px 12px;font-size:15px}.pane{padding:12px 14px 20px}#purse{padding:6px 14px;gap:12px}#info{order:-1;margin-bottom:16px}#info h2{font-size:26px;margin-bottom:2px}#info .meta{margin-bottom:4px;font-size:14px}#info button{margin-top:8px}#cards{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:330px}#cards:not(.one) .card{aspect-ratio:1}#cards:not(.one) .card b{font-size:16px}#res{gap:10px;padding:10px}}
+@media(min-width:560px) and (max-width:899px){#list{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app">
+<main id="stage"><canvas id="cv" aria-label="Tướng đang chọn đứng trên đường đá, kéo ngang để xoay"></canvas>
+<div id="who"><div class="flag rk" id="flag"></div><div><h1 id="name"></h1><p id="title"></p></div></div>
+<div id="act"><button class="go" id="skill">Tung chiêu</button><button id="hit">Đánh thường</button><button id="near">Xem trận</button></div>
+<div id="res" hidden><div id="cards"></div><button class="go" id="ok">Nhận tướng</button></div>
+<p id="msg" role="status">Đang tải tướng</p></main>
+<aside id="side"><div id="purse"><span title="Ngọc"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2h10l4 6-9 11L1 8z" fill="#4fb7d8"/><path d="M5 2l5 6 5-6zM1 8h9v11z" fill="#9fe3f5"/></svg><span id="gems"></span>ngọc</span><span title="Mảnh"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l6 7-3 11H6L3 9z" fill="#d9a93a"/><path d="M10 1L3 9l7 2z" fill="#f6d98a"/></svg><span id="shards"></span>mảnh</span><button id="more">+3.000 ngọc</button></div>
+<div id="tabs" role="tablist"><button role="tab" id="t1" aria-controls="p1" aria-selected="true">Tướng</button><button role="tab" id="t2" aria-controls="p2" aria-selected="false">Triệu hồi</button></div>
+<section class="pane" id="p1" role="tabpanel" aria-labelledby="t1"><div id="list"></div><div id="info"><h2 id="sk"></h2><p class="meta" id="meta"></p><p id="desc"></p><button id="get" hidden></button></div></section>
+<section class="pane" id="p2" role="tabpanel" aria-labelledby="t2" hidden><div id="sum"><h2>Triệu hồi tướng</h2><p>Tỉ lệ ra mỗi bậc trong một lượt quay.</p><div id="rows"></div><div id="pity"></div><div class="two"><button class="go" id="x1">Quay 1 lượt<small>100 ngọc</small></button><button class="go" id="x10">Quay 10 lượt<small>900 ngọc</small></button></div><p id="note">Ngọc chỉ kiếm trong game, không bán bằng tiền thật. Trùng tướng thì lên 1 sao, tối đa 5 sao, và nhận mảnh để đổi tướng còn thiếu. Nút thêm ngọc chỉ có trong bản thử.</p></div></section></aside></div>
+<script src="trieuhoi.js"></script><script type="module" src="giaodien.js"></script></body></html>
