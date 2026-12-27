@@ -8,10 +8,10 @@ B={}  # xương: tên -> (cha, vị trí)
 def add(n,p,x): B[n]=(p,np.array(x,float))
 add('hips',None,(0,3.0,-1.6)); add('spine','hips',(0,3.15,-.4)); add('chest','spine',(0,3.3,.8))
 add('neck1','chest',(0,3.75,1.8)); add('neck2','neck1',(0,4.45,2.5)); add('neck3','neck2',(0,5.15,3.0)); add('head','neck3',(0,5.7,3.6)); add('jaw','head',(0,5.52,3.72))
-tl=[(0,2.95,-2.5),(0,2.65,-3.5),(0,2.25,-4.5),(0,1.85,-5.5),(0,1.5,-6.4),(0,1.25,-7.3),(0,1.15,-8.3)]
+tl=[(0,2.95,-2.5),(0,2.7,-3.7),(0,2.35,-4.95),(0,2.0,-6.2),(0,1.7,-7.4),(0,1.5,-8.6),(0,1.4,-9.8)]
 for i,t in enumerate(tl[:6]): add(f'tail{i+1}','hips' if i==0 else f'tail{i}',t)
 LEG={'F':[(.85,3.0,1.0),(1.18,1.8,.45),(1.12,.55,.9),(1.12,.14,1.45)],'H':[(.8,2.85,-1.5),(1.2,1.75,-.75),(1.12,.72,-1.75),(1.12,.14,-1.15)]}
-WNG=dict(a=(.55,4.0,.75),b=(2.2,5.5,.1),c=(3.9,6.2,.95)); TIP=[(7.2,5.7,.1),(6.5,4.0,-1.9),(4.6,3.1,-3.2)]; BODY=(.62,3.55,-1.9)
+WNG=dict(a=(.55,4.0,.75),b=(2.6,5.8,0.),c=(4.8,6.6,1.0)); TIP=[(9.6,6.1,-.2),(8.6,4.0,-2.9),(5.9,3.1,-4.5)]; BODY=(.62,3.55,-1.9)
 for s,m in(('l',1),('r',-1)):
     f=lambda v:(v[0]*m,v[1],v[2])
     for k in 'FH':
@@ -54,13 +54,15 @@ def horn(p):
     def ch(pts,rs):
         nonlocal d; 
         for (a,b),(r,s) in zip(zip(pts,pts[1:]),zip(rs,rs[1:])): d=np.minimum(d,cap(q,a,b,r,s))
-    ch([o(.24,.34,-.02),o(.38,.62,-.42),o(.46,.76,-.9),o(.44,1.0,-1.38)],[.13,.11,.075,.008]); ch([o(.42,.08,-.12),o(.66,.14,-.5),o(.74,.26,-.82)],[.08,.055,.006]); ch([o(.38,-.14,-.05),o(.56,-.2,-.4)],[.065,.006]); ch([o(0,.18,1.28),o(0,.36,1.24)],[.05,.006])
+    ch([o(.24,.34,-.02),o(.38,.62,-.42),o(.46,.76,-.9),o(.44,1.0,-1.38)],[.13,.11,.075,.008]); ch([o(.42,.08,-.12),o(.66,.14,-.5),o(.74,.26,-.82)],[.08,.055,.006]); ch([o(.38,-.14,-.05),o(.56,-.2,-.4)],[.065,.006]); ch([o(.34,.24,-.1),o(.58,.42,-.52),o(.68,.62,-.95)],[.085,.06,.006]); ch([o(.12,.36,-.1),o(.17,.66,-.42),o(.2,.78,-.72)],[.07,.05,.006]); ch([o(.36,-.02,.42),o(.52,.04,.2)],[.05,.006]); ch([o(.2,-.36,.1),o(.27,-.62,-.12)],[.05,.006]); ch([o(.17,.36,.42),o(.24,.52,.24)],[.05,.006])
+    for y,z,x in ((5.25,3.0,.40),(4.85,2.65,.45),(4.45,2.35,.50),(4.0,1.95,.60)): ch([(x*.9,y,z),(x+.2,y+.1,z-.3),(x+.24,y+.24,z-.56)],[.075,.05,.006])
+    ch([o(0,.18,1.28),o(0,.36,1.24)],[.05,.006])
     for i in range(6): z=.28+i*.19; ch([o(.215-.012*i,-.10,z),o(.21-.012*i,-.26-.05*(i==4),z+.01)],[.034,.004])
     for i in range(5): z=.34+i*.18; ch([o(.17-.012*i,-.2,z),o(.175-.012*i,-.08,z)],[.028,.004])
     # gai lưng
-    Z=np.arange(-7.6,3.3,.42); a=np.array([s[0] for s in SP]); R=np.array([s[1] for s in SP])
+    Z=np.arange(-9.2,3.3,.40); a=np.array([s[0] for s in SP]); R=np.array([s[1] for s in SP])
     for z in Z:
-        y=np.interp(z,a[:,2],a[:,1]); r=np.interp(z,a[:,2],R); g=.16+.26*np.exp(-((z-.9)/2.6)**2)+.12*np.exp(-((z+3)/3)**2); nz=-.45 if z>1.5 else 0; b=np.array([0,y+r*.93,z+nz*r*1.2]); ch([b-[0,.05,0],b+[0,g*.7,-g*.45],b+[0,g*1.05,-g*1.15]],[g*.27,g*.16,.006])
+        y=np.interp(z,a[:,2],a[:,1]); r=np.interp(z,a[:,2],R); g=.20+.32*np.exp(-((z-1.2)/2.6)**2)+.12*np.exp(-((z+3)/3)**2); nz=-.45 if z>1.5 else 0; b=np.array([0,y+r*.93,z+nz*r*1.2]); ch([b-[0,.05,0],b+[0,g*.7,-g*.45],b+[0,g*1.05,-g*1.15]],[g*.27,g*.16,.006])
     for k in 'FH':
         t=np.array(LEG[k][3])
         for x in (-.24,0,.24): e=np.array([t[0]+x*1.25,.15,t[2]+.38-abs(x)*.35]); ch([e,e+[x*.12,.04,.17],e+[x*.2,-.09,.31]],[.075,.055,.006])
@@ -74,9 +76,9 @@ def warm(p):
         t=np.array(t); m=(c+t)/2+[0,.16,0]; d=sm(.03,d,cap(q,c,m,.085,.055)); d=sm(.02,d,cap(q,m,t,.055,.014))
     return d+.006*fbm(p,4)
 def eyes(p): return ell(ab(p),o(.325,.165,.56),(.085,.075,.11))
-PARTS=[('trunk',trunk,[(-1.5,.9,-8.4),(1.5,6.2,3.7)],.042),('leg',leg,[(-1.95,0,-2.6),(1.95,3.8,2.2)],.036),('skull',skull,[tuple(o(-.65,-.7,-.6)),tuple(o(.65,.75,1.65))],.018),('jaw',jaw,[tuple(o(-.4,-.7,-.2)),tuple(o(.4,0,1.4))],.018),('tongue',tongue,[tuple(o(-.12,-.3,.2)),tuple(o(.12,-.1,1.2))],.02),
- ('horn',horn,[(-1.9,0,-8.9),(1.9,6.9,5.3)],.026),('claw',horn,[(3.6,6,.7),(4.2,6.8,1.5)],.022),('warm',warm,[(.2,2.9,-3.4),(7.4,6.7,1.3)],.03),('eyes',eyes,[tuple(o(-.45,.05,.4)),tuple(o(.45,.28,.72))],.012)]
-C0,C1,CV=np.array([-4.5,-.2,-9.]),np.array([4.5,7.2,5.6]),.09
+PARTS=[('trunk',trunk,[(-1.5,.9,-9.95),(1.5,6.2,3.7)],.042),('leg',leg,[(-1.95,0,-2.6),(1.95,3.8,2.2)],.036),('skull',skull,[tuple(o(-.65,-.7,-.6)),tuple(o(.65,.75,1.65))],.018),('jaw',jaw,[tuple(o(-.4,-.7,-.2)),tuple(o(.4,0,1.4))],.018),('tongue',tongue,[tuple(o(-.12,-.3,.2)),tuple(o(.12,-.1,1.2))],.02),
+ ('horn',horn,[(-1.9,0,-10.6),(1.9,6.9,5.3)],.026),('claw',horn,[(4.5,6.4,.75),(5.1,7.2,1.6)],.022),('warm',warm,[(.2,2.9,-4.7),(9.8,7.1,1.35)],.034),('eyes',eyes,[tuple(o(-.45,.05,.4)),tuple(o(.45,.28,.72))],.012)]
+C0,C1,CV=np.array([-4.5,-.2,-10.7]),np.array([4.5,7.2,5.6]),.09
 seg=[('hips',(0,3,-2.1),(0,3.05,-1.1),.9),('spine',(0,3.1,-.7),(0,3.2,.1),.95),('chest',(0,3.3,.6),(0,3.6,1.4),1.0),('neck1',P['neck1'],P['neck2'],.6),('neck2',P['neck2'],P['neck3'],.46),('neck3',P['neck3'],P['head'],.4)]+[(f'tail{i+1}',tl[i],tl[i+1],[.62,.47,.35,.24,.15,.08][i]) for i in range(6)]
 def W(p,seg,sig=.3):
     D=np.stack([cap(p,a,b,0)/r for n,a,b,r in seg],-1); w=np.exp(-((D-D.min(1,keepdims=True))/sig)*1.5); k=np.argsort(-w,1)[:,:4]; w=np.take_along_axis(w,k,1); w[w<.04]=0; w/=w.sum(1,keepdims=True); return np.array([nm.index(s[0]) for s in seg])[k],w
@@ -103,14 +105,14 @@ def job(a):
     return name,p,n,ff,np.clip(1+f(p-n*.05)/.05,0,1)
 def paint(name,p,n,edge,at):
     ao=1-sum(k*np.clip(1-at(p+n*q)/q,0,1) for q,k in ((.15,.2),(.4,.4),(.8,.3))); ao=np.clip(ao*1.25,.15,1); N1=fbm(p,1.1); N2=noise(p,6,1); sc=1.+0*N1
-    red=mix(hexc('6e1710'),hexc('a83220'),.5+.33*N1)
+    red=mix(hexc('2b1a1a'),hexc('74301f'),.5+.33*N1)
     if name in('trunk','leg','skull','jaw','warm'):
         col=red; r=.46+.06*N2
-        if name=='trunk': ln_=line(p[:,2]); col=mix(col,hexc('2b0b0c'),np.clip((p[:,1]-ln_)*1.5-.25+.25*N1,0,.85)); b=np.clip((-(p[:,1]-ln_)-.18)/.25,0,1)*np.clip((.62-np.abs(p[:,0]))/.12,0,1)*np.clip(-n[:,1]*2+.6+2*(p[:,2]>1.6)*np.clip(n[:,2],0,1),0,1); t=(p[:,2]*2.4+p[:,1]*(p[:,2]>1.5)*1.6)%1; col=mix(col,mix(hexc('8a4a24'),hexc('dca45c'),t*1.1),b); sc=1-b
-        if name=='leg': col=mix(col,hexc('2b0b0c'),np.clip((.9-p[:,1])*.9,0,.7))
-        if name=='skull': col=mix(col,hexc('2b0b0c'),np.clip((p[:,1]-h[1]-.12)*2.2,0,.8)); m=(n[:,1]<-.6)&(p[:,2]>h[2]+.3)&(np.abs(p[:,0])<.22); col=mix(col,hexc('5c1520'),m*1.); sc=1-m*.9
-        if name=='jaw': col=mix(col,hexc('c98a4c'),np.clip(-n[:,1]*1.2,0,1)); m=(n[:,1]>.5); col=mix(col,hexc('5c1520'),m*1.); sc=1-m*.9
-        if name=='warm': col=mix(col,hexc('2b0b0c'),.45+0*N1); sc=sc*.8
+        if name=='trunk': ln_=line(p[:,2]); col=mix(col,hexc('120d10'),np.clip((p[:,1]-ln_)*1.5-.25+.25*N1,0,.85)); b=np.clip((-(p[:,1]-ln_)-.18)/.25,0,1)*np.clip((.62-np.abs(p[:,0]))/.12,0,1)*np.clip(-n[:,1]*2+.6+2*(p[:,2]>1.6)*np.clip(n[:,2],0,1),0,1); t=(p[:,2]*2.4+p[:,1]*(p[:,2]>1.5)*1.6)%1; col=mix(col,mix(hexc('6a3a24'),hexc('b88a5e'),t*1.1),b); sc=1-b
+        if name=='leg': col=mix(col,hexc('120d10'),np.clip((.9-p[:,1])*.9,0,.7))
+        if name=='skull': col=mix(col,hexc('120d10'),np.clip((p[:,1]-h[1]-.12)*2.2,0,.8)); m=(n[:,1]<-.6)&(p[:,2]>h[2]+.3)&(np.abs(p[:,0])<.22); col=mix(col,hexc('5c1520'),m*1.); sc=1-m*.9
+        if name=='jaw': col=mix(col,hexc('9a6a46'),np.clip(-n[:,1]*1.2,0,1)); m=(n[:,1]>.5); col=mix(col,hexc('5c1520'),m*1.); sc=1-m*.9
+        if name=='warm': col=mix(col,hexc('120d10'),.45+0*N1); sc=sc*.8
         col=col*(1+.25*edge[:,None])
     elif name=='tongue': col=mix(hexc('8a2430'),hexc('b84a50'),.5+.3*N1); r=.3+0*N1; sc*=0
     elif name in('horn','claw'): col=mix(hexc('2a211b'),hexc('d9c39a'),.42+.3*N1+.5*edge); r=.42+0*N1; sc*=0; k=(p[:,2]>h[2]+.2)&(p[:,1]<h[1]+.05)&(p[:,1]>h[1]-.4); col[k]=hexc('efe6cf')
@@ -138,7 +140,7 @@ def main():
         elif name in('skull','eyes'): I[:,0]=nm.index('head'); 
         elif name in('jaw','tongue'): I[:,0]=nm.index('jaw')
         elif name=='horn':
-            lowt=(p[:,2]>h[2]+.25)&(p[:,1]<h[1]-.0)&(np.abs(p[:,0])<.3); ishead=(p[:,2]>h[2]-1.6)&(p[:,1]>h[1]-.45)&((np.abs(p[:,0])>.17)|(p[:,2]>h[2]+.2)); foot=p[:,1]<.62; foot&=np.abs(p[:,0])>.5
+            lowt=(p[:,2]>h[2]+.25)&(p[:,1]<h[1]-.0)&(np.abs(p[:,0])<.3); ishead=(p[:,2]>h[2]-1.6)&(p[:,1]>h[1]-.45)&((np.abs(p[:,0])>.17)|(p[:,2]>h[2]+.2)|((np.abs(p[:,0])>.05)&(p[:,1]>h[1]+.3)&(p[:,2]>h[2]-.95)))&~((p[:,1]<5.56)&(p[:,2]<3.08)); f=f[ishead[f].all(1)|~ishead[f].any(1)]; foot=p[:,1]<.62; foot&=np.abs(p[:,0])>.5
             I,w=W(p*[0,1,1]-[0,0,0],seg,.12); 
             k=ishead; I[k]=0; w[k]=[1,0,0,0]; I[k,0]=nm.index('head'); jw=lowt&(p[:,1]<h[1]-.1)
             # răng dưới mọc lên từ hàm, nằm sát trong hơn răng trên
@@ -154,16 +156,16 @@ def main():
     for s,mm in(('l',1),('r',-1)):
         ix=lambda n:nm.index(n+s)
         for i in range(3):
-            nu,nv=34,30; u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing='ij'); u=u.ravel();v=v.ravel(); U=u[:,None];V=v[:,None]; I=np.zeros((len(u),4),int); w=np.zeros((len(u),4))
+            nu,nv=40,56; u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(0,1,nv),indexing='ij'); u=u.ravel();v=v.ravel(); U=u[:,None];V=v[:,None]; I=np.zeros((len(u),4),int); w=np.zeros((len(u),4))
             if i<2:
-                bow=lambda t:np.array([0,.16,0])*4*u[:,None]*(1-u[:,None])*1.; p=c+U*(1-.2*np.sin(np.pi*V))*((tp[i]-c)*(1-V)+(tp[i+1]-c)*V)+bow(0)+[0,-.35,0]*np.sin(np.pi*V)*U; I[:,0]=ix(f'W{i}'); I[:,1]=ix(f'W{i+1}'); w[:,0]=1-v; w[:,1]=v
+                bow=lambda t:np.array([0,.16,0])*(1-np.abs(2*u[:,None]-1)); p=c+U*(1-.2*np.sin(np.pi*V)-U**4*(.05*np.abs(np.sin(np.pi*V*4))+.03*np.abs(np.sin(np.pi*V*9))))*((tp[i]-c)*(1-V)+(tp[i+1]-c)*V)+bow(0)+[0,-.35,0]*np.sin(np.pi*V)*U; I[:,0]=ix(f'W{i}'); I[:,1]=ix(f'W{i+1}'); w[:,0]=1-v; w[:,1]=v
             else:
                 arm=np.where(V<.5,c+(b-c)*V*2,b+(a-b)*(V*2-1)); tr=tp[2]+(np.array(BODY)-tp[2])*V; tr=tr+(arm-tr)*.26*np.sin(np.pi*V); p=arm+(tr-arm)*U+[0,-.4,0]*np.sin(np.pi*V)*np.sin(np.pi*np.clip(U,0,1)*.8); 
                 I[:]=[ix('W2'),ix('Wb'),ix('Wa'),nm.index('spine')]; w=np.stack([np.clip(1-v*1.9,0,1)*(.25+.75*np.clip(u*3,0,1)),np.clip(1-np.abs(v-.3)*2.6,0,1)*(1-.55*u),np.clip(1-np.abs(v-.75)*2.6,0,1)*(1-.65*u),v**2*(.15+u)],-1)+1e-6; w/=w.sum(1,keepdims=True)
             G=p.reshape(nu,nv,3); n=np.cross(np.gradient(G,axis=0),np.gradient(G,axis=1)).reshape(-1,3); n/=ln(n,axis=-1,keepdims=True)+1e-9
             if n[:,1].mean()<0: n=-n
             q=np.arange(nu*nv).reshape(nu,nv); f=np.concatenate([np.stack([q[:-1,:-1],q[1:,:-1],q[1:,1:]],-1).reshape(-1,3),np.stack([q[:-1,:-1],q[1:,1:],q[:-1,1:]],-1).reshape(-1,3)])
-            N1=fbm(p,1.5); vein=np.exp(-(np.abs(((v*5+.25*np.sin(u*9+v*5))%1)-.5)/.07)**2)*u; col=mix(hexc('7c2414'),hexc('d2683a'),.45+.3*N1+.25*u); col=mix(col,hexc('5a150f'),.6*vein+.6*np.clip(1-u*3,0,1)); fl=np.array([mm,1,1])
+            N1=fbm(p,1.5); vein=np.exp(-(np.abs(((v*5+.25*np.sin(u*9+v*5))%1)-.5)/.07)**2)*u; col=mix(hexc('5e1c12'),hexc('c0522a'),.45+.3*N1+.25*u); col=mix(col,hexc('2c0d0c'),.6*vein+.6*np.clip(1-u*3,0,1)); fl=np.array([mm,1,1])
             push(p*fl,n*fl,np.concatenate([col**2.2,.62+0*u[:,None]],1),0*u,I,w,f if mm>0 else f[:,::-1])
     A={k:np.concatenate(v) for k,v in A.items()}; bin=b''; info={}
     for k,x in zip('pncmiwf',[A['p'].astype('<f4'),np.round(A['n']*127).astype('i1'),np.round(np.sqrt(np.clip(A['c'],0,1))*255).astype('u1'),np.round(np.clip(A['m'],0,1)*255).astype('u1'),A['i'].astype('u1'),np.round(A['w']*255).astype('u1'),A['f'].astype('<u4')]): bin+=b'\0'*(-len(bin)%4); info[k]=[len(bin),int(x.size)]; bin+=x.tobytes()
