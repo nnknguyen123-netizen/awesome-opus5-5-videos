@@ -89,7 +89,7 @@ for q,sg in(('l',1),('r',-1)):
 # váy giáp
 yk=(1.10-v[:,1])/.32; sk=(g==0)*(np.abs(v[:,0])<.36)*ss(1.12,1.08,v[:,1]); H0=J['upperleg.l']; out=np.ones(len(v))
 for q in 'lr': d,_=segd(v,J['upperleg.'+q],J['lowerleg.'+q]); out=np.minimum(out,d)
-o=sk*ss(.088,.108,out); t=np.clip(yk,0,1.1); sd=ss(-.09,.09,v[:,0]); mid=ss(.15,.1,np.abs(v[:,0])); Q=np.zeros_like(M); lk=t*(.62-.24*mid); Q[:,ix('hips')]=1-lk; Q[:,ix('upperleg.l')]=lk*sd; Q[:,ix('upperleg.r')]=lk*(1-sd); o=o[:,None]; M=M*(1-o)+Q*o
+o=sk*ss(.088,.108,out); t=np.clip(yk,0,1.1); sd=ss(-.09,.09,v[:,0]); mid=ss(.15,.1,np.abs(v[:,0])); Q=np.zeros_like(M); lk=t*(.62-.24*mid)*(1-.8*ss(.02,-.08,v[:,2]-zt)); Q[:,ix('hips')]=1-lk; Q[:,ix('upperleg.l')]=lk*sd; Q[:,ix('upperleg.r')]=lk*(1-sd); o=o[:,None]; M=M*(1-o)+Q*o
 M=smooth(M,v,5); M[hd]=np.where((v[hd][:,1]>1.68)[:,None],E(('head',1)),M[hd])
 v2,n2=tay(v,n)
 def top4(M): o=np.argsort(-M,1)[:,:4]; w=np.take_along_axis(M,o,1); w=w/w.sum(1,keepdims=True); b=np.floor(w*255).astype(int); b[:,0]+=255-b.sum(1); return o,b
