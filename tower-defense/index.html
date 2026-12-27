@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Giữ Thành Cổ Loa</title>
+<meta name="claude:search" content="Game thủ thành (tower defense) tiếng Việt theo truyền thuyết Cổ Loa. Người chơi xây nỏ, máy bắn đá, trống đồng và rùa vàng dọc con đường xoắn ốc để chặn đàn gà tinh qua 20 đợt. Bàn cờ ruộng lúa xanh trong khung sơn mài đỏ, chơi bằng chuột, chạm hoặc bàn phím.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="board" id="board">
+    <canvas id="cv" tabindex="0" aria-label="Bàn chơi 13 x 13 ô. Dùng phím mũi tên để chọn ô, Enter để xây hoặc chọn tháp."></canvas>
+    <p id="toast" role="status"></p>
+    <div id="menu" class="menu">
+      <div id="start">
+        <h1>Giữ Thành Cổ Loa</h1>
+        <p>Đàn gà tinh men theo ba vòng thành xoắn ốc tiến vào. Dựng tháp trên ruộng, giữ thành qua 20 đợt và hạ Bạch Kê Tinh.</p>
+        <div class="modes" id="modes" role="group" aria-label="Độ khó"></div>
+        <div class="row"><button class="go" id="play">Vào trận</button><button id="resume" hidden>Chơi tiếp</button></div>
+        <p class="best" id="best"></p>
+      </div>
+      <div id="end" hidden>
+        <h2 id="endT"></h2><p id="endP"></p>
+        <div class="row"><button class="go" id="again">Trận mới</button><button id="endless" hidden>Chơi vô tận</button></div>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <dl class="hud">
+      <div><dt>Vàng</dt><dd id="gold">0</dd></div>
+      <div><dt>Máu thành</dt><dd id="lives">0</dd></div>
+      <div><dt>Đợt</dt><dd id="wave">0</dd></div>
+    </dl>
+    <div class="shop" id="shop" role="group" aria-label="Chọn tháp để xây"></div>
+    <div class="info" id="info"></div>
+    <div class="acts">
+      <button class="go" id="call"></button>
+      <button id="power"></button>
+    </div>
+    <div class="ctl">
+      <button id="pause">Dừng</button>
+      <button id="speed">Tốc độ x1</button>
+      <button id="auto" aria-pressed="false">Tự gọi đợt</button>
+      <button id="mute" aria-pressed="false">Tắt tiếng</button>
+    </div>
+    <p class="keys">Phím: 1–4 chọn tháp, U nâng cấp, X bán, Cách gọi đợt, Q thần Kim Quy, P dừng, F tốc độ</p>
+  </aside>
+</main>
+<script src="sim.js"></script>
+<script src="render.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
