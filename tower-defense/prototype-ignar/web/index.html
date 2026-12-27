@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ignar, Long Kỵ Sĩ</title>
+<meta name="claude:search" content="Bản xem thử tướng 3D Ignar, Long Kỵ Sĩ bậc SSS của game thủ thành trung cổ kỳ ảo. Người xem kéo để xoay quanh nhân vật, đổi góc toàn thân, cận mặt, phía sau, rồi bấm cho chém thường hoặc tung Long Hỏa Trảm vào bù nhìn. Giáp vảy rồng đen đỏ, dung nham phát sáng, đại kiếm lửa, áo choàng đỏ bay.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Grenze+Gotisch:wght@700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#5a6a62;color:#fff3dc;font:16px/1.5 'Be Vietnam Pro',system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+header{position:fixed;left:24px;top:18px;display:flex;gap:16px;pointer-events:none;text-shadow:0 2px 8px #000a}
+header b{display:grid;place-items:start center;width:62px;height:84px;padding-top:14px;background:#a92a1c;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%);font:700 27px/1.1 'Grenze Gotisch',Georgia,serif}
+h1{margin:0;font:700 clamp(38px,6vw,56px)/.95 'Grenze Gotisch',Georgia,serif}p{margin:4px 0 0;font-weight:600}
+footer{position:fixed;left:0;right:0;bottom:0;padding:14px 16px 18px;display:flex;gap:10px 28px;justify-content:center;flex-wrap:wrap;background:linear-gradient(#0000,#140e0ab0)}
+div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{font:700 16px/1.2 'Be Vietnam Pro',system-ui,sans-serif;min-height:46px;padding:8px 16px;border:0;border-radius:6px;color:#2a2017;background:#efe2c4;cursor:pointer;box-shadow:0 3px 0 #0006}
+button:hover{filter:brightness(1.07)}button:active{transform:translateY(2px);box-shadow:0 1px 0 #0006}button:disabled{opacity:.55;cursor:default}
+button[aria-pressed]{background:#2b221bd0;color:#fff3dc}button[aria-pressed=true]{background:#efe2c4;color:#2a2017}
+#skill{background:#a92a1c;color:#fff4dc}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#wait{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#1c1512;font-weight:600}#wait[hidden]{display:none}
+@media(max-width:600px){header{left:14px;top:12px}button{padding:8px 12px;font-size:15px}}
+</style></head><body>
+<canvas id="cv" aria-label="Ignar 3D, kéo ngang để xoay"></canvas>
+<header><b>SSS</b><span><h1>Ignar</h1><p>Long Kỵ Sĩ</p></span></header>
+<footer><div id="view"><button data-v="view" aria-pressed="true">Toàn thân</button><button data-v="face" aria-pressed="false">Cận mặt</button><button data-v="back" aria-pressed="false">Phía sau</button><button data-v="fight" aria-pressed="false">Ra trận</button></div>
+<div><button id="hit">Chém thường</button><button id="skill">Long Hỏa Trảm</button></div></footer>
+<div id="wait" role="status">Đang tải Ignar</div>
+<script type="module">
+import { Stage } from './tuong.js';
+const $ = i => document.getElementById(i), views = [...document.querySelectorAll('[data-v]')];
+const go = v => { Stage.mode(v); for (const b of views) b.setAttribute('aria-pressed', b.dataset.v === v); };
+for (const b of views) b.onclick = () => go(b.dataset.v);
+$('hit').onclick = () => { go('fight'); if (!Stage.busy()) Stage.attack(); };
+$('skill').onclick = () => { go('fight'); if (!Stage.busy()) Stage.skill(); };
+Stage.onload = (id, k) => $('wait').textContent = 'Đang tải Ignar ' + Math.round(k * 100) + '%';
+let last = 0; const loop = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (dt) { const b = Stage.busy(); $('hit').disabled = $('skill').disabled = b; Stage.update(dt); Stage.render(dt); } requestAnimationFrame(loop); };
+try { await Stage.ready; await Stage.show('ignar'); Stage.mode('view', 1); $('wait').hidden = true; requestAnimationFrame(loop); window.Stage = Stage; }
+catch (e) { console.error(e); $('wait').textContent = 'Chưa tải được Ignar. Bạn mở lại trang giúp mình nhé.'; }
+</script></body></html>
