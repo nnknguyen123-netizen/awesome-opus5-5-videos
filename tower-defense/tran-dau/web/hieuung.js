@@ -27,4 +27,4 @@ const lavaT = tx((x, n) => { x.fillStyle = '#000'; x.fillRect(0, 0, n, n); for (
 export function updateFx(dt) { now += dt; const F = fx; fx = []; for (const f of F) { f.t += dt; const k = Math.min(1, f.t / f.dur); if (f.f) f.f(k, dt, now); if (k >= 1) f.end && f.end(); else fx.push(f); } glow.intensity *= Math.exp(-dt * glowK); Q.shake *= Math.exp(-dt * 6);
   for (const p of parts) { p.a += dt; const k = p.a / p.T; p.v.y -= p.g * dt; p.v.multiplyScalar(Math.exp(-dt * p.dr)); p.s.position.addScaledVector(p.v, dt); if (p.g > 0 && p.s.position.y < .04) { p.s.position.y = .04; p.v.y *= -.4; } p.s.scale.setScalar(Math.max(.001, p.k * (1 + k * p.gr))); p.s.material.opacity = p.o * Math.min(1, k * 8 + .3) * Math.max(0, 1 - k); if (k >= 1) { S.remove(p.s); p.s.material.dispose(); } } parts = parts.filter(p => p.a < p.T);
 }
-export { V, clamp, ss, rv, tx, softT, ringT, runeT, slashT, lavaT, flashL, emit, burst, dust, tick, after, add, drop, glowMat, flat, pillar, slash, num };
+export { fly, shaft, bolt, V, clamp, ss, rv, tx, softT, ringT, runeT, slashT, lavaT, flashL, emit, burst, dust, tick, after, add, drop, glowMat, flat, pillar, slash, num };

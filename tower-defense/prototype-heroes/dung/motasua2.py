@@ -1,0 +1,2 @@
+from motavk import K
+P={'v_tobin2':K.format(huong='standing perfectly vertical',mat='top, bird\'s-eye view from directly above',mo="a medieval hunting crossbow with no scope and no gun parts, T-shaped silhouette: a wide curved steel bow arm mounted horizontally across the top end, a straight carved wooden stock running down the middle from the bow to the shoulder butt at the bottom, a taut bowstring drawn back into a V shape, one wooden bolt with a steel tip lying along the groove pointing up, brass fittings and leather wrapping.")}
