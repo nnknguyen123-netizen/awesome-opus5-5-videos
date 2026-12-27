@@ -15,7 +15,7 @@ const KEY = 'td-hanh-trinh-v1', G0 = window.TrieuHoi, vn = n => n.toLocaleString
 const luu = () => { try { localStorage.setItem(KEY, JSON.stringify({ st, sao })); } catch { } }, mo = i => i === 0 || sao[i - 1] > 0, IDS = G0.RANKS.flatMap(G0.of), ngoi = n => '★'.repeat(n);
 const man = k => { for (const x of ['bando', 'ai', 'trieu', 'end']) $(x).hidden = x !== k; $('bot').hidden = $('top').hidden = !!k; if (k) playing = false; };
 // ---------- bản đồ hành trình ----------
-const NUT = [[9.5, 66], [16, 48], [24, 62], [33, 44], [39.5, 63], [46.5, 46], [54, 62], [60.5, 43], [67.5, 58], [75.5, 70], [82.5, 52], [90, 36]]; let ai = 0;
+const NUT = [[15, 50], [27, 62], [38, 78], [49.5, 68], [45, 49], [38, 33], [54, 38], [61, 23], [69, 37], [71.5, 60], [80, 77], [92, 57]]; let ai = 0;
 function banDo() { const w = Math.max(0, sao.findIndex((x, i) => !x && mo(i))); $('ngoc').textContent = vn(st.gems); $('tsao').textContent = sao.reduce((a, b) => a + b, 0) + '/36'; $('nut').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${NUT.slice(1).map((p, i) => `<line x1="${NUT[i][0]}" y1="${NUT[i][1]}" x2="${p[0]}" y2="${p[1]}" class="${sao[i] ? 'x' : ''}"/>`).join('')}</svg>` + AI.map((a, i) => `<button data-i="${i}" class="nut v${a.v}${a.boss ? ' trum' : ''}${i === w && !sao[i] ? ' nay' : ''}" style="left:${NUT[i][0]}%;top:${NUT[i][1]}%" ${mo(i) ? '' : 'disabled'} aria-label="Ải ${i + 1}, ${a.ten}, ${mo(i) ? sao[i] + ' sao' : 'chưa mở'}"><b>${i + 1}</b><i aria-hidden="true">${[1, 2, 3].map(k => `<u class="${k <= sao[i] ? 'y' : ''}">★</u>`).join('')}</i><span>${a.ten}</span></button>`).join(''); man('bando'); const el = $('cuon'), n = $('nut').children[w + 1]; if (n) el.scrollLeft = n.offsetLeft - el.clientWidth / 2; }
 $('nut').onclick = e => { const b = e.target.closest('.nut'); if (b && !b.disabled) moAi(+b.dataset.i); };
 // ---------- chọn đội ----------
@@ -77,7 +77,7 @@ let port = false, cx = 0, now = 0; const pr0 = R.getPixelRatio();
 function view(dt) {
   const w = innerWidth, h = innerHeight, pr = R.getPixelRatio(); if (cv.width !== Math.floor(w * pr) || cv.height !== Math.floor(h * pr)) R.setSize(w, h, false); cam.aspect = w / h; port = w / h < 1.15;
   const tv = Math.tan(Math.PI / 12), el = port ? .92 : .78, dist = port ? 38 : Math.max(12.9 / (tv * cam.aspect), 7.7 / tv), H = sel && L.find(G, sel), hx = H ? L.heroPos(H).x : L.PADS[2].x, half = dist * tv * cam.aspect, lim = Math.max(0, 13.5 - half), want = port ? clamp(hx + pan, -lim, lim) : .7; if (view.s !== sel) { view.s = sel; pan = 0; } cx += (want - cx) * (dt ? Math.min(1, dt * 3.5) : 1);
-  const cz = port ? 2.2 : .5; cam.position.set(cx, dist * Math.sin(el), dist * Math.cos(el) + cz); if (!calm && FXQ.shake > .01) cam.position.add(V((Math.random() - .5) * FXQ.shake * .5, (Math.random() - .5) * FXQ.shake * .5, 0)); cam.lookAt(cx, 0, cz); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const thap = !port && innerHeight < 480, cz = port ? 2.2 : thap ? 2.9 : .85, xa = thap ? dist * 1.13 : dist; cam.position.set(cx, xa * Math.sin(el), xa * Math.cos(el) + cz); if (!calm && FXQ.shake > .01) cam.position.add(V((Math.random() - .5) * FXQ.shake * .5, (Math.random() - .5) * FXQ.shake * .5, 0)); cam.lookAt(cx, 0, cz); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
 const p2 = V(), ui = {}; const set = (k, v) => { if (ui[k] !== v) { ui[k] = v; $(k).textContent = v; } }, put = (c, k, v, f) => { if (c.v[k] !== v) { c.v[k] = v; f(v); } }, put0 = (k, v, f) => { if (ui[k] !== v) { ui[k] = v; f(v); } };
 function hud(dt) {
