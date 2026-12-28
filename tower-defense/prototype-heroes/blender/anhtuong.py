@@ -17,6 +17,8 @@ T={'ignar':('Melee_2H_Idle',.4,(12,22,30),24,(1,.80,.62),(1,.35,.10),(1,.5,.2),(
  'mira':('Throw',.45,(0,0,0),-16,(.95,1,.9),(.35,1,.3),(.6,.4,1),('bui',(110,255,150)),{}),
  'tobin':('Ranged_2H_Aiming',.4,(0,0,0),30,(1,.92,.8),(1,.6,.25),(.9,.7,.4),('la',(40,110,220)),{})}[ten.rstrip('35')]   # <tên>3: vũ khí thức tỉnh, <tên>5: cả giáp trụ thức tỉnh
 clip,giay,hat,goc,DC,VT,VP,HAT,them=T
+if ten=='ignar5': DC=(.80,.84,1)   # giáp đen: đèn chính trung tính để không ngả nâu
+if ten=='seraphine5': clip,giay,goc='Ranged_Magic_Summon',2.25,14   # chừa chỗ cho đôi cánh
 if 'DANG' in os.environ: clip,giay,goc=(lambda q:(q[0],float(q[1]),float(q[2])))(os.environ['DANG'].split(','))
 IG=ten=='ignar'; pre='ig' if IG else ten
 sach(); sc=bpy.context.scene
@@ -37,7 +39,7 @@ for t,p,f,u in P:
     if t=='choang': m=mat(t,pre+'-vai.webp',pre+'-vainoi.jpg',pre+'-vaipbr.jpg',pre+'-vaisang.jpg',1.6,.9 if ten.rstrip('5')=='yselda' else 1.1,True)
     elif t=='kiem': m=mat(t,'ig-kiem.jpg',None,None,'ig-kiemlua.jpg',1.6,1,met=.75,ro=.36)
     elif t=='than' and IG: m=mat(t,'ig-mau.jpg','ig-noi.jpg','ig-pbr.jpg','ig-lua.jpg',1.7,1.45)
-    else: m=mat(t,q+'-mau.jpg',q+'-noi.jpg',q+'-pbr.jpg',q+'-sang.jpg',.7 if ten.rstrip('5')=='yselda' else 1.5,{'yselda':.95,'seraphine':1.05}.get(ten.rstrip('5'),1.25))
+    else: m=mat(t,q+'-mau.jpg',q+'-noi.jpg',q+'-pbr.jpg',q+'-sang.jpg',.7 if ten.rstrip('5')=='yselda' else 1.5,{'yselda':.95,'seraphine':1.05,'ignar':.72}.get(ten.rstrip('5'),1.25) if t=='than' else {'yselda':.95,'seraphine':1.05}.get(ten.rstrip('5'),1.25))
     o.data.materials.append(m); HET.append(B(p)@np.array([[math.cos(math.radians(goc)),math.sin(math.radians(goc)),0],[-math.sin(math.radians(goc)),math.cos(math.radians(goc)),0],[0,0,1]]))
 def den(loc,tg,p,sz,c): l=bpy.data.lights.new('l','AREA'); l.energy=p; l.size=sz; l.color=c; o=bpy.data.objects.new('l',l); o.location=loc; o.rotation_euler=(Vector(tg)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o); o.visible_camera=False
 den((-2.0,-3.0,3.0),(0,0,1.2),230,1.2,[.5+.5*a for a in DC]); den((-2.6,2.0,2.4),(0,0,1.2),340,.9,VT); den((2.6,1.8,2.0),(0,0,1.2),310,1.0,VP); den((2.6,-2.8,.9),(0,0,1),22,2.4,VT)
