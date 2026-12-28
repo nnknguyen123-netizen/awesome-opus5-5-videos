@@ -40,6 +40,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 
 - 3 sao chiêu có thêm hiệu ứng, 5 sao thành chiêu thức tỉnh. Số liệu nằm ở `sk3`, `sk5` trong `web/luat.js`, hình ở `THEM` trong `web/nhanvat.js` và `web/saochieu.js` (dùng chung với trang triệu hồi, hai bản phải giống nhau)
 - Rồng của Ignar, Finn, Volkar và sư tử của Roland là mô hình 3D trong `web/linh-*.bin`, vẽ và cử động ở `web/linhthu.js` (cũng dùng chung hai trang). Dựng lại bằng `dung/linhthu/`: `nhip.cjs` ghi nhịp bay từ rồng trùm, `rong.py` giảm lưới, `sutu.py` gắn xương và diễn cảnh gầm, hai tệp `.py` chạy bằng Python có `bpy`
+- Vụ nổ của Borin là chuỗi ảnh lửa khói `web/khoi-no.webp`, chiếu bằng `web/kholua.js` (dùng chung hai trang). Dựng lại bằng `dung/khoi/`: `khi.py` tính dòng khí nóng (cần `torch`), `ve.py` để Blender vẽ khối khói (cần `bpy`), `goi.py` ghép khung
 - Mảnh tướng đổi tướng còn thiếu hoặc nâng sao đúng tướng mình muốn, giá ở `NANG` trong `web/trieuhoi.js`. SSS chắc chắn có trong 80 lượt
 - Phá đảo lần đầu nhận Ignar và mở mức Ác Mộng. Máu quái ở mức này là `am` trong `web/ban.js`
 - Thua trận thì game chỉ ra con quái gây khó nhất và tướng nào trong kho trị được nó
