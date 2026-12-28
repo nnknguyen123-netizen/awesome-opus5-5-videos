@@ -35,7 +35,7 @@ KIEU.update({
  'yselda5':dict(vang=0,thep=.65,sang=[(88,112,140,200)],choang=((12,34,96),(60,130,220),0,1.0),nam=_r,vk=_V('yselda')),
  'vesna5':dict(vang=0,thep=.6,sang=[(125,155,120,160)],choang=((14,8,24),(70,34,110),1,.9),vk=_V('vesna',1.2)),
  'torvald5':dict(vang=.8,thep=.65,sang=[(4,22,190,200)],choang=((40,20,10),(110,60,30),1,.8),vk=_V('torvald')),
- 'borin5':dict(vang=.8,thep=.6,sang=[(6,24,200,215)],vk=_V('borin')),
+ 'borin5':dict(vang=.8,thep=.6,sang=[(6,24,200,215)],vk=_V('borin',1.32)),
  'elara5':dict(vang=.8,thep=.3,sang=[(45,85,150,170)],choang=((8,40,20),(30,120,60),0,.9),vk=_V('elara',1.1)),
  'roland5':dict(vang=.85,thep=.8,sang=[(92,118,190,215)],choang=((14,30,88),(44,88,190),0,1.0),vk=_V('roland')),
  'finn5':dict(vang=.85,thep=.7,sang=[],choang=((60,8,8),(170,26,20),0,.9),vk=_V('finn',1.08)),

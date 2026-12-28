@@ -1,7 +1,7 @@
 # nắn vũ khí thức tỉnh: cán ngắn lại, lưỡi bè và dày hơn. python nankiem.py ignar vesna finn
 import numpy as np,os,sys,shutil
 # mốc theo chiều cao: hết núm đuôi, dưới chắn tay, chỗ mới của chắn tay, bề rộng lưỡi, bề dày
-Q={'ignar':(.10,.35,.245,1.55,1.6),'vesna':(.10,.385,.25,1.65,1.9),'finn':(.10,.60,.56,1.55,1.5)}
+Q={'borin':(.05,.30,.27,1.4,1.4),'ignar':(.10,.35,.245,1.55,1.6),'vesna':(.10,.385,.25,1.65,1.9),'finn':(.10,.60,.56,1.55,1.5)}
 for x in sys.argv[1:]:
     a,b,c,kx,kd=Q[x]; f=f't/v5_{x}/uv.npz'; g=f't/v5_{x}/uv.goc.npz'
     if not os.path.exists(g): shutil.copy(f,g)
