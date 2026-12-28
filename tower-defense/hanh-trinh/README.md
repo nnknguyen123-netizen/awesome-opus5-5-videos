@@ -19,7 +19,8 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 
 - `web/ban.js` dữ liệu 12 ải: đường, sông, bệ, đợt quái. Thêm ải mới chỉ cần thêm vào đây
 - `web/luat.js` luật chơi thuần, không đụng tới hình
-- `web/canh.js` dựng địa hình, đường, sông, cây, thời tiết theo từng vùng
+- `web/canh.js` dựng sông, cầu, bệ, cây, cảnh vật, thời tiết theo từng vùng
+- `web/caonguyen.js` dựng cao nguyên, vách đá, khe nứt, sương và bộ màu của từng vùng, từng ải
 - `web/nhanvat.js`, `orc.js`, `rong.js` nhân vật và quái
 - `web/game.js` màn hình, điều khiển, lưu tiến trình trong trình duyệt
 - `web/trieuhoi.js` luật triệu hồi

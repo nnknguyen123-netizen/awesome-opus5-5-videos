@@ -162,7 +162,7 @@ def nha():  # nhà gỗ trát vữa
         for j in range(8):
             t = (j + .5) / 8
             for i in range(10): V.add(box(.36, .3, .06, .015), 3, tuple(np.array(c('9a4a32')) * r.uniform(.72, 1.12)), M=T(-1.65 + (i + .5 * (j % 2)) * .365, s * (1.5 - 1.42 * t), 2.02 + 1.72 * t + r.uniform(-.01, .02), s * -.86))
-    V.add(box(3.7, .2, .16, .03), 1, w, M=T(0, 0, 3.78)); V.add(box(.8, .08, 1.35, .02), 1, '4e3420', M=T(.7, -1.22, 1.1)); V.add(box(.6, .05, .55, .02), 2, 'ffc860', M=T(-.72, -1.2, 1.62)); V.add(box(.07, .09, .6, 0), 1, w, M=T(-.72, -1.22, 1.62)); V.add(box(.65, .09, .06, 0), 1, w, M=T(-.72, -1.22, 1.62))
+    V.add(box(3.7, .2, .16, .03), 1, w, M=T(0, 0, 3.78)); V.add(box(.8, .08, 1.35, .02), 1, '4e3420', M=T(.7, -1.22, 1.1)); V.add(box(.6, .05, .55, .02), 2, 'c8782a', M=T(-.72, -1.2, 1.62)); V.add(box(.07, .09, .6, 0), 1, w, M=T(-.72, -1.22, 1.62)); V.add(box(.65, .09, .06, 0), 1, w, M=T(-.72, -1.22, 1.62))
     for j in range(7): wall_block(V, -1.0, .75, 2.4 + j * .28, .55, .55, .28, r, 'a89a86')
     return V
 @vat
@@ -175,7 +175,7 @@ def coixay():  # thân cối xay gió
     for j in range(7):
         R = 1.42 * (1 - j / 7) + .1; n = 14
         for i in range(n): a = (i + .5 * (j % 2)) / n * 6.283; V.add(box(.42, R * 6.283 / n * 1.08, .06, .01), 3, tuple(np.array(c('55708c')) * r.uniform(.75, 1.15)), M=T(R * math.cos(a), R * math.sin(a), 5.25 + j * .27, 0, .72, a))
-    V.add(cyl(1.35, .05, 1.95, 16), 1, '3c2c20', M=T(z=5.1)); V.add(cyl(.13, .13, 1.0, 10), 1, '5a3d26', M=T(0, -.9, 5.45, math.pi / 2)); V.add(box(.85, .12, 1.5, .03), 1, '4e3420', M=T(0, -1.74, .8, .05)); V.add(box(.5, .1, .6, .02), 2, 'ffc860', M=T(0, -1.53, 3.0, .06)); return V
+    V.add(cyl(1.35, .05, 1.95, 16), 1, '3c2c20', M=T(z=5.1)); V.add(cyl(.13, .13, 1.0, 10), 1, '5a3d26', M=T(0, -.9, 5.45, math.pi / 2)); V.add(box(.85, .12, 1.5, .03), 1, '4e3420', M=T(0, -1.74, .8, .05)); V.add(box(.5, .1, .6, .02), 2, 'b8661c', M=T(0, -1.53, 3.0, .06)); V.add(box(.06, .14, .62, 0), 1, '3c2818', M=T(0, -1.55, 3.0, .06)); V.add(box(.54, .14, .06, 0), 1, '3c2818', M=T(0, -1.55, 3.0, .06)); [V.add(box(.66, .16, .08, 0), 1, '4e3420', M=T(0, -1.55, 3.0 + s * .33, .06)) for s in (-1, 1)]; [V.add(box(.08, .16, .7, 0), 1, '4e3420', M=T(s * .29, -1.55, 3.0, .06)) for s in (-1, 1)]; return V
 @vat
 def canhquat():  # cánh cối xay, quay quanh trục y
     V = Vat(); V.add(cyl(.22, .22, .3, 12), 1, '4e3420', M=T(0, .15, 0, math.pi / 2))
@@ -261,7 +261,7 @@ def lo():  # lò rèn quỷ
         for s in (-1, 1):
             for i in range(4): wall_block(V, -w + (i + .5) * w / 2, s * w * .8, j * .38, w / 2, .5, .38, r, '6c6266') if not (s < 0 and j < 4 and i in (1, 2)) else None
             for i in range(3): wall_block(V, s * w, -w * .7 + (i + .5) * w * 1.4 / 3, j * .38, .5, w * 1.4 / 3, .38, r, '6c6266')
-    V.add(box(2.3, 1.9, 3.3, 0), 0, '2a2224', M=T(z=1.7)); V.add(box(1.25, .1, 1.3, 0), 2, 'ff6a1a', M=T(0, -1.12, .75)); V.add(box(2.0, .5, .34, .04), 0, '5a5054', M=T(0, -1.4, 1.68)); V.add(cyl(.5, .42, 1.4, 12), 0, '5a5054', M=T(.3, .2, 3.3)); V.add(cyl(.36, .36, .05, 12), 2, 'ff8a2a', M=T(.3, .2, 4.68))
+    V.add(box(2.3, 1.9, 3.3, 0), 0, '2a2224', M=T(z=1.7)); V.add(box(1.25, .1, 1.3, 0), 2, '8a1802', M=T(0, -1.12, .75)); [V.add(ico(r.uniform(.08, .2), 1), 2, r.choice(['e04a08', 'f0801a', 'b02a04']), M=T(r.uniform(-.55, .55), -1.2, .12 + r.uniform(0, .34))) for _ in range(26)]; [V.add(box(.06, .08, 1.35, 0), 4, '2e2a2e', M=T(-.5 + .25 * i, -1.3, .72)) for i in range(5)]; [V.add(box(1.3, .09, .07, 0), 4, '2e2a2e', M=T(0, -1.31, z)) for z in (.5, 1.05)]; V.add(box(2.0, .5, .34, .04), 0, '5a5054', M=T(0, -1.4, 1.68)); V.add(cyl(.5, .42, 1.4, 12), 0, '5a5054', M=T(.3, .2, 3.3)); V.add(cyl(.36, .36, .05, 12), 2, 'c03a06', M=T(.3, .2, 4.68))
     for s in (-1, 1): V.add(tube([(s * 1.2, -1.2, 3.2), (s * 1.9, -1.4, 3.7), (s * 1.8, -1.6, 4.7)], [.2, .14, .01], 8), 4, '3a3438', True)
     return V
 @vat
@@ -285,6 +285,8 @@ def mu():  # mũ sừng của Orc Chúa, tâm ở giữa đầu
     for i in range(5): a = -2.6 + i * .52; V.add(cyl(.05, .004, .26, 6), 4, 'c89838', M=T(.47 * math.cos(a), .47 * math.sin(a), .08))
     return V
 for i in range(4): VAT[f'khoi{i}'] = (lambda i=i: Vat().add(rock(71 + i, (.66, .56, .72), 11, 5, 320, [0, 4, 0, 6][i]), 0, 'ffffff', M=T(z=.5)))  # khối vách đẽo, cao 1
+for i in range(4): VAT[f'khoin{i}'] = (lambda i=i: Vat().add(rock(71 + i, (.66, .56, .72), 11, 4, 130, [0, 4, 0, 6][i]), 0, 'ffffff', M=T(z=.5)))  # bản nhẹ cho điện thoại
+for i in range(4): VAT[f'dan{i}'] = (lambda i=i: Vat().add(rock(11 + i, [(1, .8, .62), (.9, 1, .85), (1.25, .75, .5), (.8, .75, 1)][i], 13, 3, 80), 0, 'ffffff'))  # sỏi nhỏ
 @vat
 def gieng():  # giếng nước có mái
     V = Vat(); r = np.random.default_rng(9)
