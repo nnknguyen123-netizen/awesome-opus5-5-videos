@@ -15,7 +15,7 @@ T={'ignar':('Melee_2H_Idle',.4,(12,22,30),24,(1,.80,.62),(1,.35,.10),(1,.5,.2),(
  'roland':('Melee_Blocking',.4,(8,18,26),16,(1,.93,.82),(1,.7,.3),(.5,.65,1),('bui',(150,210,255)),{}),
  'finn':('Melee_2H_Attack_Stab',.7,(0,0,0),-35,(1,.94,.86),(1,.75,.5),(.7,.8,1),('bui',(170,215,255)),{}),
  'mira':('Throw',.45,(0,0,0),-16,(.95,1,.9),(.35,1,.3),(.6,.4,1),('bui',(110,255,150)),{}),
- 'tobin':('Ranged_2H_Aiming',.4,(0,0,0),30,(1,.92,.8),(1,.6,.25),(.9,.7,.4),('la',(40,110,220)),{})}[ten]
+ 'tobin':('Ranged_2H_Aiming',.4,(0,0,0),30,(1,.92,.8),(1,.6,.25),(.9,.7,.4),('la',(40,110,220)),{})}[ten.rstrip('35')]   # <tên>3: vũ khí thức tỉnh, <tên>5: cả giáp trụ thức tỉnh
 clip,giay,hat,goc,DC,VT,VP,HAT,them=T
 if 'DANG' in os.environ: clip,giay,goc=(lambda q:(q[0],float(q[1]),float(q[2])))(os.environ['DANG'].split(','))
 IG=ten=='ignar'; pre='ig' if IG else ten
@@ -34,10 +34,10 @@ for t,p,f,u in P:
     if t=='than': cao=p[:,1].max(); q=pre
     else: q=t
     o=luoi(t,B(p),f,u); b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b,verts=b.verts,dist=2e-4); b.to_mesh(o.data); b.free(); o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool)); o.rotation_euler=(0,0,math.radians(goc))
-    if t=='choang': m=mat(t,pre+'-vai.webp',pre+'-vainoi.jpg',pre+'-vaipbr.jpg',pre+'-vaisang.jpg',1.6,.9 if ten=='yselda' else 1.1,True)
+    if t=='choang': m=mat(t,pre+'-vai.webp',pre+'-vainoi.jpg',pre+'-vaipbr.jpg',pre+'-vaisang.jpg',1.6,.9 if ten.rstrip('5')=='yselda' else 1.1,True)
     elif t=='kiem': m=mat(t,'ig-kiem.jpg',None,None,'ig-kiemlua.jpg',1.6,1,met=.75,ro=.36)
     elif t=='than' and IG: m=mat(t,'ig-mau.jpg','ig-noi.jpg','ig-pbr.jpg','ig-lua.jpg',1.7,1.45)
-    else: m=mat(t,q+'-mau.jpg',q+'-noi.jpg',q+'-pbr.jpg',q+'-sang.jpg',.7 if ten=='yselda' else 1.5,{'yselda':.95,'seraphine':1.05}.get(ten,1.25))
+    else: m=mat(t,q+'-mau.jpg',q+'-noi.jpg',q+'-pbr.jpg',q+'-sang.jpg',.7 if ten.rstrip('5')=='yselda' else 1.5,{'yselda':.95,'seraphine':1.05}.get(ten.rstrip('5'),1.25))
     o.data.materials.append(m); HET.append(B(p)@np.array([[math.cos(math.radians(goc)),math.sin(math.radians(goc)),0],[-math.sin(math.radians(goc)),math.cos(math.radians(goc)),0],[0,0,1]]))
 def den(loc,tg,p,sz,c): l=bpy.data.lights.new('l','AREA'); l.energy=p; l.size=sz; l.color=c; o=bpy.data.objects.new('l',l); o.location=loc; o.rotation_euler=(Vector(tg)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o); o.visible_camera=False
 den((-2.0,-3.0,3.0),(0,0,1.2),230,1.2,[.5+.5*a for a in DC]); den((-2.6,2.0,2.4),(0,0,1.2),340,.9,VT); den((2.6,1.8,2.0),(0,0,1.2),310,1.0,VP); den((2.6,-2.8,.9),(0,0,1),22,2.4,VT)
@@ -50,7 +50,7 @@ for _ in range(6):   # tiến lại gần nhất mà cả người lẫn vũ kh�
 tg=Vector((xg,0,zc)); loc=Vector((xg,-xa,zc-cao*.10)); cam.location=loc; cam.rotation_euler=(tg-loc).to_track_quat('-Z','Y').to_euler()
 sc.render.engine='CYCLES'; sc.cycles.samples=SM; sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.render.film_transparent=True; sc.render.resolution_x=WD; sc.render.resolution_y=HT; sc.view_settings.view_transform='Khronos PBR Neutral'; sc.view_settings.exposure=.2; sc.render.image_settings.color_mode='RGBA'; tam=os.path.abspath(OUT)[:-4]+'_nguoi.png'; sc.render.filepath=tam; bpy.ops.render.render(write_still=True)
 # ghép: nền làm mờ nhẹ theo chiều sâu, quầng sáng sau lưng, hạt trước và sau, tối góc
-F=cv2.imread(tam,-1).astype('f4')/255; A=F[...,3:]; bg=cv2.imread(f'{NEN}/n_{ten}.png').astype('f4')/255; h0,w0=bg.shape[:2]; s=max(WD/w0,HT/h0); bg=cv2.resize(bg,(round(w0*s),round(h0*s)),interpolation=cv2.INTER_CUBIC); y0=(bg.shape[0]-HT)//2; x0=(bg.shape[1]-WD)//2; bg=bg[y0:y0+HT,x0:x0+WD].clip(0,1); bg=cv2.GaussianBlur(bg,(0,0),WD/420)
+F=cv2.imread(tam,-1).astype('f4')/255; A=F[...,3:]; bg=cv2.imread(f'{NEN}/n_{ten.rstrip('35')}.png').astype('f4')/255; h0,w0=bg.shape[:2]; s=max(WD/w0,HT/h0); bg=cv2.resize(bg,(round(w0*s),round(h0*s)),interpolation=cv2.INTER_CUBIC); y0=(bg.shape[0]-HT)//2; x0=(bg.shape[1]-WD)//2; bg=bg[y0:y0+HT,x0:x0+WD].clip(0,1); bg=cv2.GaussianBlur(bg,(0,0),WD/420)
 Y,X=np.mgrid[:HT,:WD].astype('f4'); r=np.hypot((X-WD/2)/(WD*.5),(Y-HT*.42)/(HT*.46)); vt=np.array(VT[::-1],'f4'); bg=bg*(.86+.0*r[...,None])+vt*(np.exp(-r**2*2.2)*.16)[...,None]
 rng=np.random.default_rng(3)
 def hatve(n,lon,mo):
