@@ -66,6 +66,10 @@ def main(ten):
         S=J['upperarm.'+q]; d,_=segd(v,S,J['lowerarm.'+q]); o=(g==0)*np.maximum(ss(sh-.05,sh+.01,y)*ss(.10*BW,.15*BW,x*s)*ss(.42*BW,.36*BW,x*s),ss(.085,.105,d)*ss(sh-.15,sh-.10,y)*ss(.16*BW,.2*BW,x*s)); M=mix(M,o,.5*E('upperarm.'+q)+.5*E('chest'))
         d,_=segd(v,J['lowerarm.'+q],J['wrist.'+q]); o=(g==0)*(x*s>.3*BW)*ss(.05,.075,d)*ss(J['lowerarm.'+q][1]+.10,J['lowerarm.'+q][1]+.05,y)*ss(J['wrist.'+q][1]-.02,J['wrist.'+q][1]+.02,y); M=mix(M,o,E('lowerarm.'+q))
     kn=J['lowerleg.l'][1]; yk=(hp+.07-y)/max(hp-kn,.2)*1.25; out=np.minimum(*[segd(v,J['upperleg.'+q],J['lowerleg.'+q])[0] for q in 'lr']); wx=J['wrist.l'][0]-.10; sk=(np.abs(x)<max(.30,J['upperleg.l'][0]+.17))*ss(hp+.09,hp+.05,y)*ss(kn+.05,kn+.12,y)*(M[:,[ix(a+'.'+q) for a in('hand','lowerarm','wrist') for q in 'lr']].sum(1)<.3); o=sk*ss(.085,.108,out); t=np.clip(yk,0,1.1); sd=ss(-.09,.09,x); mid=ss(.15,.1,np.abs(x)); lk=t*(.66-.24*mid)*(1-(.6 if ck else .3)*ss(.02,-.08,v[:,2]-zt)); Q=np.zeros_like(M); Q[:,ix('hips')]=1-lk; Q[:,ix('upperleg.l')]=lk*sd; Q[:,ix('upperleg.r')]=lk*(1-sd); M=mix(M,o,Q); M=smooth(M,5); k=hd&(y>yn+.09); M[k]=E('head')
+    # mép nối đầu với thân: hai bên mép cùng trọng số để quay đầu không hở. Mảng giáp vai nằm trong khối đầu đi theo vai
+    B_=np.where((g!=2)&(np.abs(y-yn)<.03))[0]
+    if len(B_) and hd.any():
+        d_,j_=cKDTree(v[B_]).query(v[hd],k=6); q_=1/(d_+.004)**2; q_/=q_.sum(1,keepdims=True); T_=(M[B_][j_]*q_[...,None]).sum(1); vai=ss(.13*max(BW,1),.17*max(BW,1),np.abs(x[hd]))*ss(E_+.01,E_-.03,y[hd]); o=np.maximum(ss(yn+.07,yn+.008,y[hd]),vai); M[hd]=M[hd]*(1-o[:,None])+T_*o[:,None]
     # ---------- bàn tay nắm quanh cán ----------
     v2,n2=v.copy(),n.copy(); nam=kc.get('nam',{'l':1,'r':1})
     for q,sg in(('l',1),('r',-1)):
