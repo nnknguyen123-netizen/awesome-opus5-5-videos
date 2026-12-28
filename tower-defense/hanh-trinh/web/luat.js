@@ -42,7 +42,7 @@ export const FOE = {
   golem: { name: 'Golem Đền Cổ', hp: 2500, v: .6, gold: 80, hit: 4, per: 6, boss: 1, giap: .35, ta: 'Da đá dày, đập đất choáng mọi tướng đứng gần' },
   moc: { name: 'Mộc Tinh', hp: 2700, v: .62, gold: 0, hit: 4, per: 6, boss: 1, khang: .25, ta: 'Rễ trói tướng rồi hút máu để hồi sức' },
   tuky: { name: 'Tử Kỵ Sĩ', hp: 2900, v: .78, gold: 80, hit: 4, per: 6, boss: 1, ta: 'Chém sóng băng và gọi thêm quân' },
-  quy: { name: 'Quỷ Lò Rèn', hp: 4300, v: .66, gold: 0, hit: 5, per: 6, boss: 1, khang: .2, ta: 'Nện búa, dung nham phun dưới hai bệ một lúc' },
+  quy: { name: 'Quỷ Lò Rèn', hp: 3500, v: .66, gold: 0, hit: 5, per: 6, boss: 1, khang: .2, ta: 'Nện búa, dung nham phun dưới hai bệ một lúc' },
   bang: { name: 'Băng Long', hp: 4300, v: 1, gold: 0, hit: 4, per: 7, boss: 1, bay: 1, ta: 'Phun băng, khóa cứng tướng' },
   rong: { name: 'Rồng Đỏ', hp: 5600, v: 1, gold: 0, hit: 4, per: 7, boss: 1, bay: 1, ta: 'Trùm cuối, phun lửa' }
 };
