@@ -1,5 +1,5 @@
 # python xuong2.py <tên>: gắn xương KayKit, trọng số, nắm tay, áo choàng, vũ khí → t/<tên>/<tên>.{json,bin}
-import os,sys,json,re; os.chdir('/hy'); sys.path[:0]=['chay','../tuong']
+import os,sys,json,re; os.chdir('/tmp/claude-0/s/382149440108/scratchpad/hy'); sys.path[:0]=['chay','../tuong']
 import numpy as np,cv2; from pose import load,pose; from ve import KIEU
 from scipy import ndimage as nd; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra; from scipy.spatial import cKDTree
 A=lambda *a:np.array(a,float); L=lambda x:np.linalg.norm(x,axis=-1,keepdims=True); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
@@ -74,8 +74,10 @@ def main(ten):
     v2,n2=v.copy(),n.copy(); nam=kc.get('nam',{'l':1,'r':1})
     for q,sg in(('l',1),('r',-1)):
         if not nam.get(q): continue
-        w=J['wrist.'+q]; a=J['hand.'+q]-w; a/=np.linalg.norm(a); t=(v2-w)@a; r=v2-w-t[:,None]*a; near=(v2[:,0]*sg>w[0]*sg-.10)&(np.linalg.norm(r,axis=1)<.16)&(v2[:,1]<w[1]+.06); tm=t[near].max(); th=ss(0,.05,t)*near*np.pi/2*sg; c,s=np.cos(th)[:,None],np.sin(th)[:,None]; f=lambda x:x*c+np.cross(a,x)*s+a*((x@a)[:,None])*(1-c); v2=w+t[:,None]*a+f(r); n2=f(n2)
-        pn=R['hand.'+q]@A(0,0,-1); ax=np.cross(a,pn); k=.085; t=(v2-w)@a; mm=near&(t>k); d=t-k; ang=np.clip(d/max(tm-k,.05)*2.7,0,2.75); rc=.034; o=w+a*k; h=(v2-o)@pn; z=(v2-o)@ax; rad=np.maximum(rc-h,.012); co,si=np.cos(ang),np.sin(ang); nv=o+pn*rc+z[:,None]*ax+rad[:,None]*(-co[:,None]*pn+si[:,None]*a); nx,ny,nz=n2@pn,n2@a,n2@ax; nn=(ny*co-nx*si)[:,None]*a+(ny*si+nx*co)[:,None]*pn+nz[:,None]*ax; v2[mm]=nv[mm]; n2[mm]=nn[mm]
+        w=J['wrist.'+q]; a=J['hand.'+q]-w; a/=np.linalg.norm(a); t=(v2-w)@a; r=v2-w-t[:,None]*a; near=(v2[:,0]*sg>w[0]*sg-.10)&(np.linalg.norm(r,axis=1)<.16)&(v2[:,1]<w[1]+.06); kv=(np.linalg.norm(r,axis=1)<.36)&(t>-.02)&(v2[:,1]<w[1]+.06)&(M[:,[ix('hand.'+q),ix('wrist.'+q)]].sum(1)>.02); near|=kv&(M[:,[ix('hand.'+q),ix('wrist.'+q)]].sum(1)>.5)   # ngón cái to vượt bán kính vẫn phải xoay cùng bàn tay
+        for _ in range(8): e_=near[F].any(1); near[np.unique(F[e_])]|=kv[np.unique(F[e_])]
+        tm=t[near].max(); th=ss(0,.05,t)*near*np.pi/2*sg; c,s=np.cos(th)[:,None],np.sin(th)[:,None]; f=lambda x:x*c+np.cross(a,x)*s+a*((x@a)[:,None])*(1-c); v2=w+t[:,None]*a+f(r); n2=f(n2)
+        pn=R['hand.'+q]@A(0,0,-1); ax=np.cross(a,pn); k=.085; t=(v2-w)@a; mm=near&(t>k); d=t-k; ang=np.clip(d/max(tm-k,.05)*2.7,0,2.75); rc=.034; o=w+a*k; h=(v2-o)@pn; z=(v2-o)@ax; rad=np.maximum(rc-h,.012); co,si=np.cos(ang),np.sin(ang); nv=o+pn*rc+z[:,None]*ax+rad[:,None]*(-co[:,None]*pn+si[:,None]*a); nx,ny,nz=n2@pn,n2@a,n2@ax; nn=(ny*co-nx*si)[:,None]*a+(ny*si+nx*co)[:,None]*pn+nz[:,None]*ax; cai=ss(.012,.045,h)*ss(.10,.05,d); cai=smooth(cai[:,None],3)[:,0][:,None]; nv=nv*(1-cai)+(v2+pn*.004)*cai; nn=nn*(1-cai)+n2*cai; nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-6); v2[mm]=nv[mm]; n2[mm]=nn[mm]
     out=[b'']; info=[]
     def part(name,v,n,f,M,**x):
         o=np.argsort(-M,1)[:,:4]; w=np.take_along_axis(M,o,1); w=w/w.sum(1,keepdims=True); b=np.floor(w*255).astype(int); b[:,0]+=255-b.sum(1); d={'ten':name}; arr=dict(p=v.astype('<f4'),n=(np.c_[n/np.maximum(L(n),1e-6),np.zeros(len(n))]*127).round().astype('i1'),i=o.astype('u1'),w=b.astype('u1'),f=f.astype('<u4').ravel(),**x)

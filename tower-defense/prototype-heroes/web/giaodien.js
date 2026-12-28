@@ -22,6 +22,10 @@ async function pick(id, sao) { cur = id; xemSao = Stage.dangSao(sao || st.own[id
 const setClose = v => { close = v; $('near').textContent = v ? 'Xem trận' : 'Xem gần'; Stage.mode(v ? 'view' : 'fight'); };
 $('list').onclick = e => { const c = e.target.closest('.card'); if (c && !busy) { pick(c.dataset.id); $('list').querySelector(`[data-id=${c.dataset.id}]`)?.focus({ preventScroll: true }); } };
 $('skill').onclick = () => { if (Stage.busy()) return; setClose(false); Stage.skill(); }; $('hit').onclick = () => { if (Stage.busy()) return; setClose(false); Stage.attack(); }; $('near').onclick = () => setClose(!close); $('dang').onclick = e => { const b = e.target.closest('button'); if (b && !busy) pick(cur, +b.dataset.s); };
+const anhTranh = () => `anh/tranh-${cur}${xemSao === 5 ? 5 : ''}.jpg`;
+function moTranh() { if (busy) return; const h = HERO[cur]; $('tranh').style.setProperty('--k', INK[rk(cur)]); $('tranh').style.setProperty('--ks', '#ffd45a'); $('trk').textContent = rk(cur); $('tten').textContent = `${h.name}, ${h.title}`; $('timg').alt = `Tranh ${h.name}`; $('timg').src = anhTranh(); $('tranh').hidden = false; $('dong').focus({ preventScroll: true }); }
+const dongTranh = () => { if ($('tranh').hidden) return; $('tranh').hidden = true; $('xt').focus({ preventScroll: true }); };
+$('xt').onclick = moTranh; $('dong').onclick = dongTranh; $('tranh').onclick = e => { if (e.target === $('tranh')) dongTranh(); }; addEventListener('keydown', e => { if (e.key === 'Escape') dongTranh(); });
 const tab = n => { for (const i of [1, 2]) { $('t' + i).setAttribute('aria-selected', i === n); $('p' + i).hidden = i !== n; } }; $('t1').onclick = () => tab(1); $('t2').onclick = () => tab(2);
 $('more').onclick = () => { st.gems += 3000; save(); draw(); };
 $('get').onclick = () => { const g = G.redeem(st, cur); if (g) { save(); reveal([g]); } };
