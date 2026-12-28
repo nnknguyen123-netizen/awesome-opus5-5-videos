@@ -8,7 +8,17 @@ K={'volkar':dict(toi=(9,14,46),sang=(34,58,150),vien=(38,44,66),chi=(196,206,222
    'seraphine':dict(toi=(176,160,132),sang=(252,246,232),vien=(232,214,176),chi=(224,170,62),em=None,hoa='mattroi',mep='cong',dai=.12,rong=1.12,xe=(.52,1.24)),
    'vesna':dict(toi=(9,7,14),sang=(38,24,54),vien=(26,16,38),chi=(120,86,170),em=(150,80,255),hoa=None,mep='rach',dai=.42,rong=1.05),
    'chua':dict(toi=(40,6,6),sang=(128,22,14),vien=(60,44,32),chi=(150,110,60),em=None,hoa=None,mep='rach',dai=.30,rong=1.),
-   'tuky':dict(toi=(6,10,22),sang=(26,44,84),vien=(24,30,44),chi=(120,150,190),em=(90,190,255),hoa=None,mep='rach',dai=.22,rong=1.)}[id_]
+   'tuky':dict(toi=(6,10,22),sang=(26,44,84),vien=(24,30,44),chi=(120,150,190),em=(90,190,255),hoa=None,mep='rach',dai=.22,rong=1.),
+   # bộ thức tỉnh 5 sao
+   'ignar5':dict(toi=(44,5,5),sang=(158,22,12),vien=(26,16,14),chi=(236,140,40),em=(255,120,30),hoa=None,mep='rach',dai=.16,rong=1.1),
+   'volkar5':dict(toi=(6,10,40),sang=(26,48,150),vien=(60,44,20),chi=(236,190,84),em=(80,180,255),hoa='set',mep='nhon',dai=.13,rong=1.12),
+   'roland5':dict(toi=(8,20,84),sang=(30,74,200),vien=(96,66,18),chi=(248,200,90),em=None,hoa='sutu',mep='nhon',dai=.15,rong=1.12),
+   'yselda5':dict(toi=(10,30,92),sang=(52,120,214),vien=(150,190,226),chi=(232,244,255),em=(120,220,255),hoa='tuyet',mep='bang',dai=.10,rong=1.2,xe=(.50,1.06)),
+   'seraphine5':dict(toi=(186,168,132),sang=(255,250,236),vien=(206,150,50),chi=(255,232,160),em=None,hoa='mattroi',mep='cong',dai=.09,rong=1.2,xe=(.52,1.24)),
+   'vesna5':dict(toi=(10,6,20),sang=(62,26,104),vien=(20,14,30),chi=(180,140,240),em=(170,90,255),hoa=None,mep='rach',dai=.24,rong=1.15),
+   'torvald5':dict(toi=(38,14,8),sang=(118,44,22),vien=(50,34,20),chi=(214,160,70),em=None,hoa=None,mep='rach',dai=.34,rong=1.),
+   'elara5':dict(toi=(6,34,18),sang=(26,118,58),vien=(90,70,22),chi=(236,204,104),em=None,hoa=None,mep='cong',dai=.30,rong=1.02),
+   'finn5':dict(toi=(44,5,6),sang=(162,22,20),vien=(86,58,18),chi=(244,190,80),em=None,hoa=None,mep='nhon',dai=.26,rong=1.02)}[id_]
 m,P=doc(id_); than=P[0][1]; X=xuong(m); names=[b['name'] for b in m['bones']]; ix=names.index; v=than['p'].astype(float); f=than['f']; UA=X['upperarml'][:3,3]; CH=X['chest'][:3,3]; bw=UA[0]/.212; SHY=UA[1]
 import bpy; from mathutils.bvhtree import BVHTree
 bvh=BVHTree.FromPolygons(B(v).tolist(),f.tolist()); XM=.262*bw*K['rong']

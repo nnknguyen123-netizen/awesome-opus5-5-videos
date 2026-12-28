@@ -16,6 +16,8 @@ const fxMat = (m, MV = MATV) => { m.onBeforeCompile = s => { Object.assign(s.uni
 const texs = async (p, sg = 1, khe = 0) => { const [map, nm, pbr, lua] = await Promise.all([texT(p + '-mau.jpg', 1), texT(p + '-noi.jpg'), texT(p + '-pbr.jpg'), sg ? texT(p + '-sang.jpg', 1) : null]); return new T.MeshStandardMaterial({ map, normalMap: nm, roughnessMap: pbr, metalnessMap: pbr, ...(khe && { aoMap: pbr }), roughness: 1, metalness: 1, ...(lua && { emissiveMap: lua, emissive: '#ffffff', emissiveIntensity: 1.6 }), envMapIntensity: 1.15, side: T.DoubleSide, color: new T.Color(1.35, 1.33, 1.33) }); };
 // áo choàng mô phỏng bằng Blender: ảnh màu có độ trong, vân nổi, nhám, kim loại, bóng nếp và phần tự sáng
 const vaiMat = async p => { const [map, nm, pbr, em] = await Promise.all([texT(p + '-vai.webp', 1), texT(p + '-vainoi.jpg'), texT(p + '-vaipbr.jpg'), texT(p + '-vaisang.jpg', 1)]); return new T.MeshStandardMaterial({ map, alphaTest: .5, normalMap: nm, roughnessMap: pbr, metalnessMap: pbr, aoMap: pbr, roughness: 1, metalness: 1, emissiveMap: em, emissive: '#ffffff', emissiveIntensity: 1.5, side: T.DoubleSide, envMapIntensity: 1 }); };
+// thay vũ khí thường bằng vũ khí thức tỉnh, giữ nguyên thân, xương và áo choàng
+export async function doiVuKhi(id, m, get) { const [w, b] = await Promise.all([get(id + '3.json', 'json'), get(id + '3.bin', 'arrayBuffer')]); m.parts = m.parts.filter(q => q.ten === 'than' || q.ten === 'choang').concat(w.parts.map(q => ({ ...q, bin: b }))); }
 export async function load3D(id, m, bin, MV) {
   const vai = m.parts.some(q => q.ten === 'choang' && q.u), M = { choang: vai ? await vaiMat(id === 'ignar' ? 'ig' : id) : new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: T.DoubleSide, envMapIntensity: .8 }) };
   if (id === 'ignar') { const [map, nm, pbr, lua, km, ke] = await Promise.all([texT('ig-mau.jpg', 1), texT('ig-noi.jpg'), texT('ig-pbr.jpg'), texT('ig-lua.jpg', 1), texT('ig-kiem.jpg', 1), texT('ig-kiemlua.jpg', 1)]);
@@ -25,7 +27,7 @@ export async function load3D(id, m, bin, MV) {
   const tao = () => {
   const bones = m.bones.map(b => { const o = new T.Bone(); o.name = b.name; o.position.fromArray(b.t); o.quaternion.fromArray(b.r); return o; }); m.bones.forEach((b, i) => b.parent >= 0 && bones[b.parent].add(bones[i]));
   const grp = new T.Group(), root = bones[m.bones.findIndex(b => b.parent < 0)]; let body, sk;
-  for (const q of m.parts) { const at = (k, C) => new C(bin, q[k][0], q[k][1]), g = luoi[q.ten + q.p[0]] ??= new T.BufferGeometry(), A = T.BufferAttribute; if (!g.index) { g.setAttribute('position', new A(at('p', Float32Array), 3)); g.setAttribute('normal', new A(at('n', Int8Array), 4, true)); if (q.u) g.setAttribute('uv', new A(at('u', Uint16Array), 2, true)); if (q.c) g.setAttribute('color', new A(at('c', Uint8Array), 4, true)); g.setAttribute('skinIndex', new A(at('i', Uint8Array), 4)); g.setAttribute('skinWeight', new A(at('w', Uint8Array), 4, true)); g.setIndex(new A(at('f', Uint32Array), 1)); }
+  for (const q of m.parts) { const at = (k, C) => new C(q.bin || bin, q[k][0], q[k][1]), g = luoi[q.ten + q.p[0]] ??= new T.BufferGeometry(), A = T.BufferAttribute; if (!g.index) { g.setAttribute('position', new A(at('p', Float32Array), 3)); g.setAttribute('normal', new A(at('n', Int8Array), 4, true)); if (q.u) g.setAttribute('uv', new A(at('u', Uint16Array), 2, true)); if (q.c) g.setAttribute('color', new A(at('c', Uint8Array), 4, true)); g.setAttribute('skinIndex', new A(at('i', Uint8Array), 4)); g.setAttribute('skinWeight', new A(at('w', Uint8Array), 4, true)); g.setIndex(new A(at('f', Uint32Array), 1)); }
     const o = new T.SkinnedMesh(g, M[q.ten]); o.name = q.ten; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; grp.add(o); if (!body) { body = o; o.add(root); o.updateMatrixWorld(true); sk = new T.Skeleton(bones); } o.bind(sk, new T.Matrix4()); }
   return { grp, body, bones }; };
   return { ...tao(), tao };
@@ -122,13 +124,19 @@ const CAST = {
     untrap: (h, e) => { const t = h.trap?.[e.key]; if (t) { drop(t.g); delete h.trap[e.key]; } } }
 };
 let clipP; const clipsOf = () => clipP ??= Promise.all(['general', 'combat-melee', 'combat-ranged', 'movement-basic'].map(n => new GLTFLoader().loadAsync('rig-medium-' + n + '.glb'))).then(L => { const C = {}; for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); C[a.name] = a; } return C; });
-const cache = {}; export const loadHero = (id, get) => cache[id] ??= build(id, get).catch(e => { delete cache[id]; throw e; });
-async function build(id, get) {
-  const [m, bin, raw] = await Promise.all([get(id + '.json', 'json'), get(id + '.bin', 'arrayBuffer'), clipsOf()]), M = MOVE[id], cao = KIEU[id]?.cao || 1;
-  const { grp, body, bones } = await load3D(id, m, bin), N = {}; bones.forEach(b => N[b.name] = b); const mix = new T.AnimationMixer(body), clips = {}; grp.scale.setScalar(SC * cao); grp.visible = false; S.add(grp);
+// ba dạng theo sao: 1 và 2 sao đồ thường, 3 và 4 sao đổi vũ khí thức tỉnh (<tên>3), 5 sao đổi cả giáp trụ (<tên>5)
+export const dangSao = n => n >= 5 ? 5 : n >= 3 ? 3 : 1;
+const cache = {}; export const loadHero = (id, get, sao = 1) => { const d = dangSao(sao), k = id + d; return cache[k] ??= build(id, get, d).catch(e => { delete cache[k]; throw e; }); };
+// hào quang: 3 sao có tia sáng bám vũ khí, 5 sao thêm vòng sáng dưới chân và bụi sáng bay lên quanh người
+function hao(h, c, dt) { h.ht = (h.ht || 0) + dt; const p = h.grp.position; if (h.ht < (h.dang === 5 ? .11 : .2)) return; h.ht = 0; const w = h.tip(.2 + Math.random() * .75, rv(.05)); emit(w, V(rv(.15), .5, rv(.15)), { T: .55, k: .13, c, gr: -.5, o: .9 });
+  if (h.dang === 5) { const a = Math.random() * 6.283, r = .55 + Math.random() * .25; emit(V(p.x + Math.cos(a) * r, p.y + .1 + Math.random() * .5, p.z + Math.sin(a) * r), V(-Math.sin(a) * .5, .9 + Math.random() * .6, Math.cos(a) * .5), { T: 1.1, k: .12, c, gr: -.3, o: .85 }); if ((h.hv = (h.hv || 0) + 1) % 14 === 0) flat(V(p.x, p.y + .04, p.z), 1.15, 1.35, 1.7, c, .5, runeT, .5); } }
+async function build(id, get, dang) {
+  const tep = dang === 5 ? id + '5' : id;
+  const [m, bin, raw] = await Promise.all([get(tep + '.json', 'json'), get(tep + '.bin', 'arrayBuffer'), clipsOf()]), M = MOVE[id], cao = KIEU[id]?.cao || 1; if (dang === 3) await doiVuKhi(id, m, get);
+  const { grp, body, bones } = await load3D(tep, m, bin), N = {}; bones.forEach(b => N[b.name] = b); const mix = new T.AnimationMixer(body), clips = {}; grp.scale.setScalar(SC * cao); grp.visible = false; S.add(grp);
   const clip = n => clips[n] ??= (() => { const c = raw[n].clone(); for (const t of c.tracks) if (t.name === 'hips.position') { t.values = Float32Array.from(t.values); for (let i = 0; i < t.values.length; i++) t.values[i] *= m.hr; } return c; })();
   const ch = N.cape1 ? ['cape1', 'cape2', 'cape3'].map((n, i, L) => { const r = i < 2 ? N[L[i + 1]].position.clone() : V(0, -.3, -.04); return { b: N[n], len: r.length() * SC * cao, dir: r.clone().normalize(), p: null, o: null, col: .13 + i * .035 }; }) : [];
-  const h = { id, D: { ...M }, grp, body, N, mix, ch, cur: null, floor: PADY, yaw: 0, wantYaw: 0, busy: 0, staffW: M.staff ? 1 : 0, draw: 0 };
+  const h = { id, dang, D: { ...M }, grp, body, N, mix, ch, cur: null, floor: PADY, yaw: 0, wantYaw: 0, busy: 0, staffW: M.staff ? 1 : 0, draw: 0 };
   if (M.bow) { h.str = new T.Line(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3)), new T.LineBasicMaterial({ color: '#efe6d0' })); h.str.frustumCulled = false; S.add(h.str); h.str.visible = false; h.span = KIEU.elara?.day || .6; }
   const play = h.play = (n, o = {}) => { const a = mix.clipAction(clip(n)); a.paused = false; a.reset(); a.setLoop(o.once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = !!o.once; a.timeScale = o.ts || 1; a.time = o.from || 0; if (h.cur && h.cur !== a) { h.cur.fadeOut(o.f ?? .18); a.fadeIn(o.f ?? .18); } else a.setEffectiveWeight(1); a.play(); h.cur = a; h.name = n; return a; };
   h.tip = (y, x = 0) => N.handslotr.localToWorld(KIEU[id]?.nong ? V(y, x, 0) : V(x, y * (KIEU[id]?.tip || 1), 0)); const dur = n => clip(n).duration; let t = Math.random() * 9;
@@ -150,7 +158,7 @@ async function build(id, get) {
     if (h.pop != null && h.pop < 1) { h.pop = Math.min(1, h.pop + dt * 3.2); grp.scale.setScalar(SC * cao * (1 - (1 - h.pop) ** 3 + .12 * Math.sin(h.pop * Math.PI))); }
     if (h.down && H.stun < .8 && h.down === 1) { h.down = 2; const a = h.cur; a.paused = false; a.enabled = true; a.setLoop(T.LoopOnce); a.time = Math.min(a.time, dur('Death_A') - .01); a.timeScale = -dur('Death_A') / .8; a.play(); } if (h.down && H.stun <= 0) { h.down = 0; h.busy = 0; }
     if (h.str) h.str.visible = grp.visible; h.busy -= dt; if (h.busy <= 0 && !h.down && h.name !== M.idle) { play(M.idle, { f: .25 }); h.wantStaff = 1; aimRoad(); } if (M.staff) h.staffW += ((h.wantStaff ?? 1) - h.staffW) * Math.min(1, dt * 9);
-    let d = h.wantYaw - h.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); h.yaw += d * Math.min(1, dt * 12); grp.rotation.y = h.yaw; mix.update(dt); physics(h, dt, t); };
+    let d = h.wantYaw - h.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); h.yaw += d * Math.min(1, dt * 12); grp.rotation.y = h.yaw; mix.update(dt); physics(h, dt, t); if (dang > 1 && grp.visible) hao(h, M.c, dt); };
   h.cheer = () => play('Jump_Full_Short', { once: 1 }); h.hide = () => { grp.visible = false; if (h.str) h.str.visible = false; h.over = null; for (const G of h.ice || []) drop(G); h.ice = []; for (const k in h.trap || {}) drop(h.trap[k].g); h.trap = {}; h.down = 0; };
   h.pad = 2; return h;
 }

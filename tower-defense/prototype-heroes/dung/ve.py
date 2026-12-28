@@ -26,3 +26,20 @@ KIEU.update({
  'tuky':dict(vang=0,thep=.75,sang=[(92,118,105,175)],choang=((6,14,34),(28,58,110),1,1.0),vk=[('v_tuky','r',2.0,.30,_d,_d)]),
  'quy':dict(vang=0,thep=.7,sang=[(3,28,190,185)],vk=[('v_quy','r',1.75,.28,_d,_d)]),
 })
+# dạng thức tỉnh 5 sao: thân mới <tên>5, vũ khí v5_*. Số đo vũ khí theo bản thường, to hơn một chút
+_V=lambda k,f=1.12:[(('v5_'+a.split('_')[1]),q,round(l*f,3),g,x,o) for a,q,l,g,x,o in KIEU[k]['vk']]
+KIEU.update({
+ 'ignar5':dict(vang=.8,thep=.45,sang=[(4,24,190,190)],choang=((60,8,6),(170,26,16),1,1.0),vk=[('v5_ignar','r',2.1,.16,_d,_d)]),
+ 'volkar5':dict(vang=.8,thep=.7,sang=[(88,118,130,180)],choang=((8,12,46),(30,52,150),0,1.0),nam=_r,vk=_V('volkar')),
+ 'seraphine5':dict(vang=.85,thep=.5,sang=[(95,125,150,140)],choang=((150,140,120),(250,244,230),0,1.0),nam=_r,vk=_V('seraphine')),
+ 'yselda5':dict(vang=0,thep=.65,sang=[(88,112,140,200)],choang=((12,34,96),(60,130,220),0,1.0),nam=_r,vk=_V('yselda')),
+ 'vesna5':dict(vang=0,thep=.6,sang=[(125,155,120,160)],choang=((14,8,24),(70,34,110),1,.9),vk=_V('vesna',1.2)),
+ 'torvald5':dict(vang=.8,thep=.65,sang=[(4,22,190,200)],choang=((40,20,10),(110,60,30),1,.8),vk=_V('torvald')),
+ 'borin5':dict(vang=.8,thep=.6,sang=[(6,24,200,215)],vk=_V('borin')),
+ 'elara5':dict(vang=.8,thep=.3,sang=[(45,85,150,170)],choang=((8,40,20),(30,120,60),0,.9),vk=_V('elara',1.1)),
+ 'roland5':dict(vang=.85,thep=.8,sang=[(92,118,190,215)],choang=((14,30,88),(44,88,190),0,1.0),vk=_V('roland')),
+ 'finn5':dict(vang=.85,thep=.7,sang=[],choang=((60,8,8),(170,26,20),0,.9),vk=_V('finn',1.08)),
+ 'mira5':dict(vang=.8,thep=.2,sang=[(38,80,140,150)],nam=_r,vk=_V('mira',1.2)),
+ 'tobin5':dict(vang=.6,thep=.6,sang=[(10,26,200,215)],vk=_V('tobin')),
+})
+
