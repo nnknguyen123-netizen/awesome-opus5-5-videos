@@ -76,3 +76,10 @@ test('tháp: đội khởi đầu leo được một đoạn rồi dừng, thư�
 test('tháp: đủ tranh cho từng phép', () => { for (const f of ['thap.jpg', ...Object.keys(TH.PHEP).map(k => `phep-${k}.jpg`)]) assert(fs.existsSync(new URL('./web/' + f, import.meta.url)), f); });
 test('tháp: tầng kéo quá lâu thì quái nổi điên', () => { const S = thapGia({}, 'finn', 'orc', 1, 1e9); S.tw = 0; S.foes[0].hold = 1e9; const E = chayT(S, 101); assert(E.some(e => e.e === 'dien')); });
 test('tháp không đổi luật của ải thường', () => { L.taoThap(DAU, {}, 3); L.setMap(2); assert(!L.MAP.thap); assert.equal(L.WAVES, AI[2].dot); assert.equal(L.upCost({ id: 'finn', lv: 4 }), null); });
+
+// ---------- chạy mượt ----------
+const NHE = await import('./web/nhe.js');
+test('mọi tướng, quái có hai mức chi tiết nhẹ, chỉ số đỉnh hợp lệ', () => { const W = new URL('./web/', import.meta.url); let n = 0; for (const f of fs.readdirSync(W).filter(f => f.endsWith('.json'))) { const m = JSON.parse(fs.readFileSync(new URL(f, W))), P = f === 'orc.json' ? [m.info] : m.parts; if (!P?.[0]?.f) continue; const b = fs.readFileSync(new URL(f.replace('.json', '.bin'), W)), B = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+  for (const q of P) { const { chi, muc } = NHE.noiMuc(B, q.f, q.l); assert.equal(muc.length, 3, f); assert(muc[0][1] === q.f[1] && muc[1][1] < muc[0][1] * .7 && muc[2][1] < muc[1][1] * .5 && muc[2][1] > 0, f + muc); let max = 0; for (const x of chi.array) if (x > max) max = x; assert(max < q.p[1] / 3 && muc.every(k => k[1] % 3 === 0), f); n++; } } assert(n > 90, '' + n); });
+test('tự chỉnh: giữ cách có ích, trả lại cách vô ích, máy nhanh thì để yên', () => { const chay = (f, s = 60) => { const on = new Set(), t = NHE.tuChinh([0, 1, 2].map(i => [() => on.add(i), () => on.delete(i)])); for (let x = 0; x < s;) { const d = f(on); t.nhip(d); x += d; } return [...on].join(); };
+  assert.equal(chay(() => 1 / 60), ''); assert.equal(chay(() => 1 / 30), '', 'máy bị khóa 30 khung thì không làm xấu hình'); assert.equal(chay(on => on.has(1) ? 1 / 58 : 1 / 32), '1'); assert.equal(chay(on => .05 - on.size * .008), '0,1,2'); });

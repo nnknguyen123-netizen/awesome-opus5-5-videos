@@ -1,4 +1,4 @@
-import { T, cv, R, S, S as S3, cam, sun, pads, gate, dung, vatSan, vat, canhUpd, TROI, PADY } from './canh.js';
+import { T, cv, R, S, S as S3, cam, sun, pads, gate, dung, vatSan, vat, canhUpd, TROI, PADY, bong, thuaCo } from './canh.js'; import { tuChinh } from './nhe.js';
 import { VUNG, AI, LOAI } from './ban.js';
 import * as L from './luat.js'; import { PHEP, KHU, khu, vungKhu, quaiKhu, TRUMK, thuongTang } from './thap.js';
 import { updateFx, num, KH, Q as FXQ, V, burst, dust, clamp, emit, rv, flat, pillar, flashL, tick, fly, after } from './hieuung.js';
@@ -166,8 +166,12 @@ function buoc(dt) { dauHieu(dt);
   if (playing) { L.step(G, dt); const E = G.ev; G.ev = []; for (const e of E) { const H = e.h && L.find(G, e.h); if (H) heroes[e.h].on(e, G, foe, H); else if (e.e === 'untrap') heroes.tobin?.on(e, G, foe, { pad: 2 }); EV[e.e]?.(e); if (e.e === 'rland') rong?.land(); } }
   for (const H of G.heroes) heroes[H.id].update(dt, H, L.heroPos(H)); orc.update(dt); for (const k in trum) trum[k].update(dt); rong?.update(dt); for (const p of phi) p.update(dt); updateFx(dt);
 }
-// tự giảm độ nét khi máy yếu
-let slow = 0, lvq = 0; function pace(dt) { slow += ((dt > .028 ? 1 : 0) - slow) * .02; if (slow > .6 && lvq < 3) { lvq++; slow = 0; if (lvq === 1) R.setPixelRatio(Math.min(pr0, 1.25)); if (lvq === 2) { R.setPixelRatio(1); FXQ.lite = .5; } if (lvq === 3) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; R.setPixelRatio(.8); } } }
-function frame(dt) { if (LE.on) return LE.khung(dt); if (!playing && $('end').hidden) return; update(dt); view(dt); hud(dt); R.render(S, cam); }
-view(0); window.Game = { LE, Z, phong, get PADY() { return PADY; }, get G() { return G; }, get heroes() { return heroes; }, L, act, update, view, hud, frame, R, S, cam, reset, moAi, banDo, dung, get st() { return st; }, get sao() { return sao; }, get am() { return am; }, get thap() { return thap; }, moThap, leo, layPhep, get kho() { return kho; }, set kho(v) { kho = v; }, xemT, meo, luu, manual: false }; banDo();
-let last = 0; const loop = t => { const raw = (t - last) / 1000 || 0, dt = Math.min(.05, raw); last = t; if (!Game.manual && dt) { if (raw < .5) pace(raw); frame(dt); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+// giữ mượt: máy chậm thì thử từng cách, cách nào không giúp nhanh hơn thì trả lại
+let bongThua = false, kf = 0; const net = v => { let cu; return [() => { cu = R.getPixelRatio(); R.setPixelRatio(Math.min(cu, v)); }, () => R.setPixelRatio(cu)]; };
+const TC = tuChinh([[() => { bongThua = true; R.shadowMap.autoUpdate = false; FXQ.lite = .5; }, () => { bongThua = false; R.shadowMap.autoUpdate = true; FXQ.lite = 1; }], net(1.25), [() => thuaCo(.5), () => thuaCo(1)], net(1)]);
+let fpsT = 0, fpsN = 0, hienFps = false; const doFps = raw => { fpsT += raw; fpsN++; if (fpsT > .5) { if (hienFps) $('fps').textContent = Math.round(fpsN / fpsT) + ' khung, nét ' + R.getPixelRatio().toFixed(2) + ', giảm ' + TC.giu.length; fpsT = fpsN = 0; } };
+$('wave').parentElement.addEventListener('click', () => { hienFps = !hienFps; $('fps').hidden = !hienFps; $('fps').textContent = '…'; });
+function frame(dt) { if (LE.on) return LE.khung(dt); if (!playing && $('end').hidden) return; update(dt); view(dt); hud(dt); if (bongThua && ++kf & 1) R.shadowMap.needsUpdate = true; bong.lam(); R.render(S, cam); }
+view(0); window.Game = { bong, TC, LE, Z, phong, get PADY() { return PADY; }, get G() { return G; }, get heroes() { return heroes; }, L, act, update, view, hud, frame, R, S, cam, reset, moAi, banDo, dung, get st() { return st; }, get sao() { return sao; }, get am() { return am; }, get thap() { return thap; }, moThap, leo, layPhep, get kho() { return kho; }, set kho(v) { kho = v; }, xemT, meo, luu, manual: false }; banDo();
+let last = 0; const loop = t => { requestAnimationFrame(loop); if (t - last < 10.5) return; const raw = (t - last) / 1000 || 0, dt = Math.min(.05, raw); last = t; if (Game.manual || !dt) return; if (playing && !paused && !LE.on) TC.nhip(raw); else TC.xoa(); doFps(raw); frame(dt); }; // màn 120 Hz vẽ 60 khung đều nhịp, đỡ nóng máy
+ requestAnimationFrame(loop);

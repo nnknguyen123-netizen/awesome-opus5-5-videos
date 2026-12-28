@@ -1,5 +1,5 @@
 // Mười hai tướng: mô hình, xương, áo choàng, đòn đánh và hiệu ứng kỹ năng
-import { T, S, PADY } from './canh.js';
+import { noiMuc, ganMuc } from './nhe.js'; import { T, S, PADY } from './canh.js';
 import { GLTFLoader } from './GLTFLoader.js';
 import { V, clamp, ss, rv, flashL, emit, burst, dust, tick, after, add, drop, glowMat, softT, flat, pillar, slash, bolt, shaft, slashT, runeT, ringT, lavaT, tx, KH, Q as FXQ } from './hieuung.js';
 import { at, s0 as dauDuong, FOE, PADS, HERO, RULE, GATE, PATHS, MS, chieu } from './luat.js';
@@ -33,8 +33,8 @@ export async function load3D(id, m, bin, MV) {
   const tao = () => {
   const bones = m.bones.map(b => { const o = new T.Bone(); o.name = b.name; o.position.fromArray(b.t); o.quaternion.fromArray(b.r); return o; }); m.bones.forEach((b, i) => b.parent >= 0 && bones[b.parent].add(bones[i]));
   const grp = new T.Group(), root = bones[m.bones.findIndex(b => b.parent < 0)]; let body, sk;
-  for (const q of m.parts) { const at = (k, C) => new C(q.bin || bin, q[k][0], q[k][1]), g = luoi[q.ten + q.p[0]] ??= new T.BufferGeometry(), A = T.BufferAttribute; if (!g.index) { g.setAttribute('position', new A(at('p', Float32Array), 3)); g.setAttribute('normal', new A(at('n', Int8Array), 4, true)); if (q.u) g.setAttribute('uv', new A(at('u', Uint16Array), 2, true)); if (q.c) g.setAttribute('color', new A(at('c', Uint8Array), 4, true)); g.setAttribute('skinIndex', new A(at('i', Uint8Array), 4)); g.setAttribute('skinWeight', new A(at('w', Uint8Array), 4, true)); g.setIndex(new A(at('f', Uint32Array), 1)); }
-    const o = new T.SkinnedMesh(g, M[q.ten]); o.name = q.ten; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; grp.add(o); if (!body) { body = o; o.add(root); o.updateMatrixWorld(true); sk = new T.Skeleton(bones); } o.bind(sk, new T.Matrix4()); }
+  for (const q of m.parts) { const at = (k, C) => new C(q.bin || bin, q[k][0], q[k][1]), g = luoi[q.ten + q.p[0]] ??= new T.BufferGeometry(), A = T.BufferAttribute; if (!g.index) { g.setAttribute('position', new A(at('p', Float32Array), 3)); g.setAttribute('normal', new A(at('n', Int8Array), 4, true)); if (q.u) g.setAttribute('uv', new A(at('u', Uint16Array), 2, true)); if (q.c) g.setAttribute('color', new A(at('c', Uint8Array), 4, true)); g.setAttribute('skinIndex', new A(at('i', Uint8Array), 4)); g.setAttribute('skinWeight', new A(at('w', Uint8Array), 4, true)); const K = noiMuc(q.bin || bin, q.f, q.l); g.setIndex(K.chi); g.userData.muc = K.muc; }
+    const o = new T.SkinnedMesh(g, M[q.ten]); o.name = q.ten; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; ganMuc(o); grp.add(o); if (!body) { body = o; o.add(root); o.updateMatrixWorld(true); sk = new T.Skeleton(bones); } o.bind(sk, new T.Matrix4()); }
   return { grp, body, bones }; };
   return { ...tao(), tao };
 }

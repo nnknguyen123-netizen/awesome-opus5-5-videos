@@ -25,6 +25,8 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `web/nhanvat.js`, `orc.js`, `rong.js` nhân vật và quái
 - `web/game.js` màn hình, điều khiển, lưu tiến trình trong trình duyệt
 - `web/trieuhoi.js` luật triệu hồi
+- `web/nhe.js` giữ game mượt: mức chi tiết theo cỡ trên màn hình, bóng cảnh tĩnh vẽ một lần, gộp khối, tự chỉnh theo máy. Hai mức nhẹ nằm cuối tệp `.bin`, thay mô hình thì chạy lại `node dung/muc.mjs <thư mục node_modules/meshoptimizer>`
+- Trong trận chạm ô Đợt để xem số khung hình mỗi giây
 - `web/nghile.js` màn diễn triệu hồi, dùng chung với `prototype-heroes`, hai bản phải giống nhau. Tranh đền `web/den-*` tách bốn lớp đặt ở bốn độ sâu
 - `dung/canhvat.py` dựng 31 cảnh vật bằng Blender, `dung/vanda.py` làm hoa văn lát liền mép, `dung/chonbe.mjs` chọn chỗ đặt bệ, `dung/sodo.mjs` vẽ sơ đồ ải
 
