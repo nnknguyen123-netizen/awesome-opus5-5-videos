@@ -39,7 +39,11 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `node --test luat.test.mjs` luật và dữ liệu ải
 - `node can.mjs 0 1 di 8` đo độ khó bằng máy tự chơi, `dau` là đội khởi đầu, `di` là mức Thường, `max` là đội 5 sao ở Ác Mộng
 - `node canthap.mjs 6 1` cho máy leo tháp 6 lượt với tướng 1 sao rồi in ra tầng dừng lại
-- `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận, `l` là màn triệu hồi, `g` là góc nhìn, `k` là trang bị, kết duyên và thời tiết
+- `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận, `l` là màn triệu hồi, `g` là góc nhìn, `k` là trang bị, kết duyên và thời tiết, `u` là tự đánh
+
+## Tự đánh
+
+Nút Tự đánh hoặc phím T cho máy đặt tướng, nâng cấp, né trùm, tung chiêu, gọi đợt và chọn phép. Không bật mà bỏ tay 25 giây giữa trận thì máy tạm cầm giúp, chạm một cái là trả lại. Rời trang khi đang bật thì lúc quay lại game tính bù tối đa 5 phút. Phần này nằm ở `web/tudanh.js`, người máy ở `web/nguoimay.js`, máy chỉ ra tay mỗi 0,55 giây nên không giỏi hơn người chơi tập trung.
 
 ## Góc nhìn
 
