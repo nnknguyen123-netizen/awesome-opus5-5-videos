@@ -39,6 +39,10 @@ export const FOE = {
   bay: { name: 'Phi Long', hp: 100, v: 1.35, gold: 15, hit: 1, per: 1.8, air: 1, ta: 'Bay, chỉ tướng bắn xa đánh tới' },
   tuong: { name: 'Orc Đầu Lĩnh', hp: 360, v: .85, gold: 30, hit: 3, per: 2.1, ta: 'To khỏe, đập cổng rất đau' },
   chua: { name: 'Orc Chúa', hp: 2300, v: .72, gold: 90, hit: 4, per: 6, boss: 1, ta: 'Ném đá làm choáng tướng' },
+  golem: { name: 'Golem Đền Cổ', hp: 2500, v: .6, gold: 80, hit: 4, per: 6, boss: 1, giap: .35, ta: 'Da đá dày, đập đất choáng mọi tướng đứng gần' },
+  moc: { name: 'Mộc Tinh', hp: 2700, v: .62, gold: 0, hit: 4, per: 6, boss: 1, khang: .25, ta: 'Rễ trói tướng rồi hút máu để hồi sức' },
+  tuky: { name: 'Tử Kỵ Sĩ', hp: 2900, v: .78, gold: 80, hit: 4, per: 6, boss: 1, ta: 'Chém sóng băng và gọi thêm quân' },
+  quy: { name: 'Quỷ Lò Rèn', hp: 4300, v: .66, gold: 0, hit: 5, per: 6, boss: 1, khang: .2, ta: 'Nện búa, dung nham phun dưới hai bệ một lúc' },
   bang: { name: 'Băng Long', hp: 4300, v: 1, gold: 0, hit: 4, per: 7, boss: 1, bay: 1, ta: 'Phun băng, khóa cứng tướng' },
   rong: { name: 'Rồng Đỏ', hp: 5600, v: 1, gold: 0, hit: 4, per: 7, boss: 1, bay: 1, ta: 'Trùm cuối, phun lửa' }
 };
@@ -58,7 +62,7 @@ export function leap(S, id, i) { const h = find(S, id); if (!h || S.over || !fre
 export function skill(S, id) { const h = find(S, id); if (!h || S.over || h.sk > 0 || h.stun > 0 || h.act === 'leap' || h.act === 'skill') return false; h.act = 'skill'; h.a = 0; h.fired = 0; h.run = null; h.sk = HERO[id].sk.cd; S.ev.push({ e: 'skill', h: id, ...skillFrom(S, h) }); return true; }
 const live = (f, air) => f.hp > 0 && f.s > s0(f.ln || 0) + 1 && (air || f.st === 'gate' || !(f.st === 'fly' || FOE[f.k].air));
 function hurt(S, f, d, h, src = 'hit') { if (!live(f, HERO[h]?.air)) return; const F = FOE[f.k], tot = 1 - ((HERO[h]?.phep ? F.khang : F.giap) || 0); d = Math.max(1, Math.round(d * tot * (f.ice > 0 ? 1.25 : 1) * (f.toxic > 0 ? 1.3 : 1))); f.hp -= d; const H = find(S, h); if (H) H.sum = (H.sum || 0) + d; S.ev.push({ e: 'hurt', id: f.id, d, h, src, do: tot < 1 ? 1 : 0 }); if (!boss(f) && src === 'hit') f.slow = Math.max(f.slow, .3); if (f.hp <= 0) { S.gold += FOE[f.k].gold; S.kills++; f.dead = S.t; S.ev.push({ e: 'die', id: f.id, k: f.k, gold: FOE[f.k].gold, h }); } }
-const pri = f => f.s + (f.st === 'gate' ? 50 : 0), dist = (f, p) => Math.hypot(f.x - p.x, f.z - p.z), to = f => FOE[f.k].bay ? 1.2 : f.k === 'chua' ? .5 : 0;
+const pri = f => f.s + (f.st === 'gate' ? 50 : 0), dist = (f, p) => Math.hypot(f.x - p.x, f.z - p.z), to = f => FOE[f.k].bay ? 1.2 : boss(f) ? .6 : 0;
 function put(f) { const p = at(f.s, f.ln); f.x = p.x - p.dz * f.off; f.z = p.z + p.dx * f.off; f.dx = p.dx; f.dz = p.dz; }
 function gate(S, d, id) { if (S.over) return; S.gate = Math.max(0, S.gate - d); S.ev.push({ e: 'gate', d, id }); if (!S.gate) { S.over = -1; S.ev.push({ e: 'lose' }); } }
 function shove(f, d) { if (boss(f) || FOE[f.k].air) return; f.s = Math.max(s0(f.ln || 0) + 1.1, f.s - d); f.st = 'walk'; f.sw = 0; put(f); }
@@ -104,7 +108,7 @@ function act(S, h, dt) {
 }
 export function step(S, dt) {
   S.t += dt; if (S.over) return; S.rest -= dt; if (S.rest <= 0) call(S);
-  while (S.q[0] && S.q[0].t <= S.t) { const { k, ln } = S.q.shift(), D = FOE[k], p = at(s0(ln), ln); const f = { id: S.id++, k, ln, hp: D.hp * MAP.hp * (1 + .11 * (S.wave - 1) * !D.boss), s: s0(ln), off: D.boss ? 0 : ((S.id * 37) % 11 / 10 - .5) * 1.5, slow: 0, hold: 0, ice: 0, toxic: 0, chill: 0, st: D.bay ? 'fly' : 'walk', a: 0, cd: D.boss ? 3 : D.heal ? 2.5 : .4, x: p.x, z: p.z }; f.max = f.hp; S.foes.push(f); S.ev.push({ e: 'spawn', id: f.id, k }); }
+  while (S.q[0] && S.q[0].t <= S.t) { const { k, ln } = S.q.shift(); sinh(S, k, ln, s0(ln)); }
   if (S.wave) tai(S, dt);
   for (const h of S.heroes) act(S, h, dt);
   for (const c of S.shots) if (S.t >= c.t) { c.x = 1; const f = S.foes.find(q => q.id === c.id), D = HERO[c.h]; if (!f) continue; const near2 = S.foes.filter(g => g !== f && live(g, D.air) && dist(g, f) < (D.splash || D.chain || 0)); if (D.slow && !boss(f)) f.chill = Math.max(f.chill, D.slow); if (D.poison) { f.burn = 3; f.bt = .6; f.bd = c.d * .5; f.bh = c.h; } hurt(S, f, c.d, c.h); const L = D.chain ? near2.slice(0, 2) : near2; if (D.chain && L.length) S.ev.push({ e: 'chain', h: c.h, id: f.id, to: L.map(g => g.id) }); for (const g of L) hurt(S, g, c.d * .6, c.h); } S.shots = S.shots.filter(c => !c.x);
@@ -126,14 +130,23 @@ function tai(S, dt) {
 }
 // rồng: bay vào, đáp xuống, đi, nhắm phun lửa vào bệ có tướng. Tướng kịp nhảy đi thì thoát
 export const FIRE = { lock: 2.0, from: 2.75, to: 4.6, T: 6.2, range: 8.5, cd: 7, stun: 2.6 }, NEM = { lock: 1.3, from: 1.75, to: 2.4, T: 2.9, range: 7.5, cd: 7, stun: 2 };
-const FR = { rong: FIRE, bang: { ...FIRE, stun: 3.6 }, chua: NEM };
+// Trùm đi bộ. nhieu: số bệ nhắm một lúc, vung: choáng mọi bệ quanh chân, hut: phần máu hồi khi trói trúng, goi: gọi thêm quân
+export const DAP = { lock: 0, from: 1.35, to: 1.8, T: 3, range: 5.2, vung: 5.2, cd: 8, stun: 2.4 }, RE = { lock: 1.2, from: 1.8, to: 2.5, T: 3, range: 8, cd: 8, stun: 3.4, hut: .05 }, CHEM = { lock: 1.1, from: 1.5, to: 2.2, T: 2.8, range: 8, cd: 7.5, stun: 2, goi: ['orc', 3] }, BUA = { lock: 1.2, from: 1.7, to: 2.4, T: 3.1, range: 8.5, cd: 7.5, stun: 2.6, nhieu: 2 };
+export const FR = { rong: FIRE, bang: { ...FIRE, stun: 3.6 }, chua: NEM, golem: DAP, moc: RE, tuky: CHEM, quy: BUA };
 function dragon(S, f, dt) {
-  const D = FOE[f.k], FIRE = FR[f.k]; f.v = 0;
+  const D = FOE[f.k], K = FR[f.k]; f.v = 0;
   if (f.st === 'fly') { f.s += 3.1 * dt; if (f.s > 9) { f.st = 'land'; f.a = 0; S.ev.push({ e: 'rland', id: f.id }); } }
   else if (f.st === 'land') { f.s += 1.5 * Math.max(0, 1 - f.a / 1.7) * dt; if (f.a >= 5.8) { f.st = 'walk'; f.cd = 1.5; } }
-  else if (f.st === 'fire') { const h = find(S, f.who); if (f.a < FIRE.lock && f.aim >= 0 && h) f.aim = h.pad; if (f.a > FIRE.from && f.a < FIRE.to && !f.done) { if (f.aim < 0) { f.done = 1; gate(S, D.hit, f.id); } else if (f.a > FIRE.from + .3) { const v = S.heroes.find(o => o.pad === f.aim && o.act !== 'leap'); if (v) { f.done = 1; v.stun = FIRE.stun; v.act = null; v.run = null; S.ev.push({ e: 'burned', h: v.id }); } } } if (f.a >= FIRE.T) { f.st = 'walk'; f.cd = FIRE.cd; } }
-  else { const end = f.s >= GATE - 3.2; if (!end) { f.v = f.ice > 0 ? .5 : f.k === 'chua' && S.zones.some(z => z.k === 'wall' && same(f, z) && f.s <= z.s && f.s > z.s - .9) ? 0 : 1; f.s += D.v * f.v * dt; } const p0 = at(f.s, f.ln); let b = null; for (const h of S.heroes) { const p = PADS[h.pad], d = dist(f, p); if (d < FIRE.range && (p.x - f.x) * p0.dx + (p.z - f.z) * p0.dz > -.5 && (!b || d < b.d)) b = { d, h }; } if (f.cd <= 0 && (end || b)) { f.st = 'fire'; f.a = 0; f.done = 0; f.aim = end ? -1 : b.h.pad; f.who = end ? null : b.h.id; S.ev.push({ e: 'rfire', id: f.id, aim: f.aim, h: f.who }); } }
+  else if (f.st === 'fire') {
+    if (f.a < K.lock) for (const q of f.ng) { const h = find(S, q.h); if (h) q.p = h.pad; } if (f.ng.length && !K.vung) f.aim = f.ng[0].p;
+    if (f.a > K.from && f.a < K.to) { if (!f.ng.length) { if (!f.done) { f.done = 1; gate(S, D.hit, f.id); } } else if (f.a > K.from + .3) for (const q of f.ng) { if (q.x) continue; const v = S.heroes.find(o => o.pad === q.p && o.act !== 'leap'); if (v) { q.x = 1; v.stun = K.stun; v.act = null; v.run = null; S.ev.push({ e: 'burned', h: v.id }); if (K.hut) { const d = Math.round(Math.min(f.max - f.hp, f.max * K.hut)); f.hp += d; S.ev.push({ e: 'hut', id: f.id, h: v.id, d }); } } }
+      if (K.goi && !f.goi) { f.goi = 1; const [k, n] = K.goi; for (let i = 0; i < n; i++) sinh(S, k, f.ln, Math.max(s0(f.ln || 0) + 1.2, f.s - .7 - i * .75)); S.ev.push({ e: 'goi', id: f.id, n }); } }
+    if (f.a >= K.T) { f.st = 'walk'; f.cd = K.cd; } }
+  else { const end = f.s >= GATE - (D.bay ? 3.2 : 1.6); if (!end) { f.v = f.ice > 0 ? .5 : !D.bay && S.zones.some(z => z.k === 'wall' && same(f, z) && f.s <= z.s && f.s > z.s - .9) ? 0 : 1; f.s += D.v * f.v * dt; }
+    if (f.cd > 0) return; const p0 = at(f.s, f.ln), L = []; for (const h of S.heroes) { const p = PADS[h.pad], d = dist(f, p); if (d < K.range && (K.vung || (p.x - f.x) * p0.dx + (p.z - f.z) * p0.dz > -.5)) L.push({ d, h: h.id, p: h.pad }); } if (!end && !L.length) return;
+    L.sort((a, b) => a.d - b.d); f.ng = end ? [] : K.vung ? PADS.map((p, i) => ({ p: i, d: dist(f, p) })).filter(q => q.d < K.vung) : L.slice(0, K.nhieu || 1); f.st = 'fire'; f.a = 0; f.done = f.goi = 0; f.aim = end ? -1 : L[0].p; f.who = end ? null : L[0].h; S.ev.push({ e: 'rfire', id: f.id, aim: f.aim, h: f.who, n: f.ng.length }); }
 }
+function sinh(S, k, ln, s) { const D = FOE[k], p = at(s, ln), f = { id: S.id++, k, ln, hp: D.hp * MAP.hp * (1 + .11 * (S.wave - 1) * !D.boss), s, off: D.boss ? 0 : ((S.id * 37) % 11 / 10 - .5) * 1.5, slow: 0, hold: 0, ice: 0, toxic: 0, chill: 0, st: D.bay ? 'fly' : 'walk', a: 0, cd: D.boss ? 3 : D.heal ? 2.5 : .4, x: p.x, z: p.z, dx: p.dx, dz: p.dz }; f.max = f.hp; S.foes.push(f); S.ev.push({ e: 'spawn', id: f.id, k }); return f; }
 // thưởng ngọc: qua ải lần đầu, thêm mỗi sao mới, chơi lại vẫn có chút ít
 export const thuong = (i, sao, cu) => sao ? (cu ? 40 : 250 + i * 40) + 70 * Math.max(0, sao - cu) : 0;
 export const saoCong = g => g >= 16 ? 3 : g >= 8 ? 2 : 1;

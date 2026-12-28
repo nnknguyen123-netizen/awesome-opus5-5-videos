@@ -1,0 +1,15 @@
+# mô tả nền cho ảnh nghệ thuật của mười hai tướng: khung đứng, không có người, giữa để trống
+K="Epic high fantasy game splash art background, vertical composition, painterly realistic digital matte painting, dramatic cinematic lighting, rich detail, deep atmosphere. Empty scene with no people, no characters, no creatures, no text. Eye-level view, open flat ground in the lower third, the center is clear and softly lit. {}"
+P={k:K.format(v) for k,v in {
+ 'n_ignar':"Volcanic battlefield at night: cracked black basalt ground with glowing lava veins, a huge erupting volcano far behind, ruined black fortress towers on both sides, burning embers in smoky dark red sky.",
+ 'n_volkar':"Mountain peak above a sea of storm clouds at night: ancient broken stone circle on the ground, several huge violet-blue lightning bolts striking on both sides, swirling indigo storm vortex in the sky.",
+ 'n_seraphine':"Grand white marble cathedral ruins in golden morning light: tall broken gothic arches with stained glass on both sides, bright divine sunbeams falling from above, polished marble floor, floating golden dust.",
+ 'n_yselda':"Frozen palace courtyard: giant blue ice crystals and frosted towers on both sides, glowing pale aurora in the dark blue sky, snow covered smooth ice floor, drifting snowflakes.",
+ 'n_vesna':"Haunted gothic cemetery at midnight: enormous pale violet full moon low behind a dark cathedral, twisted dead trees on both sides, purple mist flowing over wet cobblestones, a few crows far away.",
+ 'n_torvald':"Snowy northern viking village at dusk: carved wooden longhouses and tall runestones on both sides, large bonfires, snow mountains behind, warm orange firelight against cold blue snow.",
+ 'n_borin':"Colossal dwarven forge hall underground: giant stone pillars with golden geometric runes, molten metal pouring into a furnace behind, big bronze gears and anvils on both sides, warm orange glow, stone floor.",
+ 'n_elara':"Ancient enchanted elven forest: gigantic mossy trees with glowing green runes on both sides, emerald sunbeams through the leaves, white tree-houses and bridges far behind, ferns and fireflies, mossy ground path.",
+ 'n_roland':"Royal castle courtyard at golden sunset: high stone walls with long blue and gold lion banners on both sides, great gate behind, warm sun low in the sky, stone paved ground, petals in the wind.",
+ 'n_finn':"Medieval frontier village gate at dawn: wooden palisade and watchtower, wheat fields and rolling green hills behind, soft pink and gold morning sky, dirt road ground, haystacks and carts on the sides.",
+ 'n_mira':"Witch alchemist swamp grove at twilight: crooked hut with glowing green windows, giant luminous mushrooms on both sides, bubbling toxic green pools, hanging vines and bottles, green mist, mossy ground.",
+ 'n_tobin':"Autumn canyon hunting camp at sunset: red and orange trees, tall rock cliffs on both sides, a small tent and campfire far behind, warm golden light, ground covered with fallen leaves."}.items()}

@@ -18,3 +18,11 @@ for _k,_nam,_vk in(
  ('mira',_r,[('v_mira','r',.36,.72,_d,_d)]),('tobin',None,[('v_tobin','r',.9,.17,(-90,-90,0),_d)])):
     KIEU[_k]['vk']=_vk
     if _nam: KIEU[_k]['nam']=_nam
+# trùm đi bộ
+KIEU.update({
+ 'chua':dict(vang=.7,thep=.7,sang=[(0,10,205,185)],choang=((40,10,8),(120,30,20),1,.95),vk=[('v_chua','r',1.75,.30,_d,_d)]),
+ 'golem':dict(vang=.35,thep=0,sang=[(76,100,110,135)],nam=_r|{'r':0},vk=[]),
+ 'moc':dict(vang=0,thep=0,sang=[(8,27,185,190)],nam=_r|{'r':0},vk=[]),
+ 'tuky':dict(vang=0,thep=.75,sang=[(92,118,105,175)],choang=((6,14,34),(28,58,110),1,1.0),vk=[('v_tuky','r',2.0,.13,_d,_d)]),
+ 'quy':dict(vang=0,thep=.7,sang=[(3,28,190,185)],vk=[('v_quy','r',1.75,.28,_d,_d)]),
+})

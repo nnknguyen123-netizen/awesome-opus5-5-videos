@@ -1,7 +1,7 @@
 # python vukhi.py tach <tên> <ảnh> ...  rồi khoi.py, rồi python vukhi.py mau <tên> ...
-import os,sys,time; os.chdir('/hy'); sys.path.insert(0,'chay')
+import os,sys,time; os.chdir('/tmp/claude-0/s/382149440108/scratchpad/hy'); sys.path.insert(0,'chay')
 import numpy as np,cv2,trimesh,xatlas,fast_simplification as fs; from scipy import ndimage as nd; from scipy.spatial import cKDTree
-KL={'v_vesna':dict(thep=.7,sang=[(125,160,120,150)]),'v_seraphine':dict(vang=.8,sang=[(92,125,140,150)]),'v_volkar':dict(thep=.8,sang=[(88,118,130,170)]),'v_yselda':dict(thep=.5,sang=[(88,112,90,190)]),'v_mira':dict(vang=.6,sang=[(35,80,120,110)]),'v_borin':dict(vang=.8,thep=.7),'v_roland':dict(vang=.8,thep=.9),'v_khien':dict(vang=.8,thep=.85),'v_elara':dict(vang=.7),'v_torvald':dict(thep=.75),'v_finn':dict(thep=.85),'v_tobin':dict(thep=.7)}
+KL={'v_vesna':dict(thep=.7,sang=[(125,160,120,150)]),'v_seraphine':dict(vang=.8,sang=[(92,125,140,150)]),'v_volkar':dict(thep=.8,sang=[(88,118,130,170)]),'v_yselda':dict(thep=.5,sang=[(88,112,90,190)]),'v_mira':dict(vang=.6,sang=[(35,80,120,110)]),'v_borin':dict(vang=.8,thep=.7),'v_roland':dict(vang=.8,thep=.9),'v_khien':dict(vang=.8,thep=.85),'v_elara':dict(vang=.7),'v_torvald':dict(thep=.75),'v_finn':dict(thep=.85),'v_tobin':dict(thep=.7),'v_chua':dict(thep=.75,sang=[(0,10,205,185)]),'v_tuky':dict(thep=.8,sang=[(92,118,105,175)]),'v_quy':dict(thep=.7,sang=[(3,28,190,185)])}
 DAY={'v_tobin':.42}; NGANG={'v_borin'}; TRI={'v_mira':2500,'v_khien':4000,'v_vesna':3000}
 if sys.argv[1]=='tach':
     import torch; from mang import N; from chuan import nen
