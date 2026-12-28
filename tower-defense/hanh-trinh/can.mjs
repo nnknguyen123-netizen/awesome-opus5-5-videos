@@ -1,5 +1,8 @@
-// cân độ khó: mỗi ải chạy nhiều đội và nhiều tay nghề. node can.mjs [ải đầu] [ải cuối]
 import * as L from './web/luat.js'; import { make, cham } from './nguoimay.mjs';
-const [a = 0, b = 11] = process.argv.slice(2).map(Number), A = Object.keys(L.HERO), DAU = ['finn', 'mira', 'tobin', 'elara']; let q = 5; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
-const play = (i, t, sao, gap) => { L.setMap(i); const S = L.create(t, sao), bot = cham(make(L), gap); while (!S.over && S.t < 900) { bot(S); L.step(S, 1 / 30); S.ev = []; } return S; };
-for (let i = a; i <= b; i++) { const o = []; for (const gap of [.3, 1, 2]) { const S = play(i, DAU, {}, gap); o.push(S.over > 0 ? 'thắng' + S.gate : 'thua@' + S.wave); } const s2 = Object.fromEntries(A.map(x => [x, 1 + (i / 4 | 0)])), G = []; let w = 0, g = 0, T = 0; for (let k = 0; k < 14; k++) { let t; do t = [...A].sort(() => r() - .5).slice(0, 4); while (!t.some(x => L.HERO[x].air)); const S = play(i, t, s2, .8); T += S.t; if (S.over > 0) { w++; g += S.gate; } else G.push(t.map(x => x.slice(0, 3)).join('+') + '@' + S.wave); } console.log(i + 1, L.MAP.ten.padEnd(18), 'đội đầu (nhanh, vừa, chậm):', o.join(' '), '| đội bất kỳ', w + '/14', 'cổng', (g / Math.max(1, w)).toFixed(0), (T / 14 | 0) + ' giây', G.slice(0, 4).join(' ')); }
+// Cân độ khó. node can.mjs <phần> <số phần> <kiểu> <số đội>, kiểu: dau là đội khởi đầu 1 sao, di là đội có sao theo tiến độ ở mức Thường, max là đội 5 sao ở Ác Mộng. In ra [ải, đội, điểm], điểm âm là thua
+const A=Object.keys(L.HERO),[pt,np,kieu,nd]=[+process.argv[2],+process.argv[3],process.argv[4],+process.argv[5]||16];let q=11;const r=()=>(q=q*16807%2147483647)/2147483647;
+const CC={C:[2,3,4,5,5,5,5,5,5,5,5,5],B:[1,1,2,2,3,3,4,4,5,5,5,5],A:[1,1,1,1,2,2,3,3,3,4,4,4],S:[1,1,1,1,1,1,1,2,2,2,2,3],SS:[1,1,1,1,1,1,1,1,1,1,1,2],SSS:[1,1,1,1,1,1,1,1,1,1,1,1]};
+const play=(i,t,s,kho,gap)=>{L.setMap(i,kho);const S=L.create(t,s),b=cham(make(L),gap);while(!S.over&&S.t<900){b(S);L.step(S,1/30);S.ev=[]}return S.over>0?S.gate/20:-1+S.wave/L.WAVES.length};
+const o=[];let n=0;const ds=kieu==='max'?[5,6,7,8,9,10,11]:[...Array(12).keys()];
+for(const i of ds){const T=kieu==='dau'?[.4,1,1.6,2.2].map(g=>[['finn','mira','tobin','elara'],g]):Array.from({length:nd},()=>{let t;do t=[...A].sort(()=>r()-.5).slice(0,4);while(!t.some(x=>L.HERO[x].air));return[t,1]});
+for(const [t,g] of T){if(n++%np!==pt)continue;const s=Object.fromEntries(A.map(x=>[x,kieu==='max'?5:kieu==='dau'?1:CC[L.HERO[x].rank][i]]));o.push([i,t,play(i,t,s,kieu==='max'?1:0,g),g])}}console.log(JSON.stringify(o));

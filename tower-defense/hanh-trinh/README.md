@@ -29,9 +29,16 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 ## Kiểm tra
 
 - `node --test luat.test.mjs` luật và dữ liệu ải
-- `node can.mjs` đo độ khó bằng máy tự chơi
+- `node can.mjs 0 1 di 8` đo độ khó bằng máy tự chơi, `dau` là đội khởi đầu, `di` là mức Thường, `max` là đội 5 sao ở Ác Mộng
 - `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại
 
 ## Nguồn
 
 three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-Image-Turbo (Apache-2.0), khối 3D tướng và quái từ Hunyuan3D 2.0. Giấy phép Hunyuan3D 2.0 không cho dùng ở EU, Anh, Hàn Quốc và cần xin riêng khi trên 1 triệu người dùng mỗi tháng, nên xem lại trước khi phát hành.
+
+## Sao, mảnh và mức khó
+
+- 3 sao chiêu có thêm hiệu ứng, 5 sao thành chiêu thức tỉnh. Số liệu nằm ở `sk3`, `sk5` trong `web/luat.js`, hình ở `THEM` trong `web/nhanvat.js` và `web/saochieu.js` (dùng chung với trang triệu hồi, hai bản phải giống nhau)
+- Mảnh tướng đổi tướng còn thiếu hoặc nâng sao đúng tướng mình muốn, giá ở `NANG` trong `web/trieuhoi.js`. SSS chắc chắn có trong 80 lượt
+- Phá đảo lần đầu nhận Ignar và mở mức Ác Mộng. Máu quái ở mức này là `am` trong `web/ban.js`
+- Thua trận thì game chỉ ra con quái gây khó nhất và tướng nào trong kho trị được nó
