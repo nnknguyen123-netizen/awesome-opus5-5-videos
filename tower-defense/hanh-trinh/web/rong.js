@@ -1,6 +1,6 @@
 // Rồng: dáng tính bằng code (đáp, gầm, phun lửa, gục), đi theo đường và ngoái về phía bệ tướng khi phun lửa
-import { T, S } from './canh.js';
-import { clamp, ss, rv, flashL, emit, dust, Q as FXQ } from './hieuung.js';
+import { T, S, PADY } from './canh.js';
+import { clamp, ss, rv, flashL, emit, dust, KH, Q as FXQ } from './hieuung.js';
 import { at, PADS, LEN, FIRE as FR } from './luat.js';
 // KIỂU: cỡ, màu ngả, lửa. phi là phi long nhỏ, luôn bay
 const KIEU = { rong: { sc: .53, tint: 0, c: ['#ffd070', '#ff7a18', '#d03008'], l: '#ff7a20' }, bang: { sc: .5, tint: 1, tc: [1.5, 2.5, 3.6], c: ['#f0fbff', '#8ad4ff', '#3a8af0'], l: '#6ac0ff' }, phi: { sc: .235, tint: .62, tc: [2.6, 1.7, .8], c: ['#ffd070', '#ff7a18', '#d03008'], l: '#ff7a20' } };
@@ -43,7 +43,7 @@ function limb(k, s, foot, pitch, out) { // hai khớp: hông-gối-cổ chân
   setW(k + 'a' + s, basis(kn.clone().sub(a), pole).multiply(basis(rk, rp).invert())); setW(k + 'b' + s, basis(an.sub(kn), pole).multiply(basis(C.rest.clone().sub(Bn.rest), rp).invert())); setW(k + 'c' + s, eul(pitch, 0, 0)); }
 
 
-let ph = .13, t = 0, pace = 0, fireOn = 0, mode = 'fly', seq = null, dead = 0, jolt = 0, jv = 0, prev = {}, wph = 0, yaw0 = 0, aim = null, foe = null;
+let lu = null, moDau = 0, ph = .13, t = 0, pace = 0, fireOn = 0, mode = 'fly', seq = null, dead = 0, jolt = 0, jv = 0, prev = {}, wph = 0, yaw0 = 0, aim = null, foe = null;
 const CYC = 1.75, DUTY = .66, STR = 2.3, SPD = STR / (DUTY * CYC), mix = (a, b, k) => a + (b - a) * k;
 // Bộ thông số dáng: độ cao, độ ngửa thân, cổ, đầu, hàm, cánh, đuôi, chân trước/sau chạm đất, lửa trong ngực
 const GROUND = { y: 0, pit: 0, n1: .2, n2: .3, n3: .3, hd: .12, jaw: .06, wa: .12, fo: .78, fa: 0, tr: 0, pf: 1, pb: 1, cru: 0, gl: 0, vx: 1, sp: 0, rl: 0 };
@@ -100,5 +100,5 @@ const api = { grp: rong, get ranh() { return !rong.visible; }, get foe() { retur
     pace += ((!seq && mode === 'walk' && f.v ? 1 : 0) - pace) * Math.min(1, dt * 4); jv += (-70 * jolt - 7 * jv) * dt; jolt += jv * dt; flash.value = Math.max(0, flash.value - dt * 6); heat.value = P.gl * (1 + .12 * Math.sin(t * 17)); ph = (ph + dt * pace / CYC) % 1; wph += dt * mix(1.15, .85, P.cru) * (PHI ? 1.75 : 1);
     // hướng: theo đường, hoặc về phía bệ đang nhắm
     let w = Math.atan2(f.dx, f.dz); if (aim && (f.st === 'fire' || PHI)) w = Math.atan2(aim.x - f.x, aim.z - f.z); let d = w - yaw0; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!dead) yaw0 += d * Math.min(1, dt * 1.9); rong.position.x = f.x; rong.position.z = f.z; rong.rotation.y = yaw0; rong.updateMatrixWorld(true); pose(Math.min(dt, 1 / 30));
-    if (fireOn > 0) { fireOn = Math.max(0, fireOn - dt); N.head.o.localToWorld(mouth.set(0, -.26, .75)); const T0 = aim ? V(aim.x, .9, aim.z) : N.head.o.localToWorld(V(0, -2, 8)); dir.copy(T0).sub(mouth); const D = Math.max(PHI ? 1.2 : 3, dir.length()); dir.normalize(); if (fireOn > .15) for (let i = 0; i < (FXQ.lite < 1 ? 4 : 7); i++) { const q = Math.random(); emit(mouth.clone().addScaledVector(dir, Math.random() * .5), dir.clone().multiplyScalar(D / .62 * (.85 + Math.random() * .3)).add(V(rv(1), rv(.6), rv(1))), { T: .5 + Math.random() * .3, k: (.24 + Math.random() * .16) * (PHI ? .55 : 1), c: R1[q < .2 ? 0 : q < .62 ? 1 : 2], o: .25, gr: 6, dr: .4 }); } flashL(mouth.clone().addScaledVector(dir, D * .6), KI.l, PHI ? 8 : 26, 6); } } };
+    if (fireOn > 0) { fireOn = Math.max(0, fireOn - dt); N.head.o.localToWorld(mouth.set(0, -.26, .75)); const T0 = aim ? V(aim.x, PADY + .8, aim.z) : N.head.o.localToWorld(V(0, -2, 8)); dir.copy(T0).sub(mouth); const D = Math.max(PHI ? 1.2 : 3, dir.length()); dir.normalize(); if (lu ||= loai === 'bang' ? null : KH.luong(PHI ? 1.5 : 2.4, 2.4, 1.3)) { if (!moDau && aim) for (let i = 0; i < 4; i++) KH.chay(V(T0.x + rv(.75), PADY + .04, T0.z + rv(.75)), (PHI ? .6 : 1) * (.9 + Math.random() * .5), fireOn + .6); if (!PHI) mouth.y = Math.max(mouth.y, PADY + .5); dir.copy(T0).sub(mouth).normalize(); lu.dat(mouth, dir.clone().multiplyScalar(Math.max(D, PHI ? 0 : 4) * 1.5), Math.min(1, fireOn * 4, (moDau += dt) * 5), dt); } else if (fireOn > .15) for (let i = 0; i < (FXQ.lite < 1 ? 4 : 7); i++) { const q = Math.random(); emit(mouth.clone().addScaledVector(dir, Math.random() * .5), dir.clone().multiplyScalar(D / .62 * (.85 + Math.random() * .3)).add(V(rv(1), rv(.6), rv(1))), { T: .5 + Math.random() * .3, k: (.24 + Math.random() * .16) * (PHI ? .55 : 1), c: R1[q < .2 ? 0 : q < .62 ? 1 : 2], o: .25, gr: 6, dr: .4 }); } flashL(mouth.clone().addScaledVector(dir, D * .6), KI.l, PHI ? 8 : 26, 6); } else if (moDau) { moDau = 0; lu?.dat(mouth, dir, 0, 0); } } };
 return api; }
