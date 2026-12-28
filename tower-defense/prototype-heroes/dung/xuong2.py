@@ -19,7 +19,10 @@ def main(ten):
     if J['upperarm.l'][0]<0: J={k:x*[-1,1,1] for k,x in J.items()}
     J['upperleg.l'][0]=max(J['upperleg.l'][0],.085); sh,hp=J['upperarm.l'][1],J['upperleg.l'][1]; E_=(pt('earl')[1]+pt('earr')[1])/2; al=np.linalg.norm(J['wrist.l']-J['lowerarm.l']); BW=J['upperarm.l'][0]/.21
     zmid=lambda p,r=.05:(lambda q:(np.percentile(q[:,2],8)+np.percentile(q[:,2],92))/2)(v[(np.abs(v[:,1]-p[1])<.025)&(np.abs(v[:,0]-p[0])<r)])
+    if ten[-1]=='5':   # máy đo khớp hay đặt gối ở mép trên giáp gối: hạ về giữa để đùi và cẳng cân nhau
+        H_,K_,A_=J['upperleg.l'],J['lowerleg.l'],J['foot.l']; ky=min(K_[1],A_[1]+(H_[1]-A_[1])/2.15); K_[0]+=(A_[0]-K_[0])*(K_[1]-ky)/max(K_[1]-A_[1],.1); K_[1]=ky
     for k in J: J[k][2]=zmid(J[k])
+    if ten[-1]=='5': zt_=(J['upperleg.l'][2]+J['foot.l'][2])/2; J['lowerleg.l'][2]=np.clip(J['lowerleg.l'][2],zt_-.01,zt_+.035)
     ar=J['wrist.l']-J['lowerarm.l']; ar/=np.linalg.norm(ar); J['hand.l']=J['wrist.l']+ar*.075; J['toes.l']=J['foot.l']*[1,0,1]+A(0,.04,.12); m=lambda y,r:A(0,y,zmid(A(0,y),r)); cy=hp+.57*(sh-hp); zt=m(cy,.1)[2]
     C={'hips':A(0,hp+.03,zt),'spine':A(0,hp+.22*(sh-hp),zt),'chest':A(0,cy,zt),'head':A(0,max(sh+.09,E_-.115),zmid(A(0,yn+.05),.06)-.02)}; print(ten,'khớp',{k:x.round(2).tolist() for k,x in {**J,**C}.items()})
     for k in list(J): J[k[:-1]+'r']=J[k]*[-1,1,1]
