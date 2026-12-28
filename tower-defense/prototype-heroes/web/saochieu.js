@@ -2,7 +2,7 @@
 // Dùng chung cho trang hành trình và trang triệu hồi, nhận bộ công cụ hiệu ứng của từng trang qua F
 import { taoLinh } from './linhthu.js';
 export const taoSao = F => {
-  const { KH, T, V, rv, ss, emit, burst, flat, pillar, bolt, flashL, tick, after, add, drop, glowMat, slashT, runeT, slash, rung, lite } = F, { nap, rong, suTu } = taoLinh(F), Y = V(0, 1, 0);
+  const { KH, T, V, rv, ss, emit, burst, flat, pillar, bolt, flashL, tick, after, add, drop, glowMat, slashT, runeT, slash, rung, lite } = F, { nap, rong, suTu, thu } = taoLinh(F), Y = V(0, 1, 0);
   const dac = (c, e, k = 1) => new T.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: k, roughness: .45, metalness: .25, transparent: true });
   // mũi tên khổng lồ rơi từ trời
   function tenThan(p, T0 = .5, c = '#8aff60') { const G = add(new T.Group()), m = glowMat(c, .5), w = glowMat('#f4ffe0', 1), L = 5.4, M = (g, q, y, x = 0) => { const o = new T.Mesh(g, q); o.position.set(x, y, 0); G.add(o); return o; }; M(new T.CylinderGeometry(.07, .07, L, 8), w, L / 2 + .8); M(new T.CylinderGeometry(.2, .2, L, 10, 1, true), m, L / 2 + .8); M(new T.ConeGeometry(.36, 1.3, 4).rotateX(Math.PI), w, .65); M(new T.ConeGeometry(.6, 1.7, 4).rotateX(Math.PI), m, .75); for (let i = 0; i < 4; i++) { const f = M(new T.PlaneGeometry(.55, 1.5).translate(.3, 0, 0), m, L + .3); f.rotation.y = i * Math.PI / 2; }
@@ -23,5 +23,5 @@ export const taoSao = F => {
   // khói độc, bùng nổ ở con quái
   const docNo = p => { burst(p.clone().setY(p.y + .5), 16, 4, { c: '#a8ff50', k: .34, T: .6, o: .7 }); for (let i = 0; i < 6; i++) emit(p.clone().add(V(rv(.7), .3 + Math.random() * .6, rv(.7))), V(rv(.8), .8, rv(.8)), { T: 1.2, k: .9, c: '#3f8a20', add: false, o: .42, gr: 1.4 }); flat(p, .2, 1.8, .45, '#9aff50'); flashL(p.clone().setY(1), '#8aff50', 18, 6); };
   const setNo = p => { for (let i = 0; i < 3; i++) { const a = Math.random() * 6.3; bolt(p.clone().setY(p.y + .25), p.clone().add(V(Math.cos(a) * 1.9, .3, Math.sin(a) * 1.9)), '#5ab8ff', .03, .3); } bolt(V(p.x + rv(.6), 8, p.z), p.clone(), '#6ac0ff', .07, .3); flat(p, .2, 2, .45, '#7accff'); flashL(p.clone().setY(1), '#8ad4ff', 34, 7); burst(p.clone().setY(.4), 10, 5, { c: '#c8ecff', k: .1, T: .5, g: 6, up: 1.3, o: 1 }); };
-  return { nap, rong, tenThan, gai, suTu, vom, khi, loiSap, loiLong, locLua, nutDat, docNo, setNo };
+  return { nap, rong, thu, tenThan, gai, suTu, vom, khi, loiSap, loiLong, locLua, nutDat, docNo, setNo };
 };

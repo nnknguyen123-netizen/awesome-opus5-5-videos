@@ -11,7 +11,8 @@
   const NANG = { SSS: [250, 400, 800, 1400], SS: [150, 240, 400, 650], S: [60, 100, 150, 220], A: [20, 35, 55, 80], B: [10, 16, 25, 40], C: [5, 8, 12, 20] };
   const MAX_STAR = 5;
   const HEROES = {
-    ignar: 'SSS', volkar: 'SS', seraphine: 'SS', yselda: 'S', vesna: 'S', torvald: 'A', borin: 'A', elara: 'B', roland: 'B', finn: 'C', mira: 'C', tobin: 'C'
+    ignar: 'SSS', volkar: 'SS', seraphine: 'SS', yselda: 'S', vesna: 'S', torvald: 'A', borin: 'A', elara: 'B', roland: 'B', finn: 'C', mira: 'C', tobin: 'C',
+    morwen: 'SSS', kaelis: 'SS', raiden: 'S', freya: 'A', gideon: 'B', lyra: 'C'
   };
   const of = r => Object.keys(HEROES).filter(k => HEROES[k] === r);
   const fresh = () => ({ gems: 3000, shards: 0, own: {}, miss: { A: 0, SS: 0, SSS: 0 }, total: 0 });
