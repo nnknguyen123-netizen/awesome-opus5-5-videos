@@ -13,7 +13,7 @@ _r={'l':0,'r':1}; _d=(0,0,0)   # vũ khí: (tệp, bàn tay, dài, gốc nắm 0
 for _k,_nam,_vk in(
  ('seraphine',_r,[('v_seraphine','r',2.15,.5,_d,_d)]),('volkar',_r,[('v_volkar','r',2.2,.5,_d,_d)]),('yselda',_r,[('v_yselda','r',2.1,.5,_d,_d)]),
  ('vesna',None,[('v_vesna','r',.66,.17,_d,_d),('v_vesna','l',.66,.17,_d,_d)]),('torvald',None,[('v_torvald','r',1.8,.32,_d,_d)]),
- ('borin',None,[('v_borin','r',1.0,.27,(0,0,-90),_d)]),('elara',None,[('v_elara','l',1.55,.55,(90,0,180),(.1,0,0))]),
+ ('borin',None,[('v_borin','r',1.0,.27,(0,0,-90),_d)]),('elara',None,[('v_elara','l',1.55,.50,(90,0,180),(.1,0,0))]),
  ('roland',None,[('v_roland','r',1.25,.09,_d,_d),('v_khien','l',1.0,.5,_d,(0,0,.06))]),('finn',None,[('v_finn','r',2.35,.45,_d,_d)]),
  ('mira',_r,[('v_mira','r',.36,.72,_d,_d)]),('tobin',None,[('v_tobin','r',.9,.17,(-90,-90,0),_d)])):
     KIEU[_k]['vk']=_vk

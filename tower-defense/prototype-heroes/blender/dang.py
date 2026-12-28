@@ -53,4 +53,7 @@ def dang(d,ten,rig,clip,t,choang=(0,0,0),them={}):
     S=np.stack([M[i]@np.linalg.inv(R0[i]) for i in range(len(B))]); out=[]
     for q in m['parts']:
         p=np.frombuffer(b,'<f4',q['p'][1],q['p'][0]).reshape(-1,3).astype(float); I=np.frombuffer(b,'u1',q['i'][1],q['i'][0]).reshape(-1,4); W=np.frombuffer(b,'u1',q['w'][1],q['w'][0]).reshape(-1,4)/255.; X=np.einsum('nk,nkij->nij',W,S[I]); out.append((q['ten'],np.einsum('nij,nj->ni',X[:,:3,:3],p)+X[:,:3,3],np.frombuffer(b,'<u4',q['f'][1],q['f'][0]).reshape(-1,3),np.frombuffer(b,'<u2',q['u'][1],q['u'][0]).reshape(-1,2)/65535. if 'u' in q else None))
+    if ten.startswith('elara'):   # dây cung: hai đầu cánh cung và tay kéo
+        i=ix['handslotl']; q=next(x for x in m['parts'] if x['ten'].endswith('elara')); p=np.frombuffer(b,'<f4',q['p'][1],q['p'][0]).reshape(-1,3); l=(p-R0[i][:3,3])@R0[i][:3,:3]; z=l[:,2]; d=np.ptp(z)*.06; dau=[(lambda k:np.r_[k[np.argmax(k[:,0])][0],0,k[np.argmax(k[:,0])][2]])(l[e]) for e in(z>z.max()-d,z<z.min()+d)]
+        g=lambda v:M[i][:3,:3]@v+M[i][:3,3]; dang.day=(g(dau[0]),M[ix['handslotr']][:3,3],g(dau[1]))
     return out

@@ -1,7 +1,7 @@
 """Ảnh nghệ thuật cho từng tướng: dáng ra đòn, đèn hợp với nền, dựng bằng Cycles rồi ghép lên nền vẽ riêng.
 python anhtuong.py <tên> <rộng> <cao> <số mẫu> <ra.png>   cần env WEB=thư mục mô hình, RIG=thư mục rig-*.glb, NEN=thư mục nền n_<tên>.png"""
 import sys,os,math; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import bpy,bmesh; from mathutils import Vector; import numpy as np,cv2; from chung import *; from dang import dang
+import bpy,bmesh; from mathutils import Vector,Matrix; import numpy as np,cv2; from chung import *; from dang import dang
 ten,WD,HT,SM,OUT=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]; WEB_=os.environ['WEB']; RIG=os.environ['RIG']; NEN=os.environ['NEN']
 # clip, giây, áo choàng hất, xoay người, đèn chính, viền trái, viền phải, hạt (kiểu, màu), chỉnh xương
 T={'ignar':('Melee_2H_Idle',.4,(12,22,30),24,(1,.80,.62),(1,.35,.10),(1,.5,.2),('tan',(40,130,255)),{}),
@@ -42,6 +42,10 @@ for t,p,f,u in P:
     elif t=='than' and IG: m=mat(t,'ig-mau.jpg','ig-noi.jpg','ig-pbr.jpg','ig-lua.jpg',1.7,1.45)
     else: m=mat(t,q+'-mau.jpg',q+'-noi.jpg',q+'-pbr.jpg',q+'-sang.jpg',.7 if ten.rstrip('5')=='yselda' else 1.5,{'yselda':.95,'seraphine':1.05,'ignar':.72,'vesna':.8}.get(ten.rstrip('5'),1.25) if t=='than' else {'yselda':.95,'seraphine':1.05}.get(ten.rstrip('5'),1.25))
     o.data.materials.append(m); HET.append(B(p)@np.array([[math.cos(math.radians(goc)),math.sin(math.radians(goc)),0],[-math.sin(math.radians(goc)),math.cos(math.radians(goc)),0],[0,0,1]]))
+if hasattr(dang,'day'):
+    e=[Vector(B(np.array([p-[0,day,0]]))[0]) for p in dang.day]; q=bpy.data.materials.new('day'); q.use_nodes=True; k=q.node_tree.nodes['Principled BSDF']; k.inputs['Base Color'].default_value=(.8,1,.75,1); k.inputs['Emission Color'].default_value=(.5,1,.45,1); k.inputs['Emission Strength'].default_value=1.2; R=Matrix.Rotation(math.radians(goc),4,'Z')
+    for a,b in((e[0],e[1]),(e[1],e[2])):
+        a,b=R@a,R@b; bpy.ops.mesh.primitive_cylinder_add(radius=.005,depth=(b-a).length,location=(a+b)/2,rotation=(b-a).to_track_quat('Z','Y').to_euler()); bpy.context.object.data.materials.append(q)
 def den(loc,tg,p,sz,c): l=bpy.data.lights.new('l','AREA'); l.energy=p; l.size=sz; l.color=c; o=bpy.data.objects.new('l',l); o.location=loc; o.rotation_euler=(Vector(tg)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o); o.visible_camera=False
 den((-2.0,-3.0,3.0),(0,0,1.2),230,1.2,[.5+.5*a for a in DC]); den((-2.6,2.0,2.4),(0,0,1.2),340,.9,VT); den((2.6,1.8,2.0),(0,0,1.2),310,1.0,VP); den((2.6,-2.8,.9),(0,0,1),22,2.4,VT)
 bpy.ops.mesh.primitive_plane_add(size=12); bpy.context.object.is_shadow_catcher=True
