@@ -29,6 +29,8 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `web/trieuhoi.js` luật triệu hồi
 - `web/nhe.js` giữ game mượt: mức chi tiết theo cỡ trên màn hình, bóng cảnh tĩnh vẽ một lần, gộp khối, tự chỉnh theo máy. Hai mức nhẹ nằm cuối tệp `.bin`, thay mô hình thì chạy lại `node dung/muc.mjs <thư mục node_modules/meshoptimizer>`
 - Trong trận chạm ô Đợt để xem số khung hình mỗi giây
+- `web/quan.js` quân gọi ra trong trận: lính xương của Morwen, sói tuyết của Freya, tháp nỏ và pháo của Gideon. Vị trí đọc thẳng từ `zones` của luật. Trang triệu hồi dùng chung tệp này
+- `web/goi.js` đọc tệp của tướng. Trước khi đưa lên mạng chạy `node dung/goi.mjs <thư mục ra> [thư mục web]` để gộp các tệp nhỏ thành gói `.goi`, số tệp còn khoảng một phần ba và hình giữ nguyên từng byte
 - `web/nghile.js` màn diễn triệu hồi, dùng chung với `prototype-heroes`, hai bản phải giống nhau. Tranh đền `web/den-*` tách bốn lớp đặt ở bốn độ sâu
 - `dung/canhvat.py` dựng 31 cảnh vật bằng Blender, `dung/vanda.py` làm hoa văn lát liền mép, `dung/chonbe.mjs` chọn chỗ đặt bệ, `dung/sodo.mjs` vẽ sơ đồ ải
 
@@ -58,7 +60,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 
 ## Kết duyên, trang bị, thời tiết
 
-- Kết duyên: 12 mối duyên, mỗi tướng có hai (Tobin ba). Những người trong duyên cùng đứng trong trận thì được thêm sức
+- Kết duyên: 18 mối duyên, tướng nào cũng có mặt trong ít nhất một mối. Những người trong duyên cùng đứng trong trận thì được thêm sức
 - Trang bị: 12 món, mỗi tướng đeo một, mỗi món một người đeo. Rương có khi đạt 3 sao lần đầu ở một ải (tính riêng từng mức khó), qua mốc 5 tầng tháp mới, và đôi khi khi chơi lại. Mở rương thì chọn một trong ba món. Nhặt đủ 1, 3, 6 lần thì món đó ở cấp 1, 2, 3. Bản lưu cũ nhận rương theo số ải đã đạt 3 sao
 - Thời tiết: từ ải 2, các đợt chẵn có Nắng gắt, Mưa giông, Sương mù hoặc Trăng tròn. Hệ được lợi mạnh hơn 25% và đánh nhanh hơn 10%, hệ bị thiệt yếu đi 15%. Lịch từng ải ở `TROIAI`, trong tháp thì từ tầng 4 khoảng nửa số tầng có
 - `node can.mjs 0 1 di 8 1` đo với đội đeo đồ cấp 1
