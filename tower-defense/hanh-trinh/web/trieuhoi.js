@@ -26,7 +26,7 @@
     if (!old) { st.own[id] = 1; return { id, rank: h, isNew: true, star: 1, shards: 0 }; }
     if (old < MAX_STAR) st.own[id]++;
     st.shards += SHARD[h];
-    return { id, rank: h, isNew: false, star: st.own[id], shards: SHARD[h] };
+    return { id, rank: h, isNew: false, star: st.own[id], cu: old, shards: SHARD[h] };
   }
   function pull(st, n, rnd = Math.random) {
     if (!COST[n] || st.gems < COST[n]) return null;

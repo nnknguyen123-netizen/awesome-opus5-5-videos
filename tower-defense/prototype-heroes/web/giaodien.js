@@ -5,7 +5,7 @@ let st; try { const x = JSON.parse(localStorage.getItem(KEY)); st = G.load(x); i
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { } };
 const ids = G.RANKS.flatMap(G.of), stars = n => '★'.repeat(n), rk = id => G.HEROES[id];
 let cur = 'ignar', want = 0, xemSao = 1, close = true, busy = false;
-const card = (id, extra = '', cls = '', tag = 'button') => `<${tag} class="card ${cls}" data-id="${id}" style="--k:${INK[rk(id)]}" ${tag === 'button' ? `aria-label="${HERO[id].name}, bậc ${rk(id)}${st.own[id] ? '' : ', chưa có'}"` : ''}><img src="anh/${id}.jpg" alt=""><b>${rk(id)}</b>${extra}</${tag}>`;
+const card = (id, extra = '', cls = '', tag = 'button', sao = 0) => `<${tag} class="card ${cls}" data-id="${id}" style="--k:${INK[rk(id)]}" ${tag === 'button' ? `aria-label="${HERO[id].name}, bậc ${rk(id)}${st.own[id] ? '' : ', chưa có'}"` : ''}><img src="anh/${id}${(sao || st.own[id]) >= 5 ? 5 : ''}.jpg" alt=""><b>${rk(id)}</b>${extra}</${tag}>`;
 function draw() {
   $('gems').textContent = vn(st.gems); $('shards').textContent = vn(st.shards);
   $('list').innerHTML = ids.map(id => card(id, `<i>${st.own[id] ? `<em>${stars(st.own[id])}</em>` : ''}${HERO[id].name}</i>`, (st.own[id] ? '' : 'no') + (id === cur ? ' on' : ''))).join('');
@@ -29,7 +29,7 @@ const wait = s => new Promise(r => setTimeout(r, s * 1000));
 async function reveal(out) {
   busy = true; const best = [...out].sort((a, b) => G.RANKS.indexOf(a.rank) - G.RANKS.indexOf(b.rank) || b.isNew - a.isNew)[0], c = INK[best.rank]; draw(); $('act').hidden = $('who').hidden = true; say(''); want = best.id; xemSao = Stage.dangSao(best.star); Stage.hide(); Stage.mode('summon');
   try { const ld = Stage.loadHero(best.id, best.star); Stage.charge(c, 1.7); await Promise.all([ld, wait(1.7)]); await Stage.show(best.id, { keep: 1, sao: best.star }); say(''); Stage.appear(c); cur = best.id; draw(); $('who').hidden = false; } catch { say('Tướng đã vào kho nhưng chưa tải được hình.'); }
-  await wait(1.5); say(''); $('cards').className = out.length === 1 ? 'one' : ''; $('cards').innerHTML = out.map(o => card(o.id, (o.isNew ? '<q>Mới</q>' : `<q>+${o.shards}</q>`) + `<i><em>${stars(o.star)}</em>${HERO[o.id].name}</i>`, '', 'div')).join(''); [...$('cards').children].forEach((e, i) => e.style.animationDelay = i * .07 + 's'); $('res').hidden = false; $('ok').focus({ preventScroll: true });
+  await wait(1.5); say(''); $('cards').className = out.length === 1 ? 'one' : ''; $('cards').innerHTML = out.map(o => card(o.id, (o.isNew ? '<q>Mới</q>' : o.star > o.cu && o.star === 3 ? '<q>Vũ khí mới</q>' : o.star > o.cu && o.star === 5 ? '<q>Giáp mới</q>' : `<q>+${o.shards}</q>`) + `<i><em>${stars(o.star)}</em>${HERO[o.id].name}</i>`, '', 'div', o.star)).join(''); [...$('cards').children].forEach((e, i) => e.style.animationDelay = i * .07 + 's'); $('res').hidden = false; $('ok').focus({ preventScroll: true });
 }
 $('ok').onclick = () => { $('res').hidden = true; $('act').hidden = $('who').hidden = false; busy = false; close = false; draw(); setClose(true); if (!Stage.hero()) pick(cur); };
 const spin = n => { if (busy) return; const out = G.pull(st, n); if (out) { save(); reveal(out); } }; $('x1').onclick = () => spin(1); $('x10').onclick = () => spin(10);
