@@ -37,7 +37,9 @@ test('trùm đi bộ: mỗi con một chiêu riêng', () => {
 test('mỗi tướng đủ đồ thức tỉnh 3 sao và 5 sao ở cả hai trang', () => { for (const [w, anh] of [['./web/', []], ['../prototype-heroes/web/', k => [`anh/${k}5.jpg`, `anh/tranh-${k}.jpg`, `anh/tranh-${k}5.jpg`]]]) { const p = f => new URL(w + f, import.meta.url); for (const k of ALL) {
   const ten = []; for (const d of ['3', '5']) { const m = JSON.parse(fs.readFileSync(p(k + d + '.json'))); assert.equal(fs.statSync(p(k + d + '.bin')).size, m.bytes, w + k + d); ten.push(...m.parts.map(q => q.ten)); }
   const can = [...(typeof anh === 'function' ? anh(k) : [`mat-${k}5.jpg`])]; for (const t of new Set(ten)) for (const h of t === 'choang' ? ['-vai.webp', '-vainoi.jpg', '-vaipbr.jpg', '-vaisang.jpg'] : ['-mau.jpg', '-noi.jpg', '-pbr.jpg', '-sang.jpg']) can.push((t === 'than' || t === 'choang' ? k + '5' : t) + h);
-  for (const f of can) assert(fs.existsSync(p(f)), w + f); } } });
+  // trang chiến dịch bỏ ảnh tự sáng toàn đen, đúng những món ghi trong TOI
+  const toi = new Set((/TOI = new Set\('([^']*)'/.exec(typeof anh === 'function' ? '' : fs.readFileSync(p('nhanvat.js'), 'utf8'))?.[1] || '').split(' ').filter(Boolean).map(t => t + '-sang.jpg'));
+  for (const f of can) assert.equal(fs.existsSync(p(f)), !toi.has(f), w + f); } } });
 // ---------- chiêu theo sao, mức khó, gợi ý ----------
 const dan = (id, sao, n = 5, k = 'orc', hp = 5000, kho = 0, i = 0) => { L.setMap(i, kho); const S = L.create([id], { [id]: sao }); S.gold = 9999; L.deploy(S, id, 2); L.call(S); S.q = []; while (!S.foes.length) { S.wave = 0; S.q = []; L.call(S); for (let j = 0; j < 200 && S.foes.length < n; j++) L.step(S, DT); S.q = []; } S.foes = S.foes.slice(0, n); S.foes.forEach((f, j) => { f.k = k; f.hp = f.max = hp; f.s = L.PADS[2].s + .8 - j * .8; f.hold = f.slow = f.ice = 0; }); S.heroes[0].sk = 0; S.heroes[0].cd = 99; S.ev = []; return S; };
 const tung = (S, s = 9) => { const id = S.heroes[0].id, E = []; L.skill(S, id); S.heroes[0].cd = 99; for (let t = 0; t < s; t += DT) { S.heroes[0].cd = 99; L.step(S, DT); E.push(...S.ev); S.ev = []; } return E; };
