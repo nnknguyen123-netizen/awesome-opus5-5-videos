@@ -284,6 +284,7 @@ def mu():  # mũ sừng của Orc Chúa, tâm ở giữa đầu
     for s in (-1, 1): V.add(tube([(s * .38, 0, .18), (s * .72, .02, .24), (s * .95, 0, .55), (s * .86, -.06, .98)], [.13, .115, .08, .01], 9), 3, 'e0d0a8', True)
     for i in range(5): a = -2.6 + i * .52; V.add(cyl(.05, .004, .26, 6), 4, 'c89838', M=T(.47 * math.cos(a), .47 * math.sin(a), .08))
     return V
+for i in range(4): VAT[f'khoi{i}'] = (lambda i=i: Vat().add(rock(71 + i, (.66, .56, .72), 11, 5, 320, [0, 4, 0, 6][i]), 0, 'ffffff', M=T(z=.5)))  # khối vách đẽo, cao 1
 @vat
 def gieng():  # giếng nước có mái
     V = Vat(); r = np.random.default_rng(9)
@@ -359,7 +360,7 @@ def put(a):
 for ten, f in VAT.items():
     if ONLY and ten not in ONLY: continue
     V = f(); me = bpy.data.meshes.new(ten); me.from_pydata(V.v, [], V.f); [me.materials.append(m) for m in MAT]; me.polygons.foreach_set('material_index', V.m); me.polygons.foreach_set('use_smooth', V.sm); me.update(); o = bpy.data.objects.new(ten, me); sc.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True)
-    if ten[:2] in ('da', 'va') and ten != 'dalua': me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.62)
+    if ten[:2] in ('da', 'va', 'kh') and ten != 'khien' and ten != 'dalua': me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=.62)
     if ten not in ('khien', 'gay', 'mu', 'canhquat'): bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 0, 0)); g = bpy.context.object; g.select_set(False); o.select_set(True); bpy.context.view_layer.objects.active = o
     else: g = None
     A = me.color_attributes.new('ao', 'BYTE_COLOR', 'CORNER'); me.color_attributes.active_color = A; sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = 1.6 if ten[:3] in ('cay', 'vac', 'coi', 'tha', 'nha', 'gie') else .9
