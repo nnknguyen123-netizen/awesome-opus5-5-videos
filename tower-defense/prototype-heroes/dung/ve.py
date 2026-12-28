@@ -39,7 +39,7 @@ KIEU.update({
  'elara5':dict(vang=.8,thep=.3,sang=[(45,85,150,170)],choang=((8,40,20),(30,120,60),0,.9),vk=_V('elara',1.1)),
  'roland5':dict(vang=.85,thep=.8,sang=[(92,118,190,215)],choang=((14,30,88),(44,88,190),0,1.0),vk=_V('roland')),
  'finn5':dict(vang=.85,thep=.7,sang=[],choang=((60,8,8),(170,26,20),0,.9),vk=_V('finn',1.08)),
- 'mira5':dict(vang=.8,thep=.2,sang=[(38,80,140,150)],nam=_r,vk=_V('mira',1.2)),
+ 'mira5':dict(vang=.8,thep=.2,sang=[(38,80,140,150)],nam=_r,vk=_V('mira',1.6)),
  'tobin5':dict(vang=.6,thep=.6,sang=[(10,26,200,215)],vk=_V('tobin')),
 })
 
