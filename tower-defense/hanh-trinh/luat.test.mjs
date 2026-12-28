@@ -34,3 +34,7 @@ test('trùm đi bộ: mỗi con một chiêu riêng', () => {
   r = trum(10, 'quy', [3, 4]); assert.equal(new Set(r.E.filter(e => e.e === 'burned').map(e => e.h)).size, 2, 'Quỷ Lò Rèn đánh hai bệ');
   r = trum(4, 'golem', [2, 3, 4]); const g = r.f.ng.map(q => q.p); assert(g.length >= 1 && r.S.heroes.every(h => g.includes(h.pad) === r.E.some(e => e.e === 'burned' && e.h === h.id)), 'Golem choáng đúng các bệ quanh chân');
 });
+test('mỗi tướng đủ đồ thức tỉnh 3 sao và 5 sao ở cả hai trang', () => { for (const [w, anh] of [['./web/', []], ['../prototype-heroes/web/', k => [`anh/${k}5.jpg`, `anh/tranh-${k}.jpg`, `anh/tranh-${k}5.jpg`]]]) { const p = f => new URL(w + f, import.meta.url); for (const k of ALL) {
+  const ten = []; for (const d of ['3', '5']) { const m = JSON.parse(fs.readFileSync(p(k + d + '.json'))); assert.equal(fs.statSync(p(k + d + '.bin')).size, m.bytes, w + k + d); ten.push(...m.parts.map(q => q.ten)); }
+  const can = [...(typeof anh === 'function' ? anh(k) : [`mat-${k}5.jpg`])]; for (const t of new Set(ten)) for (const h of t === 'choang' ? ['-vai.webp', '-vainoi.jpg', '-vaipbr.jpg', '-vaisang.jpg'] : ['-mau.jpg', '-noi.jpg', '-pbr.jpg', '-sang.jpg']) can.push((t === 'than' || t === 'choang' ? k + '5' : t) + h);
+  for (const f of can) assert(fs.existsSync(p(f)), w + f); } } });
