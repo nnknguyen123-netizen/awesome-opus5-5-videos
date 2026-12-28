@@ -22,7 +22,7 @@ export async function load3D(id, m, bin, MV) {
   const vai = m.parts.some(q => q.ten === 'choang' && q.u), M = { choang: vai ? await vaiMat(id === 'ignar' ? 'ig' : id) : new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, side: T.DoubleSide, envMapIntensity: .8 }) };
   if (id === 'ignar') { const [map, nm, pbr, lua, km, ke] = await Promise.all([texT('ig-mau.jpg', 1), texT('ig-noi.jpg'), texT('ig-pbr.jpg'), texT('ig-lua.jpg', 1), texT('ig-kiem.jpg', 1), texT('ig-kiemlua.jpg', 1)]);
     M.than = new T.MeshStandardMaterial({ map, normalMap: nm, roughnessMap: pbr, metalnessMap: pbr, aoMap: pbr, roughness: 1, metalness: 1, emissiveMap: lua, emissive: '#ffffff', emissiveIntensity: 1.5, envMapIntensity: 1.5, side: T.DoubleSide, color: new T.Color(1.55, 1.5, 1.5) }); M.kiem = new T.MeshStandardMaterial({ map: km, emissiveMap: ke, emissive: '#ffffff', emissiveIntensity: 1.15, metalness: .75, roughness: .42, envMapIntensity: .8, color: new T.Color(.95, .92, .92) }); }
-  else await Promise.all([...new Set(m.parts.map(q => q.ten))].filter(n => n !== 'choang').map(async n => M[n] = await texs(n === 'than' ? id : n, 1, n === 'than')));
+  await Promise.all([...new Set(m.parts.map(q => q.ten))].filter(n => !M[n]).map(async n => M[n] = await texs(n === 'than' ? id : n, 1, n === 'than')));
   for (const k in M) fxMat(M[k], MV); const luoi = {};
   const tao = () => {
   const bones = m.bones.map(b => { const o = new T.Bone(); o.name = b.name; o.position.fromArray(b.t); o.quaternion.fromArray(b.r); return o; }); m.bones.forEach((b, i) => b.parent >= 0 && bones[b.parent].add(bones[i]));
