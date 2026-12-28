@@ -197,6 +197,7 @@ export const goi = (S, w = S.wave) => ({ g: S.g, w, gold: S.gold, gate: S.gate, 
 export function moGoi(o, sao) {
   const so = (x, a, b) => Number.isFinite(x) && x >= a && x <= b; if (!o || !so(o.g, 1, 2147483646) || !so(o.w, 0, 998) || !so(o.gold, 0, 1e7) || !so(o.max, 20, 65) || !so(o.gate, 1, o.max) || !so(o.rn, 1, 2147483646) || !Array.isArray(o.team) || o.team.length !== 4 || new Set(o.team).size !== 4 || !o.team.every(id => HERO[id] && sao[id])) return null;
   setThap(o.g, o.w + 1); const S = create(o.team, sao); Object.assign(S, { phep: {}, cho: {}, g: o.g, wave: o.w, gold: o.gold, gate: o.gate, max: o.max, rn: o.rn, an: +o.an || 0, anm: +o.anm || 0, kills: +o.kills || 0, rest: o.w ? 45 : 1e9 }); for (const k in PHEP) if (so(o.phep?.[k], 1, PHEP[k].max)) S.phep[k] = o.phep[k] | 0; chinhTam(S);
-  const moi = o.w && o.w % KHU === 0; for (const id of o.team) { const c = o.cho?.[id]; if (!c || !so(c.lv, 0, 60)) continue; S.cho[id] = { lv: c.lv | 0, sum: +c.sum || 0 }; if (!moi && free(S, c.pad)) deploy(S, id, c.pad); } S.ev = [];
+  const moi = o.w && o.w % KHU === 0; for (const id of o.team) { const c = o.cho?.[id]; if (!c || !so(c.lv, 0, 60)) continue; S.cho[id] = { lv: c.lv | 0, sum: +c.sum || 0 }; if (!moi && free(S, c.pad)) deploy(S, id, c.pad); } // giữ sự kiện đặt tướng để phần hình dựng tướng lên bệ
+ 
   if (Array.isArray(o.chon) && o.chon.length && o.chon.every(k => PHEP[k] && P0(S, k) < PHEP[k].max)) S.chon = o.chon.slice(0, 3); return S;
 }
