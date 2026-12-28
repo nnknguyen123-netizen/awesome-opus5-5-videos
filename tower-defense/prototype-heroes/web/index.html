@@ -46,6 +46,18 @@ button:hover{filter:brightness(1.07)}button:active{transform:translateY(2px);box
 @media(min-width:560px) and (max-width:899px){#list{grid-template-columns:repeat(6,minmax(0,1fr))}}
 body.dangdien #app{display:block}body.dangdien #stage{height:100%}body.dangdien #side,body.dangdien #stage>:not(canvas){display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* áo mới: viền vàng chạm, giấy cũ, cùng kiểu với trang hành trình */
+:root{--vien:linear-gradient(160deg,#fff0c0 0,#d9a746 28%,#8a5a1e 55%,#e9c06a 80%,#7a4c16 100%);--da:linear-gradient(#46331ff2,#1c130bf2)}
+#act button,.two button,#info button,#dang button,#purse button{border:2px solid #0000;border-radius:9px;background:linear-gradient(#fbf0d2,#e2cb98) padding-box,var(--vien) border-box;box-shadow:0 3px 0 #5a3408,0 6px 14px #0006}
+#act .go,.two .go,button.go{color:#fff3d2;text-shadow:0 1px 2px #3a0a04;background:linear-gradient(#d8452c,#a5241a 55%,#7c150e) padding-box,var(--vien) border-box;box-shadow:0 3px 0 #4a1a08,0 6px 14px #0006,inset 0 1px 0 #ffb09080}
+#dang button{color:#ffd45a;background:var(--da) padding-box,var(--vien) border-box;box-shadow:0 3px 8px #0007}#dang [aria-pressed=true]{color:#2b1605;background:linear-gradient(#ffeeb4,#f0b444) padding-box,var(--vien) border-box;box-shadow:0 0 16px #ffc24780}#dang [aria-pressed=true] small{color:#4a2d0a}
+#info button:disabled{background:none;border:2px dashed #a98a52;box-shadow:none}
+#side{background:radial-gradient(120% 60% at 50% 0,#fbf1d8 0,#efe0bd 55%,#dcc493 100%)}#purse{background:linear-gradient(#2f2216,#1a110a);border-top:2px solid #d9a746}#purse button{color:#ffe9bd;background:var(--da) padding-box,var(--vien) border-box;border-width:1.5px;box-shadow:none}
+#tabs{background:#1a110a;border-bottom:2px solid #d9a746}#tabs button{background:linear-gradient(#4a3824,#2c1f13);color:#e8d6ae}#tabs button[aria-selected=true]{background:linear-gradient(#ffeeb4,#f3dca6);color:#2a1a0c}
+.card{border-radius:9px;transition:transform .15s}.card.on{outline:0;transform:translateY(-3px);box-shadow:0 0 0 3px #fff2c8,0 0 0 6px var(--k),0 8px 18px #0008}@media(hover:hover){.card:hover{transform:translateY(-3px)}}
+#pity{border:2px solid #0000;border-radius:10px;background:linear-gradient(#fffaea,#efdfb8) padding-box,linear-gradient(#d2ad66,#8d6a33) border-box}.r u{border-radius:7px;box-shadow:inset 0 1px 3px #0005}.r u span{border-radius:7px;box-shadow:inset 0 2px 0 #fff5}.r .rk{border-radius:6px}
+#msg{border:1.5px solid #0000;border-radius:10px;background:var(--da) padding-box,var(--vien) border-box}
 </style></head><body><div id="app">
 <main id="stage"><canvas id="cv" aria-label="Tướng đang chọn đứng trên đường đá, kéo ngang để xoay"></canvas>
 <div id="who"><div class="flag rk" id="flag"></div><div><h1 id="name"></h1><p id="title"></p></div></div>
