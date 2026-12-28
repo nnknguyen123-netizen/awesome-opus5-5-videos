@@ -23,7 +23,6 @@ K={'volkar':dict(toi=(9,14,46),sang=(34,58,150),vien=(38,44,66),chi=(196,206,222
    'morwen':dict(toi=(4,12,16),sang=(18,58,62),vien=(20,30,32),chi=(170,190,178),em=(60,230,200),hoa=None,mep='rach',dai=.12,rong=1.08,xe=(.50,1.06)),
    'kaelis':dict(toi=(40,16,76),sang=(112,62,172),vien=(60,34,96),chi=(232,186,84),em=None,hoa='mattroi',mep='cong',dai=.13,rong=1.08),
    'raiden':dict(toi=(6,9,32),sang=(26,36,104),vien=(20,22,40),chi=(240,206,80),em=(255,220,70),hoa='set',mep='nhon',dai=.34,rong=.96),
-   'freya':dict(toi=(104,120,138),sang=(226,234,242),vien=(170,186,204),chi=(120,170,220),em=None,hoa='tuyet',mep='bang',dai=.24,rong=1.08),
    'lyra':dict(toi=(14,52,28),sang=(58,136,72),vien=(120,30,34),chi=(236,196,96),em=None,hoa=None,mep='cong',dai=.36,rong=1.),
    'morwen5':dict(toi=(2,8,12),sang=(12,46,52),vien=(56,42,16),chi=(226,180,84),em=(60,240,205),hoa=None,mep='rach',dai=.09,rong=1.2,xe=(.50,1.06)),
    'kaelis5':dict(toi=(36,10,84),sang=(110,50,196),vien=(96,66,20),chi=(255,214,110),em=(200,130,255),hoa='mattroi',mep='cong',dai=.10,rong=1.18),

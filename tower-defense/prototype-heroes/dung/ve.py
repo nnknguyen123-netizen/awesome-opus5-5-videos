@@ -47,7 +47,7 @@ KIEU.update({
  'morwen':dict(vang=0,thep=.55,sang=[(80,98,120,150)],choang=((4,14,18),(16,58,62),1,.95,(170,180,170)),nam=_r,vk=[('v_morwen','r',2.25,.45,_d,_d)]),
  'kaelis':dict(vang=.8,thep=0,sang=[],choang=((44,18,80),(120,70,180),0,1.0),nam=_r,vk=[('v_kaelis','r',.95,.2,_d,_d)]),
  'raiden':dict(vang=.6,thep=.6,sang=[(22,34,170,200)],choang=((8,10,34),(26,34,96),1,.7),vk=[('v_raiden','r',1.75,.14,_d,_d)]),
- 'freya':dict(vang=0,thep=.7,sang=[],choang=((110,124,140),(222,230,238),1,.85),vk=[('v_freya','r',.95,.24,_d,_d)]),
+ 'freya':dict(vang=0,thep=.7,sang=[],vk=[('v_freya','r',.95,.24,_d,_d)]),
  'gideon':dict(vang=.6,thep=.75,sang=[],vk=[('v_gideon','r',1.15,.2,_d,_d)]),
  'lyra':dict(vang=.75,thep=0,sang=[],choang=((24,60,34),(70,140,80),0,.75),vk=[('v_lyra','l',.72,.3,(0,0,0),(.06,0,.06))]),
  'xuong':dict(vang=0,thep=.55,sang=[(78,98,130,160)],vk=[('v_xuong','r',1.05,.13,_d,_d)]),
