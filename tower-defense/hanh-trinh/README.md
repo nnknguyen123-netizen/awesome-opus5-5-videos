@@ -20,6 +20,8 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `web/ban.js` dữ liệu 12 ải: đường, sông, bệ, đợt quái. Thêm ải mới chỉ cần thêm vào đây
 - `web/luat.js` luật chơi thuần, không đụng tới hình
 - `web/thap.js` Tháp Vô Tận: 14 phép, đội hình từng tầng, bốn khu, máu quái và thưởng. Tác dụng của phép nằm trong `web/luat.js`
+- `web/duyen.js` số liệu của hệ, thời tiết, kết duyên và 12 món trang bị, thêm luật mở rương và đeo đồ. Tác dụng nằm trong `web/luat.js`
+- `web/troi.js` hình của thời tiết theo đợt: màu nắng, sương, mưa, đom đóm
 - `web/canh.js` dựng sông, cầu, bệ, cây, cảnh vật, thời tiết theo từng vùng
 - `web/caonguyen.js` dựng cao nguyên, vách đá, khe nứt, sương và bộ màu của từng vùng, từng ải
 - `web/nhanvat.js`, `orc.js`, `rong.js` nhân vật và quái
@@ -35,7 +37,7 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `node --test luat.test.mjs` luật và dữ liệu ải
 - `node can.mjs 0 1 di 8` đo độ khó bằng máy tự chơi, `dau` là đội khởi đầu, `di` là mức Thường, `max` là đội 5 sao ở Ác Mộng
 - `node canthap.mjs 6 1` cho máy leo tháp 6 lượt với tướng 1 sao rồi in ra tầng dừng lại
-- `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận, `l` là màn triệu hồi, `g` là góc nhìn
+- `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận, `l` là màn triệu hồi, `g` là góc nhìn, `k` là trang bị, kết duyên và thời tiết
 
 ## Góc nhìn
 
@@ -53,6 +55,14 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Mảnh tướng đổi tướng còn thiếu hoặc nâng sao đúng tướng mình muốn, giá ở `NANG` trong `web/trieuhoi.js`. SSS chắc chắn có trong 80 lượt
 - Phá đảo lần đầu nhận Ignar và mở mức Ác Mộng. Máu quái ở mức này là `am` trong `web/ban.js`
 - Thua trận thì game chỉ ra con quái gây khó nhất và tướng nào trong kho trị được nó
+
+## Kết duyên, trang bị, thời tiết
+
+- Kết duyên: 12 mối duyên, mỗi tướng có hai (Tobin ba). Những người trong duyên cùng đứng trong trận thì được thêm sức
+- Trang bị: 12 món, mỗi tướng đeo một, mỗi món một người đeo. Rương có khi đạt 3 sao lần đầu ở một ải (tính riêng từng mức khó), qua mốc 5 tầng tháp mới, và đôi khi khi chơi lại. Mở rương thì chọn một trong ba món. Nhặt đủ 1, 3, 6 lần thì món đó ở cấp 1, 2, 3. Bản lưu cũ nhận rương theo số ải đã đạt 3 sao
+- Thời tiết: từ ải 2, các đợt chẵn có Nắng gắt, Mưa giông, Sương mù hoặc Trăng tròn. Hệ được lợi mạnh hơn 25% và đánh nhanh hơn 10%, hệ bị thiệt yếu đi 15%. Lịch từng ải ở `TROIAI`, trong tháp thì từ tầng 4 khoảng nửa số tầng có
+- `node can.mjs 0 1 di 8 1` đo với đội đeo đồ cấp 1
+- Ảnh `web/do.jpg` ghép 4 cột 4 hàng: 12 món theo thứ tự trong `DO` rồi tới 4 kiểu thời tiết
 
 ## Tháp Vô Tận
 

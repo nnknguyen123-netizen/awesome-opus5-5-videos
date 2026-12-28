@@ -8,7 +8,7 @@ return S => {
   // né trùm và né đất phun
   const no = new Set(), esc = i => { const h = S.heroes.find(h => h.pad === i), j = O.find(k => L.free(S, k) && !no.has(k)); if (h && j != null) L.leap(S, h.id, j); }; if (S.nham) no.add(S.nham.i); for (const f of S.foes) if (f.hp > 0 && f.st === 'fire' && f.aim >= 0) no.add(f.aim);
   if (S.nham && S.nham.t < 1.7) esc(S.nham.i); for (const f of S.foes) if (f.hp > 0 && f.st === 'fire' && f.aim >= 0) { const K = f.k === 'chua' ? L.NEM : L.FIRE; if (f.a > K.lock + .05 && f.a < K.from + .2) esc(f.aim); }
-  for (const h of S.heroes) { const D = L.HERO[h.id], P = L.PADS[h.pad], r = L.rangeOf(h.id, h.pad), see = f => f.hp > 0 && f.s > L.s0(f.ln) + 1 && (D.air || f.st === 'gate' || !(L.FOE[f.k].air || f.st === 'fly')), n = S.foes.filter(f => see(f) && Math.hypot(f.x - P.x, f.z - P.z) < r).length; if (n >= 2 || (n && S.foes.some(f => 'tuong chua bang rong'.includes(f.k) && f.hp > 0))) L.skill(S, h.id);
+  for (const h of S.heroes) { const D = L.HERO[h.id], P = L.PADS[h.pad], r = L.rangeOf(h.id, h.pad, h), see = f => f.hp > 0 && f.s > L.s0(f.ln) + 1 && (D.air || f.st === 'gate' || !(L.FOE[f.k].air || f.st === 'fly')), n = S.foes.filter(f => see(f) && Math.hypot(f.x - P.x, f.z - P.z) < r).length; if (n >= 2 || (n && S.foes.some(f => 'tuong chua bang rong'.includes(f.k) && f.hp > 0))) L.skill(S, h.id);
     if (!n && !h.act) { const t = S.foes.filter(see).sort((a, b) => b.s - a.s)[0]; if (t && t.s > P.s) { let b = -1, d = r - .5; L.PADS.forEach((p, i) => { const e = Math.hypot(p.x - t.x, p.z - t.z); if (L.free(S, i) && !no.has(i) && e < d) { d = e; b = i; } }); if (b >= 0) L.leap(S, h.id, b); } } }
 };
 };

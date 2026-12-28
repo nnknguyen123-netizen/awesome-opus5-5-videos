@@ -1,5 +1,5 @@
 // Tháp Vô Tận: phép tăng sức, đội hình quái từng tầng, bốn khu nối nhau. Thêm phép mới thì thêm vào đây, tác dụng nằm trong luat.js
-import { AI } from './ban.js';
+import { AI } from './ban.js'; import { TROIS } from './duyen.js';
 // max: số lần chọn được, hiem: ít gặp hơn. ta(n): lời tả khi có n lần
 export const PHEP = {
   suc: { ten: 'Sức Mạnh', max: 6, ta: n => `Cả đội gây thêm ${n * 15}% sát thương.` },
@@ -41,6 +41,8 @@ export function tang(g, n) {
   if (n < 5) return them(...[['thuong', [['orc', 5, 1.8, 0, 2]]], ['soi', [['orc', 4, 1.6, 0, 2], ['soi', 3, 1.2, 4]]], ['vang', DE.vang[1](7)], ['giap', [['khien', 3, 2, 0], ['orc', 5, 1.2, 2, 2]]]][n - 1]);
   const L = Object.keys(DE), r = hat(g, k, 3); for (let j = L.length - 1; j > 0; j--) { const q = Math.floor(r() * (j + 1)); [L[j], L[q]] = [L[q], L[j]]; } const de = L[i > 4 ? i - 1 : i]; return them(de, DE[de][1](c));
 }
+// khoảng nửa số tầng có thời tiết, ba tầng đầu trời yên
+export const troiTang = (g, n) => { if (n < 4) return null; const r = hat(g, n, 11), L = Object.keys(TROIS); return r() < .5 ? L[Math.floor(r() * L.length)] : null; };
 export const TANGS = g => Array.from({ length: 999 }, (_, i) => tang(g, i + 1));
 // thưởng trả ngay khi qua tầng, tầng mới và mốc 5 tầng được thêm
 export const thuongTang = (n, cao) => { const moi = n > cao, moc = moi && n % 5 === 0; return { ngoc: 5 + Math.floor(n / 5) + (moi ? 5 : 0) + (moc ? 60 + n * 2 : 0), manh: moc ? 10 + n : 0, moi, moc }; };
