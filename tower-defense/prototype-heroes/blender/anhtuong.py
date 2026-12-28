@@ -19,6 +19,7 @@ T={'ignar':('Melee_2H_Idle',.4,(12,22,30),24,(1,.80,.62),(1,.35,.10),(1,.5,.2),(
 clip,giay,hat,goc,DC,VT,VP,HAT,them=T
 if ten=='ignar5': DC=(.80,.84,1)   # giáp đen: đèn chính trung tính để không ngả nâu
 if ten=='torvald5': goc=30
+if ten=='roland5': clip,giay='Melee_Block_Attack',.35
 if ten=='seraphine5': clip,giay,goc='Ranged_Magic_Summon',2.25,14   # chừa chỗ cho đôi cánh
 if 'DANG' in os.environ: clip,giay,goc=(lambda q:(q[0],float(q[1]),float(q[2])))(os.environ['DANG'].split(','))
 IG=ten=='ignar'; pre='ig' if IG else ten
