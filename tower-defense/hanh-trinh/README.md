@@ -1,6 +1,6 @@
 # Hành Trình Giữ Thành
 
-Bản chơi có bản đồ hành trình: 4 vùng, 12 ải, 9 loại quái, 12 tướng, sao và ngọc để triệu hồi.
+Bản chơi có bản đồ hành trình: 4 vùng, 12 ải, 9 loại quái, 12 tướng, sao và ngọc để triệu hồi, thêm Tháp Vô Tận mở sau ải 3.
 
 | Vùng | Ải | Điểm riêng |
 |---|---|---|
@@ -19,6 +19,7 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 
 - `web/ban.js` dữ liệu 12 ải: đường, sông, bệ, đợt quái. Thêm ải mới chỉ cần thêm vào đây
 - `web/luat.js` luật chơi thuần, không đụng tới hình
+- `web/thap.js` Tháp Vô Tận: 14 phép, đội hình từng tầng, bốn khu, máu quái và thưởng. Tác dụng của phép nằm trong `web/luat.js`
 - `web/canh.js` dựng sông, cầu, bệ, cây, cảnh vật, thời tiết theo từng vùng
 - `web/caonguyen.js` dựng cao nguyên, vách đá, khe nứt, sương và bộ màu của từng vùng, từng ải
 - `web/nhanvat.js`, `orc.js`, `rong.js` nhân vật và quái
@@ -30,7 +31,8 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 
 - `node --test luat.test.mjs` luật và dữ liệu ải
 - `node can.mjs 0 1 di 8` đo độ khó bằng máy tự chơi, `dau` là đội khởi đầu, `di` là mức Thường, `max` là đội 5 sao ở Ác Mộng
-- `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại
+- `node canthap.mjs 6 1` cho máy leo tháp 6 lượt với tướng 1 sao rồi in ra tầng dừng lại
+- `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận
 
 ## Nguồn
 
@@ -44,3 +46,10 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Mảnh tướng đổi tướng còn thiếu hoặc nâng sao đúng tướng mình muốn, giá ở `NANG` trong `web/trieuhoi.js`. SSS chắc chắn có trong 80 lượt
 - Phá đảo lần đầu nhận Ignar và mở mức Ác Mộng. Máu quái ở mức này là `am` trong `web/ban.js`
 - Thua trận thì game chỉ ra con quái gây khó nhất và tướng nào trong kho trị được nó
+
+## Tháp Vô Tận
+
+- Mỗi tầng một đợt quái, trùm ở tầng 5 và 10 của mỗi khu, cứ 3 tầng chọn 1 trong 3 phép, cứ 10 tầng sang bản đồ của vùng kế tiếp
+- Cả lượt leo sinh ra từ một hạt giống nên lưu rất gọn và mở lại đúng chỗ. Lượt đang leo và kỷ lục nằm trong `thap` của bản lưu
+- Máy tự chơi với đội khởi đầu 1 sao dừng quanh tầng 20 đến 25, đội 5 sao quanh tầng 32 đến 45
+- Một tầng kéo quá 100 giây thì quái nổi điên, chạy nhanh hơn và thầy cúng thôi hồi máu, để trận không kéo dài mãi

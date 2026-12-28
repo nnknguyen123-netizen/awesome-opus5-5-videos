@@ -1,5 +1,6 @@
 // Luật trận đấu, không đụng tới hình. Trạng thái S và danh sách sự kiện S.ev để phần hình đọc.
 import { AI, LOAI } from './ban.js';
+import { PHEP, MOI, KHU, khu, aiKhu, mauTang, TANGS } from './thap.js';
 const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 export function uon(P, nx, m = 24) { const o = [], n = P.length; for (let i = 0; i < n - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[i + 2] || nx || P[n - 1]; for (let k = 0; k < m; k++) o.push({ x: cr(a[0], b[0], c[0], d[0], k / m), z: cr(a[1], b[1], c[1], d[1], k / m) }); } o.push({ x: P[n - 1][0], z: P[n - 1][1] }); return o; }
 // Mọi ngả dùng chung thước s tính theo cổng: cùng s là cùng quãng đường còn lại tới cổng. Từ MS trở đi các ngả trùng nhau
@@ -11,6 +12,8 @@ export function setMap(i, kho = 0) {
   if (M.nga) { const [P, j] = M.nga, q = uon([...P, M.duong[j]], M.duong[j + 1]), k = j * 24; MS = PATH[k].s; const B = [...q.slice(0, -1), ...PATH.slice(k).map(p => ({ x: p.x, z: p.z }))]; thuoc(B, LEN); PATHS.push(B); }
   PADS = (M.be || []).map(([x, z, k]) => ({ x, z, k, ...near(x, z) })); return M;
 }
+// Tháp Vô Tận: n là tầng sắp đánh, mỗi khu 10 tầng dùng một bản đồ
+let TG = null; export function setThap(g, n) { const M = setMap(aiKhu(g, khu(n))); M.thap = g; M.khu = khu(n); M.hp = mauTang(n); M.boss = null; WAVES = TG?.g === g ? TG.L : (TG = { g, L: TANGS(g) }).L; return M; }
 export function at(s, ln = 0) { const P = PATHS[ln] || PATH; let lo = 0, hi = P.length - 1; const q = Math.min(LEN, Math.max(P[0].s, s)); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].s <= q) lo = m; else hi = m; } const a = P[lo], b = P[hi], l = b.s - a.s, k = (q - a.s) / l, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l; return { x: a.x + (b.x - a.x) * k + dx * (s - q), z: a.z + (b.z - a.z) * k + dz * (s - q), dx, dz }; }
 export function near(x, z) { let b = 0, d = 1e9, ln = 0; PATHS.forEach((P, i) => { for (const p of P) { const e = Math.hypot(p.x - x, p.z - z); if (e < d - 1e-6) { d = e; b = p.s; ln = i; } } }); return { s: b, d, ln }; }
 export const s0 = ln => PATHS[ln][0].s;
@@ -59,23 +62,27 @@ export const TAI = { bao: { dau: 9, cach: 24, bao: 3, dai: 8, cham: .55 }, nham:
 export function create(team = ['finn', 'mira', 'tobin', 'elara'], sao = {}) { return { t: 0, gate: 20, max: 20, gold: MAP.vang, wave: 0, rest: 1e9, q: [], foes: [], id: 1, kills: 0, over: 0, ev: [], team: team.slice(0, RULE.team), sao, heroes: [], shots: [], zones: [], bao: 0, tai: MAP.v === 2 ? TAI.bao.dau : MAP.v === 3 ? TAI.nham.dau : 1e9, nham: null, chan: 0, lot: {}, rn: 7 + MAP.i }; }
 const boss = f => !!FOE[f.k].boss, rand = S => (S.rn = S.rn * 16807 % 2147483647) / 2147483647;
 export const find = (S, id) => S.heroes.find(h => h.id === id);
-export const power = h => RULE.grow ** h.lv * (1 + RULE.sao * ((h.star || 1) - 1)) * (h.mien > 0 ? h.manh : 1) * (PADS[h.pad]?.k === 'chien' ? 1.25 : 1);
-export const rangeOf = (id, i) => HERO[id].range * (PADS[i]?.k === 'cao' ? 1.25 : 1);
-export const upCost = h => RULE.up[h.lv] ? Math.round(RULE.up[h.lv] * (.75 + HERO[h.id].cost / 250) / 5) * 5 : null;
+const P0 = (S, k) => S.phep?.[k] || 0;
+export const power = h => RULE.grow ** Math.min(4, h.lv) * 1.1 ** Math.max(0, h.lv - 4) * (1 + RULE.sao * ((h.star || 1) - 1)) * (h.mien > 0 ? h.manh : 1) * (PADS[h.pad]?.k === 'chien' ? 1.25 : 1);
+export const rangeOf = (id, i) => HERO[id].range * (PADS[i]?.k === 'cao' ? 1.25 : 1) * (MAP.tam || 1);
+// trong tháp nâng cấp không có trần, càng cao càng đắt
+const giaUp = lv => RULE.up[lv] || (MAP.thap ? 220 * 1.3 ** (lv - 3) : 0);
+export const gia = (S, id) => S.cho?.[id] ? 0 : HERO[id].cost;
+export const upCost = h => giaUp(h.lv) ? Math.round(giaUp(h.lv) * (.75 + HERO[h.id].cost / 250) / 5) * 5 : null;
 export const heroPos = h => { const b = PADS[h.pad]; if (h.act === 'skill' && h.run) { const p = at(h.run.s, h.run.ln), k = h.a < .3 ? h.a / .3 : h.a > h.run.T ? Math.max(0, 1 - (h.a - h.run.T) / .5) : 1; return { x: b.x + (p.x - b.x) * k, z: b.z + (p.z - b.z) * k }; } if (h.act !== 'leap') return { x: b.x, z: b.z }; const a = PADS[h.from], k = Math.min(1, h.a / RULE.leap); return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k }; };
 export const free = (S, i) => !!PADS[i] && !S.heroes.some(h => h.pad === i);
-export function call(S) { if (S.over || S.wave >= WAVES.length || S.q.length || S.foes.some(f => f.hp > 0)) return false; for (const [k, n, gap, d, ln = 0] of WAVES[S.wave]) for (let i = 0; i < n; i++) S.q.push({ k, t: S.t + d + i * gap, ln: ln === 2 ? i % 2 : ln }); S.q.sort((a, b) => a.t - b.t); S.wave++; S.rest = 1e9; S.ev.push({ e: 'wave', n: S.wave }); return true; }
-export function deploy(S, id, i) { const D = HERO[id]; if (S.over || !D || !S.team.includes(id) || find(S, id) || !free(S, i) || S.gold < D.cost) return false; S.gold -= D.cost; S.heroes.push({ id, star: S.sao[id] || 1, pad: i, from: i, lv: 0, act: null, a: 0, cd: .9, sk: 4, lc: 0, stun: 0, haste: 0 }); S.ev.push({ e: 'deploy', h: id, pad: i }); return true; }
+export function call(S) { if (S.over || S.chon || S.doi || S.wave >= WAVES.length || S.q.length || S.foes.some(f => f.hp > 0)) return false; for (const [k, n, gap, d, ln = 0] of WAVES[S.wave]) for (let i = 0; i < n; i++) S.q.push({ k, t: S.t + d + i * gap, ln: !PATHS[1] ? 0 : ln === 2 ? i % 2 : ln }); S.q.sort((a, b) => a.t - b.t); S.wave++; S.rest = 1e9; S.tw = S.t; S.dien = 0; if (S.phep) S.chan = Math.max(S.chan, P0(S, 'khien')); S.ev.push({ e: 'wave', n: S.wave }); return true; }
+export function deploy(S, id, i) { const D = HERO[id]; if (S.over || !D || !S.team.includes(id) || find(S, id) || !free(S, i) || S.doi || S.gold < gia(S, id)) return false; S.gold -= gia(S, id); const cu = S.cho?.[id]; if (cu) delete S.cho[id]; S.heroes.push({ id, star: S.sao[id] || 1, pad: i, from: i, lv: cu?.lv || 0, sum: cu?.sum || 0, act: null, a: 0, cd: .9, sk: 4, lc: 0, stun: 0, haste: 0 }); S.ev.push({ e: 'deploy', h: id, pad: i }); return true; }
 export function upgrade(S, id) { const h = find(S, id); if (!h) return false; const c = upCost(h); if (c == null || S.gold < c || S.over) return false; S.gold -= c; h.lv++; S.ev.push({ e: 'up', h: id, lv: h.lv }); return true; }
 export function leap(S, id, i) { const h = find(S, id); if (!h || S.over || !free(S, i) || h.act === 'leap' || h.act === 'skill' || h.stun > 0 || h.lc > 0) return false; Object.assign(h, { from: h.pad, pad: i, act: 'leap', a: 0, lc: RULE.leapCd }); S.ev.push({ e: 'leap', h: id, from: h.from, to: i }); return true; }
-export function skill(S, id) { const h = find(S, id); if (!h || S.over || h.sk > 0 || h.stun > 0 || h.act === 'leap' || h.act === 'skill') return false; h.act = 'skill'; h.a = 0; h.fired = 0; h.run = null; h.K = chieu(id, h.star); h.sk = h.K.cd; S.ev.push({ e: 'skill', h: id, ...skillFrom(S, h) }); return true; }
+export function skill(S, id) { const h = find(S, id); if (!h || S.over || h.sk > 0 || h.stun > 0 || h.act === 'leap' || h.act === 'skill') return false; h.act = 'skill'; h.a = 0; h.fired = 0; h.run = null; h.K = chieu(id, h.star); h.sk = h.K.cd; if (P0(S, 'vong') && rand(S) < .15 * P0(S, 'vong')) { h.sk = h.K.T + 1; S.ev.push({ e: 'vong', h: id }); } S.ev.push({ e: 'skill', h: id, ...skillFrom(S, h) }); return true; }
 const live = (f, air) => f.hp > 0 && f.s > s0(f.ln || 0) + 1 && (air || f.st === 'gate' || !(f.st === 'fly' || FOE[f.k].air));
 function hurt(S, f, d, h, src = 'hit') {
-  if (!live(f, HERO[h]?.air || src === 'dich' || src === 'troi')) return; const F = FOE[f.k], D = HERO[h] || {}, H = find(S, h), tot = 1 - (D.phep ? F.khang || 0 : f.ra > 0 ? 0 : (F.giap || 0) * (1 - (D.pha || 0)));
-  d = Math.max(1, Math.round(d * tot * (f.ice > 0 ? 1.25 : 1) * (f.toxic > 0 ? 1.3 : 1) * (f.dau > 0 ? 1.25 : 1) * (F.boss ? D.vsBoss || 1 : 1) * (F.air ? D.vsAir || 1 : 1))); f.hp -= d; if (H) H.sum = (H.sum || 0) + d; S.ev.push({ e: 'hurt', id: f.id, d, h, src, do: tot < 1 ? 1 : 0 }); if (!boss(f) && src === 'hit') f.slow = Math.max(f.slow, .3);
-  if (f.hp <= 0) { const g = F.gold + (D.vang && H ? D.vang[bac(H.star) >> 1] : 0); S.gold += g; S.kills++; f.dead = S.t; S.ev.push({ e: 'die', id: f.id, k: f.k, gold: g, h }); if (f.toxic > 0 && f.no) { S.ev.push({ e: 'nodoc', h: 'mira', id: f.id, x: f.x, z: f.z }); const v = f.no; f.no = 0; for (const o of S.foes) if (o !== f && o.hp > 0 && dist(o, f) < 1.7) { o.toxic = Math.max(o.toxic, 1.5); o.no = v; hurt(S, o, v, 'mira', 'dot'); } } }
+  if (!live(f, HERO[h]?.air || src === 'dich' || src === 'troi' || src === 'no')) return; const F = FOE[f.k], D = HERO[h] || {}, H = find(S, h), cr = H && S.phep && src !== 'dot' && src !== 'dich' && src !== 'no' && P0(S, 'chimang') && rand(S) < .1 * P0(S, 'chimang'), M = H && S.phep ? (1 + .15 * P0(S, 'suc')) * (F.boss ? 1 + .3 * P0(S, 'trum') : 1) * (cr ? 2.2 : 1) : 1, tot = 1 - (D.phep ? F.khang || 0 : f.ra > 0 ? 0 : (F.giap || 0) * (1 - (D.pha || 0)));
+  d = Math.max(1, Math.round(d * M * tot * (f.ice > 0 ? 1.25 : 1) * (f.toxic > 0 ? 1.3 : 1) * (f.dau > 0 ? 1.25 : 1) * (F.boss ? D.vsBoss || 1 : 1) * (F.air ? D.vsAir || 1 : 1))); f.hp -= d; if (H) H.sum = (H.sum || 0) + d; S.ev.push({ e: 'hurt', id: f.id, d, h, src, do: tot < 1 ? 1 : 0, cr: cr ? 1 : 0 }); if (!boss(f) && src === 'hit') f.slow = Math.max(f.slow, .3);
+  if (f.hp <= 0) { const g = (F.gold + (D.vang && H ? D.vang[bac(H.star) >> 1] : 0) + 3 * P0(S, 'vang')) * (S.phep && WAVES[S.wave - 1]?.de === 'vang' ? 2 : 1); S.gold += g; S.kills++; f.dead = S.t; S.ev.push({ e: 'die', id: f.id, k: f.k, gold: g, h }); if (P0(S, 'no') && src !== 'no') { S.ev.push({ e: 'xacno', x: f.x, z: f.z }); for (const o of S.foes) if (o !== f && o.hp > 0 && dist(o, f) < 1.9) hurt(S, o, Math.min(f.max, 400 * MAP.hp) * .12 * P0(S, 'no'), h, 'no'); } if (f.toxic > 0 && f.no) { S.ev.push({ e: 'nodoc', h: 'mira', id: f.id, x: f.x, z: f.z }); const v = f.no; f.no = 0; for (const o of S.foes) if (o !== f && o.hp > 0 && dist(o, f) < 1.7) { o.toxic = Math.max(o.toxic, 1.5); o.no = v; hurt(S, o, v, 'mira', 'dot'); } } }
 }
-const choang = (S, h, t) => { if (h.mien > 0) { S.ev.push({ e: 'mien', h: h.id }); return false; } h.stun = t; h.act = null; h.run = null; S.ev.push({ e: 'burned', h: h.id }); return true; };
+const choang = (S, h, t) => { if (h.mien > 0) { S.ev.push({ e: 'mien', h: h.id }); return false; } h.stun = t * [1, .55, .3][P0(S, 'vung')]; h.act = null; h.run = null; S.ev.push({ e: 'burned', h: h.id }); return true; };
 const pri = f => f.s + (f.st === 'gate' ? 50 : 0), dist = (f, p) => Math.hypot(f.x - p.x, f.z - p.z), to = f => FOE[f.k].bay ? 1.2 : boss(f) ? .6 : 0;
 function put(f) { const p = at(f.s, f.ln); f.x = p.x - p.dz * f.off; f.z = p.z + p.dx * f.off; f.dx = p.dx; f.dz = p.dz; }
 function gate(S, d, id) { if (S.over) return; if (S.chan > 0) { S.chan--; S.ev.push({ e: 'chan', id, con: S.chan }); return; } const q = S.foes.find(f => f.id === id)?.k; if (q) S.lot[q] = (S.lot[q] || 0) + d; S.gate = Math.max(0, S.gate - d); S.ev.push({ e: 'gate', d, id }); if (!S.gate) { S.over = -1; S.ev.push({ e: 'lose' }); } }
@@ -119,7 +126,7 @@ const ZONE = {
 // dịch độc: mất máu theo phần trăm, lây sang con đứng sát
 const dich = (S, f, T, d) => { if (f.dich > 0 || f.dx9) return; f.dich = T; f.dt = .3; f.dd = d; f.dx9 = 1; S.ev.push({ e: 'lay', h: 'mira', id: f.id }); };
 function act(S, h, dt) {
-  const D = HERO[h.id], K = h.K || D.sk, P = PADS[h.pad], q = (h.haste > 0 ? 1.45 : 1) * (S.bao > 0 && !D.am ? TAI.bao.cham : 1); h.sk = Math.max(0, h.sk - dt * (P.k === 'phep' ? 1.4 : 1)); h.lc = Math.max(0, h.lc - dt); h.cd = Math.max(0, h.cd - dt * q); h.haste = Math.max(0, h.haste - dt); if (h.mien > 0) h.mien -= dt;
+  const D = HERO[h.id], K = h.K || D.sk, P = PADS[h.pad], q = (h.haste > 0 ? 1.45 : 1) * (S.bao > 0 && !D.am ? TAI.bao.cham : 1) * (1 + .12 * P0(S, 'nhip')); h.sk = Math.max(0, h.sk - dt * (P.k === 'phep' ? 1.4 : 1) * (1 + .15 * P0(S, 'hoi'))); h.lc = Math.max(0, h.lc - dt); h.cd = Math.max(0, h.cd - dt * q); h.haste = Math.max(0, h.haste - dt); if (h.mien > 0) h.mien -= dt;
   if (h.stun > 0) { h.stun -= dt; h.act = null; h.run = null; if (h.stun <= 0) S.ev.push({ e: 'up2', h: h.id }); return; }
   if (h.act) h.a += h.act === 'swing' ? dt * q : dt;
   if (h.act === 'leap' && h.a >= RULE.leap) { h.act = null; h.cd = .25; S.ev.push({ e: 'land', h: h.id }); for (const f of S.foes) if (dist(f, P) < RULE.leapR) hurt(S, f, RULE.leapDmg * power(h), h.id, 'leap'); }
@@ -129,18 +136,18 @@ function act(S, h, dt) {
   if (!h.act && h.cd <= 0) { const b = lead(S, P, rangeOf(h.id, h.pad), D.air); if (b) { h.act = 'swing'; h.a = 0; h.fired = 0; h.tg = b.id; h.cd = D.per; S.ev.push({ e: 'swing', h: h.id, id: b.id, q }); } }
 }
 export function step(S, dt) {
-  S.t += dt; if (S.over) return; S.rest -= dt; if (S.rest <= 0) call(S);
+  if (S.chon || S.doi) return; S.t += dt; if (S.over) return; S.rest -= dt; if (S.rest <= 0) call(S);
   while (S.q[0] && S.q[0].t <= S.t) { const { k, ln } = S.q.shift(); sinh(S, k, ln, s0(ln)); }
-  if (S.wave) tai(S, dt);
+  if (S.wave) tai(S, dt); if (S.phep && !S.dien && S.t - S.tw > 100 && S.foes.some(f => f.hp > 0)) { S.dien = 1; S.ev.push({ e: 'dien' }); }
   for (const h of S.heroes) act(S, h, dt);
-  for (const c of S.shots) if (S.t >= c.t) { c.x = 1; const f = S.foes.find(q => q.id === c.id), D = HERO[c.h]; if (!f) continue; const near2 = S.foes.filter(g => g !== f && live(g, D.air) && dist(g, f) < (D.splash || D.chain || 0)); if (D.slow && !boss(f)) f.chill = Math.max(f.chill, D.slow); if (D.poison) chay(f, 3, c.d * .5, c.h); hurt(S, f, c.d, c.h); const L = D.chain ? near2.slice(0, 2) : near2; if (D.chain && L.length) S.ev.push({ e: 'chain', h: c.h, id: f.id, to: L.map(g => g.id) }); for (const g of L) hurt(S, g, c.d * .6, c.h); } S.shots = S.shots.filter(c => !c.x);
+  for (const c of S.shots) if (S.t >= c.t) { c.x = 1; const f = S.foes.find(q => q.id === c.id), D = HERO[c.h]; if (!f) continue; const near2 = S.foes.filter(g => g !== f && live(g, D.air) && dist(g, f) < (D.splash || D.chain || 0)); if (D.slow && !boss(f)) f.chill = Math.max(f.chill, D.slow); if (P0(S, 'bang') && !boss(f)) f.chill = Math.max(f.chill, .8 * P0(S, 'bang')); if (P0(S, 'lua')) chay(f, 3, c.d * .12 * P0(S, 'lua'), c.h); if (D.poison) chay(f, 3, c.d * .5, c.h); hurt(S, f, c.d, c.h); const L = D.chain ? near2.slice(0, 2) : near2; if (D.chain && L.length) S.ev.push({ e: 'chain', h: c.h, id: f.id, to: L.map(g => g.id) }); for (const g of L) hurt(S, g, c.d * .6, c.h); } S.shots = S.shots.filter(c => !c.x);
   for (const z of S.zones) ZONE[z.k](S, z, dt); S.zones = S.zones.filter(z => S.t < z.end); const wall = S.zones.filter(z => z.k === 'wall');
   for (const f of S.foes) { const D = FOE[f.k]; if (f.hp <= 0) continue; if (f.burn > 0 && (f.bt -= dt) <= 0) { f.bt = .6; f.burn--; hurt(S, f, f.bd, f.bh, 'dot'); if (f.hp <= 0) continue; } for (const k of ['slow', 'hold', 'ice', 'toxic', 'chill']) f[k] = Math.max(0, f[k] - dt); if (f.ra > 0) f.ra -= dt; if (f.dau > 0) f.dau -= dt; if (f.dich > 0) { f.dich -= dt; if ((f.dt -= dt) <= 0) { f.dt = .6; const d = f.dd * .8 + f.max * (D.boss ? .0025 : .014); f.toxic = Math.max(f.toxic, .7); hurt(S, f, d, 'mira', 'dich'); for (const g of S.foes) if (g.hp > 0 && g !== f && dist(g, f) < 1.5) dich(S, g, 5, f.dd); if (f.hp <= 0) continue; } } f.a += dt; f.cd -= dt;
-    if (D.boss) dragon(S, f, dt); else if (f.st === 'walk') { f.v = f.hold > 0 ? 0 : (f.slow > 0 ? .5 : 1) * (f.chill > 0 ? .55 : 1); if (D.heal && f.cd <= 0) { f.cd = 4; const L = S.foes.filter(g => g.hp > 0 && g.hp < g.max && !boss(g) && dist(g, f) < 3.4); if (L.length) { for (const g of L) g.hp = Math.min(g.max, g.hp + g.max * D.heal); f.sw2 = 1; S.ev.push({ e: 'heal', id: f.id, to: L.map(g => g.id) }); } } const block = !D.air && S.foes.some(g => g !== f && g.hp > 0 && !boss(g) && !FOE[g.k].air && same(g, f) && g.s > f.s && g.s - f.s < .75 && Math.abs(g.off - f.off) < .5); if (block) f.v *= .35; if (!D.air && wall.some(w => same(f, w) && f.s <= w.s && f.s > w.s - .75)) f.v = 0; f.s += D.v * f.v * dt; if (f.s >= GATE - (f.id % 3) * .45) { f.st = 'gate'; f.cd = .3; } }
+    if (D.boss) dragon(S, f, dt); else if (f.st === 'walk') { f.v = f.hold > 0 ? 0 : (f.slow > 0 ? .5 : 1) * (f.chill > 0 ? .55 : 1); if (D.heal && f.cd <= 0 && !S.dien) { f.cd = 4; const L = S.foes.filter(g => g.hp > 0 && g.hp < g.max && !boss(g) && dist(g, f) < 3.4); if (L.length) { for (const g of L) g.hp = Math.min(g.max, g.hp + g.max * D.heal); f.sw2 = 1; S.ev.push({ e: 'heal', id: f.id, to: L.map(g => g.id) }); } } const block = !D.air && S.foes.some(g => g !== f && g.hp > 0 && !boss(g) && !FOE[g.k].air && same(g, f) && g.s > f.s && g.s - f.s < .75 && Math.abs(g.off - f.off) < .5); if (block) f.v *= .35; if (!D.air && wall.some(w => same(f, w) && f.s <= w.s && f.s > w.s - .75)) f.v = 0; f.s += D.v * f.v * dt * (S.dien ? 1.7 : 1); if (f.s >= GATE - (f.id % 3) * .45) { f.st = 'gate'; f.cd = .3; } }
     else { f.v = 0; if (f.cd <= 0 && f.hold <= 0) { f.cd = D.per; f.sw = .55; S.ev.push({ e: 'axe', id: f.id }); } if (f.sw > 0 && (f.sw -= dt) <= 0) gate(S, D.hit, f.id); }
     put(f); }
   S.foes = S.foes.filter(f => f.hp > 0 || S.t - f.dead < 9);
-  if (!S.over && !S.q.length && !S.foes.some(f => f.hp > 0)) { if (S.wave >= WAVES.length) { S.over = 1; S.ev.push({ e: 'win', stars: saoCong(S.gate) }); } else if (S.wave > 0 && S.rest > 1e8) { S.rest = 14; S.gold += 30; S.ev.push({ e: 'clear', n: S.wave }); } }
+  if (!S.over && !S.q.length && !S.foes.some(f => f.hp > 0)) { if (S.wave >= WAVES.length) { S.over = 1; S.ev.push({ e: 'win', stars: saoCong(S.gate) }); } else if (S.wave > 0 && S.rest > 1e8) { S.rest = 14; S.gold += 30; if (S.phep) { if (S.wave % MOI === 0) S.chon = boc(S); if (S.wave % KHU === 0) S.doi = 1; } S.ev.push({ e: 'clear', n: S.wave }); } }
 }
 // thiên tai: bão tuyết làm chậm nhịp đánh, đất nứt phun dung nham dưới bệ
 function tai(S, dt) {
@@ -168,7 +175,7 @@ function dragon(S, f, dt) {
     if (f.cd > 0) return; const p0 = at(f.s, f.ln), L = []; for (const h of S.heroes) { const p = PADS[h.pad], d = dist(f, p); if (d < K.range && (K.vung || (p.x - f.x) * p0.dx + (p.z - f.z) * p0.dz > -.5)) L.push({ d, h: h.id, p: h.pad }); } if (!end && !L.length) return;
     L.sort((a, b) => a.d - b.d); f.ng = end ? [] : K.vung ? PADS.map((p, i) => ({ p: i, d: dist(f, p) })).filter(q => q.d < K.vung) : L.slice(0, K.nhieu || 1); f.st = 'fire'; f.a = 0; f.done = f.goi = 0; f.aim = end ? -1 : L[0].p; f.who = end ? null : L[0].h; S.ev.push({ e: 'rfire', id: f.id, aim: f.aim, h: f.who, n: f.ng.length }); }
 }
-function sinh(S, k, ln, s) { const D = FOE[k], p = at(s, ln), f = { id: S.id++, k, ln, hp: D.hp * MAP.hp * (1 + .11 * (S.wave - 1) * !D.boss), s, off: D.boss ? 0 : ((S.id * 37) % 11 / 10 - .5) * 1.5, slow: 0, hold: 0, ice: 0, toxic: 0, chill: 0, st: D.bay ? 'fly' : 'walk', a: 0, cd: D.boss ? 3 : D.heal ? 2.5 : .4, x: p.x, z: p.z, dx: p.dx, dz: p.dz }; f.max = f.hp; S.foes.push(f); S.ev.push({ e: 'spawn', id: f.id, k }); return f; }
+function sinh(S, k, ln, s) { const D = FOE[k], p = at(s, ln), f = { id: S.id++, k, ln, hp: D.hp * (MAP.thap ? mauTang(S.wave, D.boss) : MAP.hp * (1 + .11 * (S.wave - 1) * !D.boss)), s, off: D.boss ? 0 : ((S.id * 37) % 11 / 10 - .5) * 1.5, slow: 0, hold: 0, ice: 0, toxic: 0, chill: 0, st: D.bay ? 'fly' : 'walk', a: 0, cd: D.boss ? 3 : D.heal ? 2.5 : .4, x: p.x, z: p.z, dx: p.dx, dz: p.dz }; f.max = f.hp; S.foes.push(f); S.ev.push({ e: 'spawn', id: f.id, k }); return f; }
 // thưởng ngọc: qua ải lần đầu, thêm mỗi sao mới, chơi lại vẫn có chút ít
 export const thuong = (i, sao, cu, kho = 0) => sao ? (cu ? 100 : 250 + i * 40) + 70 * Math.max(0, sao - cu) + (cu && kho ? 50 : 0) : 0;
 // mảnh tướng chỉ có ở mức Ác Mộng
@@ -176,3 +183,20 @@ export const thuongManh = (i, sao, cu, kho) => sao && kho ? (cu ? 10 : 40 + i * 
 // thua thì gợi ý: loại quái lọt nhiều nhất hoặc còn sống, cần tướng giỏi gì
 export const canGi = S => { const L = { ...S.lot }; for (const f of S.foes) if (f.hp > 0) L[f.k] = (L[f.k] || 0) + (FOE[f.k].boss ? 9 : .5); const k = Object.keys(L).sort((a, b) => L[b] - L[a])[0]; return k ? { k, g: FOE[k].air ? 'bay' : FOE[k].boss ? 'boss' : FOE[k].giap ? 'giap' : k === 'soi' ? 'giu' : k === 'tuong' ? 'boss' : 'dam' } : null; };
 export const saoCong = g => g >= 16 ? 3 : g >= 8 ? 2 : 1;
+
+// ---------- Tháp Vô Tận ----------
+const chinhTam = S => MAP.tam = 1 + .1 * P0(S, 'xa');
+// rút 3 phép khác nhau, bỏ phép đã đủ, phép hiếm ra ít hơn, cổng còn đầy thì không mời sửa cổng
+export function boc(S) { const L = Object.keys(PHEP).filter(k => P0(S, k) < PHEP[k].max && !(k === 'cong' && S.gate >= S.max)), o = []; while (o.length < 3 && L.length) { let t = L.reduce((a, k) => a + (PHEP[k].hiem ? 1 : 2.4), 0) * rand(S), i = 0; while (i < L.length - 1 && (t -= PHEP[L[i]].hiem ? 1 : 2.4) > 0) i++; o.push(L.splice(i, 1)[0]); } return o.length ? o : null; }
+export function chonPhep(S, k) { if (!S.chon?.includes(k)) return false; S.phep[k] = P0(S, k) + 1; S.chon = null; if (k === 'cong') { S.max += 5; S.gate = Math.min(S.max, S.gate + 10); } chinhTam(S); S.ev.push({ e: 'phep', k }); return true; }
+export function taoThap(team, sao, g) { setThap(g, 1); const S = create(team, sao); Object.assign(S, { phep: {}, cho: {}, g, gold: 150, an: 0, anm: 0, rn: g % 2147483646 + 1 }); S.chon = boc(S); return S; }
+// lên khu mới: tướng giữ cấp, được đặt lại miễn phí, có thêm thời gian xếp chỗ
+export function sangKhu(S) { setThap(S.g, S.wave + 1); for (const h of S.heroes) S.cho[h.id] = { lv: h.lv, sum: h.sum || 0 }; Object.assign(S, { heroes: [], shots: [], zones: [], foes: [], q: [], nham: null, bao: 0, sap: 0, doi: 0, rest: 45, tai: MAP.v === 2 ? TAI.bao.dau : MAP.v === 3 ? TAI.nham.dau : 1e9 }); chinhTam(S); }
+// gói lượt leo để lưu, w là số tầng đã qua. Mở lại thì đứng trước tầng kế tiếp
+export const goi = (S, w = S.wave) => ({ g: S.g, w, gold: S.gold, gate: S.gate, max: S.max, phep: { ...S.phep }, team: [...S.team], cho: { ...Object.fromEntries(S.heroes.map(h => [h.id, { lv: h.lv, sum: h.sum || 0, pad: h.pad }])), ...S.cho }, chon: S.chon, rn: S.rn, an: S.an, anm: S.anm, kills: S.kills });
+export function moGoi(o, sao) {
+  const so = (x, a, b) => Number.isFinite(x) && x >= a && x <= b; if (!o || !so(o.g, 1, 2147483646) || !so(o.w, 0, 998) || !so(o.gold, 0, 1e7) || !so(o.max, 20, 65) || !so(o.gate, 1, o.max) || !so(o.rn, 1, 2147483646) || !Array.isArray(o.team) || o.team.length !== 4 || new Set(o.team).size !== 4 || !o.team.every(id => HERO[id] && sao[id])) return null;
+  setThap(o.g, o.w + 1); const S = create(o.team, sao); Object.assign(S, { phep: {}, cho: {}, g: o.g, wave: o.w, gold: o.gold, gate: o.gate, max: o.max, rn: o.rn, an: +o.an || 0, anm: +o.anm || 0, kills: +o.kills || 0, rest: o.w ? 45 : 1e9 }); for (const k in PHEP) if (so(o.phep?.[k], 1, PHEP[k].max)) S.phep[k] = o.phep[k] | 0; chinhTam(S);
+  const moi = o.w && o.w % KHU === 0; for (const id of o.team) { const c = o.cho?.[id]; if (!c || !so(c.lv, 0, 60)) continue; S.cho[id] = { lv: c.lv | 0, sum: +c.sum || 0 }; if (!moi && free(S, c.pad)) deploy(S, id, c.pad); } S.ev = [];
+  if (Array.isArray(o.chon) && o.chon.length && o.chon.every(k => PHEP[k] && P0(S, k) < PHEP[k].max)) S.chon = o.chon.slice(0, 3); return S;
+}
