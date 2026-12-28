@@ -1,4 +1,4 @@
-import { T, cv, R, S, S as S3, cam, sun, pads, gate, dung, vatSan, vat, canhUpd, TROI, PADY, bong, thuaCo } from './canh.js'; import { tuChinh } from './nhe.js';
+import { T, cv, R, S, S as S3, cam, sun, pads, gate, dung, vatSan, vat, canhUpd, TROI, THOI, PADY, bong, thuaCo } from './canh.js'; import { tuChinh } from './nhe.js';
 import { VUNG, AI, LOAI } from './ban.js';
 import * as L from './luat.js'; import * as DD from './duyen.js'; import { PHEP, KHU, khu, vungKhu, quaiKhu, TRUMK, thuongTang } from './thap.js';
 import { updateFx, num, KH, Q as FXQ, V, burst, dust, clamp, emit, rv, flat, pillar, flashL, tick, fly, after } from './hieuung.js';
@@ -189,13 +189,13 @@ function update(dt) {
   const dr = gate.userData.door, open = G.over < 0 ? 1 : 0; dr.rotation.x += (open * -1.45 - dr.rotation.x) * Math.min(1, dt * 3);
 }
 let dauT = 0; function dauHieu(dt) { if ((dauT += dt) < .16 / FXQ.lite) return; dauT = 0; if (G.troi) for (const h of G.heroes) if (h.gio === 1 && Math.random() < .6) { const p = L.heroPos(h); emit(V(p.x + rv(.6), PADY + .2 + Math.random(), p.z + rv(.6)), V(0, 1.1, 0), { T: .9, k: .2, c: DD.TROIS[G.troi].mau, gr: -.4, o: .9 }); } for (const f of G.foes) if (f.hp > 0) { const p = V(f.x + rv(.35), .5 + Math.random() * 1.2, f.z + rv(.35)); if (f.dich > 0) emit(p, V(0, .9, 0), { T: .7, k: .3, c: '#5aff80', gr: -.3, o: .8 }); if (f.ra > 0) emit(p, V(rv(.4), -.6, rv(.4)), { T: .5, k: .13, c: '#d8e0ea', add: false, o: .9 }); if (f.dau > 0) emit(top(f), V(), { T: .3, k: .42, c: '#ff8a20', gr: -.3, o: .9 }); if (f.chill > 0) emit(p, V(0, -.4, 0), { T: .6, k: .2, c: '#b0e4ff', o: .6 }); } }
-function buoc(dt) { dauHieu(dt);
+function buoc(dt) { dauHieu(dt); TROI.m = G.nham ? 1 : 0;
   if (playing) { L.step(G, dt); const E = G.ev; G.ev = []; for (const e of E) { const H = e.h && L.find(G, e.h); if (H) heroes[e.h].on(e, G, foe, H); else if (e.e === 'untrap') heroes.tobin?.on(e, G, foe, { pad: 2 }); EV[e.e]?.(e); if (e.e === 'rland') rong?.land(); } }
   for (const H of G.heroes) heroes[H.id].update(dt, H, L.heroPos(H)); orc.update(dt); for (const k in trum) trum[k].update(dt); rong?.update(dt); for (const p of phi) p.update(dt); updateFx(dt);
 }
 // giữ mượt: máy chậm thì thử từng cách, cách nào không giúp nhanh hơn thì trả lại
 let bongThua = false, kf = 0; const net = v => { let cu; return [() => { cu = R.getPixelRatio(); R.setPixelRatio(Math.min(cu, v)); }, () => R.setPixelRatio(cu)]; };
-const TC = tuChinh([[() => { bongThua = true; R.shadowMap.autoUpdate = false; FXQ.lite = .5; }, () => { bongThua = false; R.shadowMap.autoUpdate = true; FXQ.lite = 1; }], net(1.25), [() => thuaCo(.5), () => thuaCo(1)], net(1)]);
+const TC = tuChinh([[() => { bongThua = true; R.shadowMap.autoUpdate = false; FXQ.lite = .5; THOI.nhe(.5); }, () => { bongThua = false; R.shadowMap.autoUpdate = true; FXQ.lite = 1; THOI.nhe(1); }], net(1.25), [() => thuaCo(.5), () => thuaCo(1)], net(1)]);
 let fpsT = 0, fpsN = 0, hienFps = false; const doFps = raw => { fpsT += raw; fpsN++; if (fpsT > .5) { if (hienFps) $('fps').textContent = Math.round(fpsN / fpsT) + ' khung, nét ' + R.getPixelRatio().toFixed(2) + ', giảm ' + TC.giu.length; fpsT = fpsN = 0; } };
 $('wave').parentElement.addEventListener('click', () => { hienFps = !hienFps; $('fps').hidden = !hienFps; $('fps').textContent = '…'; });
 function frame(dt) { if (LE.on) return LE.khung(dt); if (!playing && $('end').hidden) return; update(dt); view(dt); hud(dt); if (bongThua && ++kf & 1) R.shadowMap.needsUpdate = true; bong.lam(); R.render(S, cam); }

@@ -21,7 +21,7 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `web/luat.js` luật chơi thuần, không đụng tới hình
 - `web/thap.js` Tháp Vô Tận: 14 phép, đội hình từng tầng, bốn khu, máu quái và thưởng. Tác dụng của phép nằm trong `web/luat.js`
 - `web/duyen.js` số liệu của hệ, thời tiết, kết duyên và 12 món trang bị, thêm luật mở rương và đeo đồ. Tác dụng nằm trong `web/luat.js`
-- `web/troi.js` hình của thời tiết theo đợt: màu nắng, sương, mưa, đom đóm
+- `web/troi.js` hình của thời tiết theo đợt: màu nắng, sương, mưa, đom đóm, và không khí riêng từng vùng trong `LOP`: lá bay, tuyết rơi, tro và tàn lửa
 - `web/canh.js` dựng sông, cầu, bệ, cây, cảnh vật, thời tiết theo từng vùng
 - `web/caonguyen.js` dựng cao nguyên, vách đá, khe nứt, sương và bộ màu của từng vùng, từng ải
 - `web/nhanvat.js`, `orc.js`, `rong.js` nhân vật và quái
