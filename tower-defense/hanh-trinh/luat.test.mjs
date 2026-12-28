@@ -116,8 +116,8 @@ test('kho đồ: mở rương, chọn món, lên cấp, đeo và đổi người
 });
 // ---------- sáu tướng thêm sau ----------
 test('Morwen: lính xương chặn đường, quái chết thì đứng dậy, không đông quá mức, 5 sao rồng hồn trúng cả quái bay', () => {
-  const S = dan('morwen', 1, 1, 'orc', 1e5), f = S.foes[0]; f.hold = 0; const s = f.s, E = tung(S, 6); assert.equal(E.filter(e => e.e === 'goi').length, 4); assert(E.some(e => e.e === 'chem')); assert(f.s - s < L.FOE.orc.v * 3, 'bị chặn');
-  const B = dan('morwen', 3, 8, 'orc', 20), G = tung(B, 14), chet = G.filter(e => e.e === 'die').length; assert(G.filter(e => e.e === 'goi').length > 4 && chet > 0, 'chết ' + chet); let n = 0; for (const e of G) { if (e.e === 'goi') n++; if (e.e === 'tan') n--; assert(n <= 9); } assert.equal(n, 0, 'lính nào cũng tan'); assert(G.some(e => e.e === 'tan' && e.no));
+  const S = dan('morwen', 1, 1, 'orc', 1e5), f = S.foes[0]; f.hold = 0; const s = f.s, E = tung(S, 6); assert.equal(E.filter(e => e.e === 'quan').length, 4); assert(E.some(e => e.e === 'chem')); assert(f.s - s < L.FOE.orc.v * 3, 'bị chặn');
+  const B = dan('morwen', 3, 8, 'orc', 20), G = tung(B, 14), chet = G.filter(e => e.e === 'die').length; assert(G.filter(e => e.e === 'quan').length > 4 && chet > 0, 'chết ' + chet); let n = 0; for (const e of G) { if (e.e === 'quan') n++; if (e.e === 'tan') n--; assert(n <= 9); } assert.equal(n, 0, 'lính nào cũng tan'); assert(G.some(e => e.e === 'tan' && e.no));
   const C = dan('morwen', 5, 1, 'bay', 1e5); assert(tung(C, 6).some(e => e.e === 'hurt' && e.src === 'troi')); L.setMap(1);
 });
 test('Kaelis: kéo quái lùi về chỗ cũ, 5 sao dừng thời gian cả trùm lẫn quái', () => {
@@ -129,8 +129,8 @@ test('Raiden: hạ được quái thì chém thêm nhát, đánh liên tục th�
   const S = dan('raiden', 1, 1, 'orc', 1e6), D = []; S.heroes[0].sk = 1e9; S.heroes[0].cd = 0; for (let t = 0; t < 12; t += DT) { S.foes[0].hold = 9; L.step(S, DT); for (const e of S.ev) if (e.e === 'hurt') D.push(e.d); S.ev = []; } assert(D.at(-1) > D[0] * 1.3, D + ''); L.setMap(1);
 });
 test('Freya: sói giữ chân quái, 5 sao sói chúa hú đóng băng', () => {
-  const S = dan('freya', 1, 1, 'orc', 1e5), f = S.foes[0]; f.hold = 0; const s = f.s, E = tung(S, 9); assert.equal(E.filter(e => e.e === 'goi').length, 1); assert(E.filter(e => e.e === 'can').length > 5); assert(f.s - s < L.FOE.orc.v * 4);
-  const G = tung(dan('freya', 5, 5, 'orc', 1e5), 12); assert.equal(G.filter(e => e.e === 'goi').length, 3); assert(G.some(e => e.e === 'hu' && e.L.length)); assert.equal(G.filter(e => e.e === 'tan').length, 3); L.setMap(1);
+  const S = dan('freya', 1, 1, 'orc', 1e5), f = S.foes[0]; f.hold = 0; const s = f.s, E = tung(S, 9); assert.equal(E.filter(e => e.e === 'quan').length, 1); assert(E.filter(e => e.e === 'can').length > 5); assert(f.s - s < L.FOE.orc.v * 4);
+  const G = tung(dan('freya', 5, 5, 'orc', 1e5), 12); assert.equal(G.filter(e => e.e === 'quan').length, 3); assert(G.some(e => e.e === 'hu' && e.L.length)); assert.equal(G.filter(e => e.e === 'tan').length, 3); L.setMap(1);
 });
 test('Gideon: tháp nỏ đứng bệ trống, bắn được quái bay, nhường bệ khi tướng cần, hết bệ thì đứng cạnh chủ', () => {
   const S = dan('gideon', 5, 1, 'bay', 1e6), E = tung(S, 3), D = E.filter(e => e.e === 'dungthap'); assert.equal(D.length, 2); assert(D.every(e => !e.nho)); assert(E.some(e => e.e === 'thapban')); const z = S.zones.find(z => z.k === 'thap'); assert(L.free(S, z.pad)); S.heroes[0].act = null; S.heroes[0].lc = 0; assert(L.leap(S, 'gideon', z.pad)); L.step(S, DT); assert(!S.zones.includes(z)); assert(S.ev.some(e => e.e === 'thaptan' && e.key === z.key));
