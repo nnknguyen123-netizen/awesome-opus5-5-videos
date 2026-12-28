@@ -25,6 +25,7 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `web/nhanvat.js`, `orc.js`, `rong.js` nhân vật và quái
 - `web/game.js` màn hình, điều khiển, lưu tiến trình trong trình duyệt
 - `web/trieuhoi.js` luật triệu hồi
+- `web/nghile.js` màn diễn triệu hồi, dùng chung với `prototype-heroes`, hai bản phải giống nhau. Tranh đền `web/den-*` tách bốn lớp đặt ở bốn độ sâu
 - `dung/canhvat.py` dựng 31 cảnh vật bằng Blender, `dung/vanda.py` làm hoa văn lát liền mép, `dung/chonbe.mjs` chọn chỗ đặt bệ, `dung/sodo.mjs` vẽ sơ đồ ải
 
 ## Kiểm tra
@@ -32,7 +33,11 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `node --test luat.test.mjs` luật và dữ liệu ải
 - `node can.mjs 0 1 di 8` đo độ khó bằng máy tự chơi, `dau` là đội khởi đầu, `di` là mức Thường, `max` là đội 5 sao ở Ác Mộng
 - `node canthap.mjs 6 1` cho máy leo tháp 6 lượt với tướng 1 sao rồi in ra tầng dừng lại
-- `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận
+- `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận, `l` là màn triệu hồi, `g` là góc nhìn
+
+## Góc nhìn
+
+Lăn chuột, chụm hai ngón hoặc nút cộng trừ để nhìn gần hay xa, kéo để dời khung, phím 0 hoặc nút Gốc để về như cũ. Mức phóng được nhớ trong trình duyệt.
 
 ## Nguồn
 

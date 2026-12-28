@@ -1,5 +1,5 @@
 // Giao diện: danh sách tướng, triệu hồi, đổi mảnh
-import { Stage } from './tuong.js';
+import { Stage, goiTuong } from './tuong.js'; import { taoNghiLe } from './nghile.js'; import { T, R, cv } from './canh.js';
 const { HERO, INK } = Stage, G = window.TrieuHoi, $ = i => document.getElementById(i), KEY = 'td-tuong-v1', vn = n => n.toLocaleString('vi-VN');
 let st; try { const x = JSON.parse(localStorage.getItem(KEY)); st = G.load(x); if (!x) st.own = { elara: 1, finn: 1 }; } catch { st = G.load(null); st.own = { elara: 1, finn: 1 }; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { } };
@@ -29,13 +29,15 @@ $('xt').onclick = moTranh; $('dong').onclick = dongTranh; $('tranh').onclick = e
 const tab = n => { for (const i of [1, 2]) { $('t' + i).setAttribute('aria-selected', i === n); $('p' + i).hidden = i !== n; } }; $('t1').onclick = () => tab(1); $('t2').onclick = () => tab(2);
 $('more').onclick = () => { st.gems += 3000; save(); draw(); };
 $('get').onclick = () => { const g = st.own[cur] ? G.nang(st, cur) : G.redeem(st, cur); if (g) { save(); reveal([g]); } };
-const wait = s => new Promise(r => setTimeout(r, s * 1000));
+const wait = s => new Promise(r => setTimeout(r, s * 1000)), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const LE = taoNghiLe({ T, R, cv, get: (u, k) => fetch(u).then(r => { if (!r.ok) throw Error(u); return r[k](); }), lay: goiTuong, ten: id => ({ ten: HERO[id].name, hieu: HERO[id].title }) });
 async function reveal(out) {
-  busy = true; const best = [...out].sort((a, b) => G.RANKS.indexOf(a.rank) - G.RANKS.indexOf(b.rank) || b.isNew - a.isNew)[0], c = INK[best.rank]; draw(); $('act').hidden = $('who').hidden = true; say(''); want = best.id; xemSao = Stage.dangSao(best.star); Stage.hide(); Stage.mode('summon');
-  try { const ld = Stage.loadHero(best.id, best.star); Stage.charge(c, 1.7); await Promise.all([ld, wait(1.7)]); await Stage.show(best.id, { keep: 1, sao: best.star }); say(''); Stage.appear(c); cur = best.id; draw(); $('who').hidden = false; } catch { say('Tướng đã vào kho nhưng chưa tải được hình.'); }
-  await wait(1.5); say(''); $('cards').className = out.length === 1 ? 'one' : ''; $('cards').innerHTML = out.map(o => card(o.id, (o.isNew ? '<q>Mới</q>' : o.star > o.cu && o.star === 3 ? '<q>Vũ khí mới</q>' : o.star > o.cu && o.star === 5 ? '<q>Giáp mới</q>' : o.nang ? `<q>${o.star} sao</q>` : `<q>+${o.shards}</q>`) + `<i><em>${stars(o.star)}</em>${HERO[o.id].name}</i>`, '', 'div', o.star)).join(''); [...$('cards').children].forEach((e, i) => e.style.animationDelay = i * .07 + 's'); $('res').hidden = false; $('ok').focus({ preventScroll: true });
+  busy = true; const best = [...out].sort((a, b) => G.RANKS.indexOf(a.rank) - G.RANKS.indexOf(b.rank) || b.isNew - a.isNew)[0], c = INK[best.rank]; draw(); $('act').hidden = $('who').hidden = true; say(''); want = best.id; xemSao = Stage.dangSao(best.star); Stage.hide(); Stage.mode('summon', true);
+  if (!calm) await LE.chay(out);
+  try { await Stage.show(best.id, { sao: best.star }); say(''); Stage.appear(c); cur = best.id; draw(); $('who').hidden = false; } catch { say('Tướng đã vào kho nhưng chưa tải được hình.'); }
+  await wait(.6); say(''); $('cards').className = out.length === 1 ? 'one' : ''; $('cards').innerHTML = out.map(o => card(o.id, (o.isNew ? '<q>Mới</q>' : o.star > o.cu && o.star === 3 ? '<q>Vũ khí mới</q>' : o.star > o.cu && o.star === 5 ? '<q>Giáp mới</q>' : o.nang ? `<q>${o.star} sao</q>` : `<q>+${o.shards}</q>`) + `<i><em>${stars(o.star)}</em>${HERO[o.id].name}</i>`, '', 'div', o.star)).join(''); [...$('cards').children].forEach((e, i) => e.style.animationDelay = i * .07 + 's'); $('res').hidden = false; $('ok').focus({ preventScroll: true });
 }
 $('ok').onclick = () => { $('res').hidden = true; $('act').hidden = $('who').hidden = false; busy = false; close = false; draw(); setClose(true); if (!Stage.hero()) pick(cur); };
 const spin = n => { if (busy) return; const out = G.pull(st, n); if (out) { save(); reveal(out); } }; $('x1').onclick = () => spin(1); $('x10').onclick = () => spin(10);
-draw(); let last = 0; const loop = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (dt && !window.PAUSE) { Stage.update(dt); Stage.render(dt); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
-Stage.mode('view', true); pick(cur); window.Stage = Stage;
+draw(); let last = 0; const loop = t => { const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (dt && !window.PAUSE) { if (LE.on) LE.khung(dt); else { Stage.update(dt); Stage.render(dt); } } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+Stage.mode('view', true); pick(cur); window.Stage = Stage; window.LE = LE;

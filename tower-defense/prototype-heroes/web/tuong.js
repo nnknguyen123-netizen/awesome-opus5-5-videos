@@ -1,10 +1,10 @@
 import { T, $, cv, R, S, cam, sun, rim } from './canh.js';
 import { GLTFLoader } from './GLTFLoader.js';
-import { HERO, INK } from './dulieu.js'; import { taoSao } from './saochieu.js'; import { taoKhoi } from './kholua.js';
+import { HERO, INK } from './dulieu.js'; import { taoSao } from './saochieu.js'; import { taoKhoi } from './kholua.js'; import { bocTuong } from './nghile.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ss = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); }, rv = a => (Math.random() - .5) * 2 * a;
 const get = (u, k) => fetch(u).then(r => { if (!r.ok) throw Error(u); return r[k](); });
 // ---------- mô hình ----------
-const clips = {}; const loadClips = Promise.all(['general', 'combat-melee', 'combat-ranged'].map(n => new GLTFLoader().loadAsync('rig-medium-' + n + '.glb'))).then(L => { for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); clips[a.name] = a; } });
+const clips = {}; const loadClips = Promise.all(['general', 'combat-melee', 'combat-ranged', 'movement-basic'].map(n => new GLTFLoader().loadAsync('rig-medium-' + n + '.glb'))).then(L => { for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); clips[a.name] = a; } });
 const MATV = { flash: { value: 0 }, dis: { value: 0 }, disC: { value: new T.Color('#b06cff') } };
 function heroMat() { const m = new T.MeshStandardMaterial({ envMapIntensity: .85, side: T.DoubleSide }); m.onBeforeCompile = s => { Object.assign(s.uniforms, MATV);
   s.vertexShader = 'attribute vec4 kc;attribute float km,ke;varying vec4 vK;varying float vM,vE;varying vec3 vP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=kc;vM=km;vE=ke;vP=position;');
@@ -197,4 +197,6 @@ function appear(c) { after(1, () => storm.to = 0); MATV.disC.value.set(c); MATV.
 function charge(c, dur) { storm.to = .85; flat(V(), 1.4, 1.1, dur, c, 1, runeT, 6); tick(dur, k => { for (let i = 0; i < 3; i++) { const a = Math.random() * 6.3, r = 2.2; emit(V(Math.cos(a) * r, Math.random() * 1.8, Math.sin(a) * r), V(-Math.cos(a) * 3.4, .4, -Math.sin(a) * 3.4), { T: .6, k: .09 + k * .08, c, dr: .1 }); } flashL(V(.3, 1, 0), c, 3 + k * 9); shake = Math.max(shake, k * .1); }); }
 cv.style.touchAction = 'pan-y'; let drag = null; cv.addEventListener('pointerdown', e => { drag = e.clientX; cv.setPointerCapture(e.pointerId); }); cv.addEventListener('pointermove', e => { if (drag != null) { orb -= (e.clientX - drag) * .008; drag = e.clientX; } }); for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => drag = null);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+// gói tướng cho màn diễn triệu hồi, diễn xong thì gỡ khỏi cảnh, show() sẽ đặt lại sau
+export const goiTuong = async (id, sao) => { await loadClips; const h = await loadHero(id, sao); return bocTuong(h, { choi: (h, n, o) => play(h, n, o), vatly: physics, nha: { add: o => { o.removeFromParent(); o.visible = true; } }, nghi: h.D.idle, gay: h.D.staff, cung: h.D.bow, mau: SANG[id] }); };
 export const Stage = { S, cam, R, update, render, show, attack: () => hero && attack(hero), skill: () => hero ? skill(hero) : 0, mode: (m, s) => { mode = m; orb = 0; if (s) snap = true; for (const d of dums) d.g.visible = m === 'fight'; }, appear, charge, hide: () => { if (hero) { S.remove(hero.grp); if (hero.str) hero.str.visible = false; hero = null; } clearFx(); }, busy: () => !!(hero && hero.busy), hero: () => hero, loadHero, ready: loadClips, dangSao, spin: v => orb = v, dums, shift: null, INK, HERO };
