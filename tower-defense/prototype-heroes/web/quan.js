@@ -1,0 +1,43 @@
+// Quân gọi ra trong trận: lính xương của Morwen, sói tuyết của Freya, tháp nỏ của Gideon.
+// Vị trí đọc thẳng từ S.zones mỗi khung nên hình luôn khớp luật, sự kiện chỉ dùng để ra đòn
+export const taoQuan = K => {
+  const { T, S, V, rv, ss, tick, emit, burst, flat, dust, flashL, fly, shaft, add, drop, glowMat, pillar, runeT, rung, X, PADY, at, load3D, texs, clipsOf, chest } = K, cho = {}, kho = {}, live = new Map(), ranh = { xuong: [], thapno: [], thapno5: [] };
+  const NAP = {
+    async xuong(get) { const [m, b, raw] = await Promise.all([get('xuong.json', 'json'), get('xuong.bin', 'arrayBuffer'), clipsOf()]), MV = { flash: { value: 0 }, dis: { value: 0 }, disC: { value: new T.Color('#40e0c0') } }, C = {}; for (const n of ['Running_A', 'Melee_Unarmed_Idle', 'Melee_1H_Attack_Chop', 'Melee_1H_Attack_Slice_Diagonal']) { const c = C[n] = raw[n].clone(); for (const t of c.tracks) if (t.name === 'hips.position') t.values = Float32Array.from(t.values, v => v * m.hr); } return { C, ...await load3D('xuong', m, b, MV) }; },
+    async soi(get) { await X.nap(get, 'soi'); return {}; },
+    thapno: get => thap(get, 'thapno', 'v_thapno'), thapno5: get => thap(get, 'thapno5', 'v5_thapno')
+  };
+  // tháp tách hai phần: đế đứng yên, thân trên xoay theo quái
+  async function thap(get, ten, da) { const [m, b, mat] = await Promise.all([get(ten + '.json', 'json'), get(ten + '.bin', 'arrayBuffer'), texs(da)]), A = (k, C, n, z) => new T.BufferAttribute(new C(b, m[k][0], m[k][1]), n, z), G = k => { const g = new T.BufferGeometry(); g.setAttribute('position', A('p', Float32Array, 3)); g.setAttribute('normal', A('n', Int8Array, 4, true)); g.setAttribute('uv', A('u', Uint16Array, 2, true)); g.setIndex(A(k, Uint16Array, 1)); return g; }; return { m, mat, de: G('d'), tren: G('f') }; }
+  const nap = (get, ten) => cho[ten] ??= NAP[ten](get).then(k => kho[ten] = k).catch(e => { delete cho[ten]; throw e; });
+  let dau = 1;
+  const xuong = () => { const r = ranh.xuong.pop(); if (r) return r; const D = kho.xuong, o = dau ? (dau = 0, D) : D.tao(), mix = new T.AnimationMixer(o.body); o.grp.scale.setScalar(1.22); return { grp: o.grp, mix, a: Object.fromEntries(Object.entries(D.C).map(([n, c]) => [n, mix.clipAction(c)])) }; };
+  const doi = (o, n, f = .15, moi) => { if (o.cur === n && !moi) return; const a = o.a[n], c = o.a[o.cur]; a.reset().setEffectiveWeight(1); if (c && c !== a) { c.fadeOut(f); a.fadeIn(f); } a.play(); o.cur = n; };
+  function moi(z) {
+    if (z.k === 'thap') { const t = z.K.no ? 'thapno5' : 'thapno', D = kho[t]; if (!D) return null; let o = ranh[t].pop(); if (!o) { o = { t, grp: new T.Group(), xoay: new T.Group() }; for (const [g, c] of [[D.de, o.grp], [D.tren, o.xoay]]) { const m = new T.Mesh(g, D.mat); m.castShadow = m.receiveShadow = true; c.add(m); } o.grp.add(o.xoay); } o.nho = z.nho; o.y = PADY; o.grp.position.set(z.p.x, PADY + 7, z.p.z); o.yaw = Math.PI; o.giat = 0; S.add(o.grp); const p = V(z.p.x, PADY, z.p.z); flat(p, 1.6, .5, .5, '#ffb050'); return o; }
+    if (z.k === 'xuong') { if (!kho.xuong) return null; const o = xuong(); o.k = 'xuong'; o.t = 0; o.yaw = null; o.cur = null; o.mix.stopAllAction(); doi(o, 'Melee_Unarmed_Idle', 0); o.grp.visible = true; S.add(o.grp); return o; }
+    const o = X.thu('soi', 'bang', z.chua ? 1 : .62); if (!o) return null; o.k = 'soi'; o.t = 0; o.yaw = null; o.clip = 'chay'; o.gio = Math.random(); o.nhin = 1; return o;
+  }
+  const p2 = {}; function cho2(z) { const q = at(z.s, z.ln); p2.x = q.x - q.dz * z.off; p2.z = q.z + q.dx * z.off; p2.dx = q.dx; p2.dz = q.dz; return p2; }
+  function bo(o) { live.delete(o.key); if (o.k === 'soi') { const p = o.p.clone(); for (let i = 0; i < 16; i++) emit(p.clone().add(V(rv(.6), .2 + Math.random() * 1.1, rv(.6))), V(rv(1), 1 + Math.random(), rv(1)), { T: .8, k: .26, c: i % 2 ? '#bfe8ff' : '#ffffff', gr: -.4 }); tick(.45, (k, dt) => o.dat(o.p, o.yaw, o.clip, o.gio += dt, 1 - k), () => o.bo()); return; }
+    if (o.k === 'xuong') { const y = o.grp.position.y; tick(.7, k => { o.grp.position.y = y - 2.2 * k * k; o.grp.rotation.x = k * .5; }, () => { S.remove(o.grp); o.grp.rotation.x = 0; ranh.xuong.push(o); }); return; }
+    burst(o.grp.position.clone().setY(PADY + .8), 14, 4, { c: '#ffb060', k: .16, T: .7, g: 8, up: 1.4, o: 1 }); dust(o.grp.position, 8, .8); tick(.3, k => o.grp.scale.setScalar(Math.max(.01, 1 - k)), () => { S.remove(o.grp); o.grp.scale.setScalar(1); ranh[o.t].push(o); }); }
+  function update(dt, G, F) {
+    const co = new Set(); for (const z of G.zones) if (z.k === 'xuong' || z.k === 'soi' || z.k === 'thap') { co.add(z.key); let o = live.get(z.key); if (!o) { o = moi(z); if (!o) continue; o.key = z.key; o.s0 = z.s; live.set(z.key, o); } const f = z.f && F(z.f);
+      if (z.k === 'thap') { const r = o.grp, g = r.position; if (g.y > PADY) { o.v = (o.v || 0) + 30 * dt; g.y = Math.max(PADY, g.y - o.v * dt); if (g.y === PADY) { o.v = 0; dust(g, 14, 1.1); flat(g.clone(), .3, 2, .45, '#ffc070'); rung(.18); } } const c = o.nho ? .72 : 1; r.scale.setScalar(c); const t = o.muc && F(o.muc); if (t) o.want = Math.atan2(t.x - g.x, t.z - g.z); let d = (o.want ?? o.yaw) - o.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); o.yaw += d * Math.min(1, dt * 12); o.xoay.rotation.y = o.yaw - Math.PI / 2; o.giat = Math.max(0, o.giat - dt * 6); o.xoay.position.set(-Math.sin(o.yaw) * .14 * o.giat, 0, -Math.cos(o.yaw) * .14 * o.giat); continue; }
+      const p = cho2(z), w = f ? Math.atan2(f.x - p.x, f.z - p.z) : Math.atan2(-p.dx, -p.dz); if (o.yaw == null) o.yaw = w; let d = w - o.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); o.yaw += d * Math.min(1, dt * 9); o.t += dt;
+      if (z.k === 'xuong') { o.grp.position.set(p.x, -2.1 * (1 - ss(0, .55, o.t)), p.z); o.grp.rotation.y = o.yaw; if (o.t < .5 && Math.random() < .5) { dust(V(p.x, 0, p.z), 1, .5); emit(V(p.x + rv(.5), .1, p.z + rv(.5)), V(0, 1.8, 0), { T: .6, k: .3, c: '#40e0c0', gr: -.5 }); } o.ra = (o.ra || 0) - dt; if (o.ra <= 0) doi(o, z.go ? 'Running_A' : 'Melee_Unarmed_Idle'); o.mix.update(dt * (z.go && o.ra <= 0 ? .8 : 1)); continue; }
+      o.p = (o.p || V()).set(p.x, 0, p.z); if (o.ra > 0) o.ra -= dt; const n = o.ra > 0 ? o.clip : z.go ? 'chay' : 'dung'; if (n !== o.clip) { o.clip = n; o.gio = 0; } o.gio += dt; const cx = o.clip === 'can' ? Math.sin(Math.min(1, o.gio / .5) * Math.PI) * .45 : 0, q = V(p.x + Math.sin(o.yaw) * cx, .02, p.z + Math.cos(o.yaw) * cx); o.dat(q, o.yaw, o.clip, o.gio, ss(0, .35, o.t)); if (Math.random() < .3) emit(V(p.x + rv(.5), .15 + Math.random() * .8, p.z + rv(.5)), V(rv(.2), .3, rv(.2)), { T: .7, k: .15, c: '#d8f2ff' });
+    }
+    for (const [k, o] of live) if (!co.has(k)) bo(o);
+  }
+  function on(e, F) { const o = live.get(e.key);
+    if (e.e === 'chem' && o) { o.ra = .55; doi(o, (o.so = (o.so || 0) + 1) % 2 ? 'Melee_1H_Attack_Chop' : 'Melee_1H_Attack_Slice_Diagonal', .06, 1); o.a[o.cur].timeScale = 1.7; }
+    if (e.e === 'can' && o) { if (o.clip !== 'hu' || !(o.ra > 0)) { o.ra = .55; o.clip = 'can'; o.gio = 0; } const f = F(e.id); if (f) { const c = chest(f); for (let i = 0; i < 3; i++) K.slash(c.clone().add(V(rv(.15), rv(.2), rv(.15))), o.yaw - 1.2, .75, i % 2 ? '#ffffff' : '#8ad4ff', .22, .5 + rv(.3)); burst(c, 5, 3, { c: '#d8f4ff', k: .12, T: .4 }); } }
+    if (e.e === 'hu' && o) { o.ra = 1.4; o.clip = 'hu'; o.gio = 0; const p = V(e.x, 0, e.z); for (let i = 0; i < 3; i++) K.after(i * .16, () => flat(p, .4, 3.2 + i * .3, .6, '#a8e4ff')); flashL(p.clone().setY(1.5), '#8adcff', 40, 4); X.gai(p, 2.5, 16, 1, K.bangM.clone(), 1.4, .2); rung(.25); }
+    if (e.e === 'tan' && e.no) { const p = V(e.x, .1, e.z); flat(p, .3, 2, .5, '#50f0d0'); pillar(p, .6, 2.6, .6, '#30d0b0', .5); burst(p.clone().setY(.6), 10, 4, { c: '#90ffe8', k: .18, T: .6 }); }
+    if (e.e === 'thapban' && o) { o.muc = e.id; const f = F(e.id); if (!f) return; o.giat = 1; const b = chest(f), g = o.grp.position, w = Math.atan2(f.x - g.x, f.z - g.z), L = o.t === 'thapno5' ? 1 : .8, a = V(g.x + Math.sin(w) * L, g.y + (o.t === 'thapno5' ? 1.2 : 1.25) * o.grp.scale.x, g.z + Math.cos(w) * L); if (o.t === 'thapno') fly(shaft(.95), a, b, .12, .03, p => burst(p, 5, 3, { c: '#ffe0b0', k: .12, T: .3 })); else { flashL(a, '#ffb050', 18, 10); burst(a, 5, 2.4, { c: '#ffb050', k: .26, T: .25 }); fly(new T.Mesh(new T.SphereGeometry(.09, 10, 8), glowMat('#ffd080')), a, b, .1, .02, p => { flat(V(p.x, .05, p.z), .2, 1.5, .3, '#ffb060'); burst(p, 9, 3.6, { c: '#ff9a30', k: .34, T: .35 }); }, p => emit(p, V(), { T: .2, k: .22, c: '#ff9a40' })); } }
+  }
+  const clear = () => { for (const [, o] of live) { if (o.k === 'soi') o.bo(); else { S.remove(o.grp); (o.k === 'xuong' ? ranh.xuong : ranh[o.t]).push(o); } } live.clear(); };
+  return { nap, update, on, clear, live, co: ten => !!kho[ten] };
+};

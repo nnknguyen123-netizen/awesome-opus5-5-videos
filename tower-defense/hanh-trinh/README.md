@@ -1,6 +1,6 @@
 # Hành Trình Giữ Thành
 
-Bản chơi có bản đồ hành trình: 4 vùng, 12 ải, 9 loại quái, 12 tướng, sao và ngọc để triệu hồi, thêm Tháp Vô Tận mở sau ải 3.
+Bản chơi có bản đồ hành trình: 4 vùng, 12 ải, 9 loại quái, 18 tướng, sao và ngọc để triệu hồi, thêm Tháp Vô Tận mở sau ải 3.
 
 | Vùng | Ải | Điểm riêng |
 |---|---|---|

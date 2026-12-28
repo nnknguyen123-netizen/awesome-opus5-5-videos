@@ -1,4 +1,4 @@
-# 12 tướng 3D và trang triệu hồi
+# 18 tướng 3D và trang triệu hồi
 
 - `web/`: trang xem tướng và quay tướng, chạy bằng máy chủ tĩnh bất kỳ. `trieuhoi.js` là luật quay, `tuong.js` là sân khấu và 12 kỹ năng, `giaodien.js` là giao diện. Mỗi tướng gồm `<tên>.json`, `<tên>.bin` và bốn ảnh bề mặt.
 - `node --test trieuhoi.test.js`: kiểm tra luật quay.

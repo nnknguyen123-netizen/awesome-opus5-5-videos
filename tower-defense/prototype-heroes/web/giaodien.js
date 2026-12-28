@@ -1,5 +1,5 @@
 // Giao diện: danh sách tướng, triệu hồi, đổi mảnh
-import { Stage, goiTuong } from './tuong.js'; import { taoNghiLe } from './nghile.js'; import { T, R, cv } from './canh.js';
+import { Stage, goiTuong } from './tuong.js'; import { taoNghiLe } from './nghile.js'; import { get } from './goi.js'; import { T, R, cv } from './canh.js';
 const { HERO, INK } = Stage, G = window.TrieuHoi, $ = i => document.getElementById(i), KEY = 'td-tuong-v1', vn = n => n.toLocaleString('vi-VN');
 let st; try { const x = JSON.parse(localStorage.getItem(KEY)); st = G.load(x); if (!x) st.own = { elara: 1, finn: 1 }; } catch { st = G.load(null); st.own = { elara: 1, finn: 1 }; }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch { } };
@@ -30,7 +30,7 @@ const tab = n => { for (const i of [1, 2]) { $('t' + i).setAttribute('aria-selec
 $('more').onclick = () => { st.gems += 3000; save(); draw(); };
 $('get').onclick = () => { const g = st.own[cur] ? G.nang(st, cur) : G.redeem(st, cur); if (g) { save(); reveal([g]); } };
 const wait = s => new Promise(r => setTimeout(r, s * 1000)), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const LE = taoNghiLe({ T, R, cv, get: (u, k) => fetch(u).then(r => { if (!r.ok) throw Error(u); return r[k](); }), lay: goiTuong, ten: id => ({ ten: HERO[id].name, hieu: HERO[id].title }) });
+const LE = taoNghiLe({ T, R, cv, get, lay: goiTuong, ten: id => ({ ten: HERO[id].name, hieu: HERO[id].title }) });
 async function reveal(out) {
   busy = true; const best = [...out].sort((a, b) => G.RANKS.indexOf(a.rank) - G.RANKS.indexOf(b.rank) || b.isNew - a.isNew)[0], c = INK[best.rank]; draw(); $('act').hidden = $('who').hidden = true; say(''); want = best.id; xemSao = Stage.dangSao(best.star); Stage.hide(); Stage.mode('summon', true);
   if (!calm) await LE.chay(out);

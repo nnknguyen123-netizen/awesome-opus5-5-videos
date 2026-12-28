@@ -18,7 +18,18 @@ K={'volkar':dict(toi=(9,14,46),sang=(34,58,150),vien=(38,44,66),chi=(196,206,222
    'vesna5':dict(toi=(10,6,20),sang=(62,26,104),vien=(20,14,30),chi=(180,140,240),em=(170,90,255),hoa=None,mep='rach',dai=.24,rong=1.15),
    'torvald5':dict(toi=(38,14,8),sang=(118,44,22),vien=(50,34,20),chi=(214,160,70),em=None,hoa=None,mep='rach',dai=.34,rong=1.),
    'elara5':dict(toi=(6,34,18),sang=(26,118,58),vien=(90,70,22),chi=(236,204,104),em=None,hoa=None,mep='cong',dai=.30,rong=1.02),
-   'finn5':dict(toi=(44,5,6),sang=(162,22,20),vien=(86,58,18),chi=(244,190,80),em=None,hoa=None,mep='nhon',dai=.26,rong=1.02)}[id_]
+   'finn5':dict(toi=(44,5,6),sang=(162,22,20),vien=(86,58,18),chi=(244,190,80),em=None,hoa=None,mep='nhon',dai=.26,rong=1.02),
+   # sáu tướng thêm sau
+   'morwen':dict(toi=(4,12,16),sang=(18,58,62),vien=(20,30,32),chi=(170,190,178),em=(60,230,200),hoa=None,mep='rach',dai=.12,rong=1.08,xe=(.50,1.06)),
+   'kaelis':dict(toi=(40,16,76),sang=(112,62,172),vien=(60,34,96),chi=(232,186,84),em=None,hoa='mattroi',mep='cong',dai=.13,rong=1.08),
+   'raiden':dict(toi=(6,9,32),sang=(26,36,104),vien=(20,22,40),chi=(240,206,80),em=(255,220,70),hoa='set',mep='nhon',dai=.34,rong=.96),
+   'freya':dict(toi=(104,120,138),sang=(226,234,242),vien=(170,186,204),chi=(120,170,220),em=None,hoa='tuyet',mep='bang',dai=.24,rong=1.08),
+   'lyra':dict(toi=(14,52,28),sang=(58,136,72),vien=(120,30,34),chi=(236,196,96),em=None,hoa=None,mep='cong',dai=.36,rong=1.),
+   'morwen5':dict(toi=(2,8,12),sang=(12,46,52),vien=(56,42,16),chi=(226,180,84),em=(60,240,205),hoa=None,mep='rach',dai=.09,rong=1.2,xe=(.50,1.06)),
+   'kaelis5':dict(toi=(36,10,84),sang=(110,50,196),vien=(96,66,20),chi=(255,214,110),em=(200,130,255),hoa='mattroi',mep='cong',dai=.10,rong=1.18),
+   'raiden5':dict(toi=(6,6,12),sang=(34,36,62),vien=(84,58,16),chi=(255,212,84),em=(255,224,70),hoa='set',mep='nhon',dai=.2,rong=1.1),
+   'freya5':dict(toi=(14,40,100),sang=(74,138,210),vien=(180,204,226),chi=(236,246,255),em=(120,215,255),hoa='tuyet',mep='bang',dai=.14,rong=1.16),
+   'lyra5':dict(toi=(64,6,12),sang=(184,30,40),vien=(96,64,18),chi=(250,206,104),em=None,hoa='mattroi',mep='cong',dai=.2,rong=1.1)}[id_]
 m,P=doc(id_); than=P[0][1]; X=xuong(m); names=[b['name'] for b in m['bones']]; ix=names.index; v=than['p'].astype(float); f=than['f']; UA=X['upperarml'][:3,3]; CH=X['chest'][:3,3]; bw=UA[0]/.212; SHY=UA[1]
 import bpy; from mathutils.bvhtree import BVHTree
 bvh=BVHTree.FromPolygons(B(v).tolist(),f.tolist()); XM=.262*bw*K['rong']

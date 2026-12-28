@@ -42,4 +42,21 @@ KIEU.update({
  'mira5':dict(vang=.8,thep=.2,sang=[(38,80,140,150)],nam=_r,vk=_V('mira',1.6)),
  'tobin5':dict(vang=.6,thep=.6,sang=[(10,26,200,215)],vk=_V('tobin',1.4)),
 })
-
+# sáu tướng thêm sau và lính xương
+KIEU.update({
+ 'morwen':dict(vang=0,thep=.55,sang=[(80,98,120,150)],choang=((4,14,18),(16,58,62),1,.95,(170,180,170)),nam=_r,vk=[('v_morwen','r',2.25,.45,_d,_d)]),
+ 'kaelis':dict(vang=.8,thep=0,sang=[],choang=((44,18,80),(120,70,180),0,1.0),nam=_r,vk=[('v_kaelis','r',.95,.2,_d,_d)]),
+ 'raiden':dict(vang=.6,thep=.6,sang=[(22,34,170,200)],choang=((8,10,34),(26,34,96),1,.7),vk=[('v_raiden','r',1.75,.14,_d,_d)]),
+ 'freya':dict(vang=0,thep=.7,sang=[],choang=((110,124,140),(222,230,238),1,.85),vk=[('v_freya','r',.95,.24,_d,_d)]),
+ 'gideon':dict(vang=.6,thep=.75,sang=[],vk=[('v_gideon','r',1.15,.2,_d,_d)]),
+ 'lyra':dict(vang=.75,thep=0,sang=[],choang=((24,60,34),(70,140,80),0,.75),vk=[('v_lyra','l',.72,.3,(0,0,0),(.06,0,.06))]),
+ 'xuong':dict(vang=0,thep=.55,sang=[(78,98,130,160)],vk=[('v_xuong','r',1.05,.13,_d,_d)]),
+})
+KIEU.update({
+ 'morwen5':dict(vang=.85,thep=.6,sang=[(78,98,120,170)],choang=((2,10,14),(10,52,58),1,1.0,(212,170,80)),nam=_r,vk=_V('morwen')),
+ 'kaelis5':dict(vang=.85,thep=.4,sang=[(125,155,120,190)],choang=((44,14,90),(120,60,200),0,1.0,(222,180,90)),nam=_r,vk=_V('kaelis',1.35)),
+ 'raiden5':dict(vang=.85,thep=.65,sang=[(22,34,180,225)],choang=((8,8,14),(34,36,60),1,.85,(222,180,70)),vk=_V('raiden')),
+ 'freya5':dict(vang=0,thep=.8,sang=[(92,112,130,205)],choang=((20,50,110),(90,150,215),1,.95,(214,226,238)),vk=_V('freya',1.3)),
+ 'gideon5':dict(vang=.7,thep=.75,sang=[(5,22,200,215)],vk=_V('gideon',1.3)),
+ 'lyra5':dict(vang=.85,thep=.3,sang=[(0,6,200,215)],choang=((80,10,16),(180,34,40),0,.95,(226,184,90)),vk=_V('lyra',1.4)),
+})
