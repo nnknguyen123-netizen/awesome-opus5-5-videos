@@ -6,9 +6,10 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catc
 const ids = G.RANKS.flatMap(G.of), stars = n => '★'.repeat(n), rk = id => G.HEROES[id];
 let cur = 'ignar', want = 0, xemSao = 1, close = true, busy = false;
 const card = (id, extra = '', cls = '', tag = 'button', sao = 0) => `<${tag} class="card ${cls}" data-id="${id}" style="--k:${INK[rk(id)]}" ${tag === 'button' ? `aria-label="${HERO[id].name}, bậc ${rk(id)}${st.own[id] ? '' : ', chưa có'}"` : ''}><img src="anh/${id}${(sao || st.own[id]) >= 5 ? 5 : ''}.jpg" alt=""><b>${rk(id)}</b>${extra}</${tag}>`;
+const TENHANG = { SSS: 'Huyền thoại', SS: 'Sử thi', S: 'Anh hùng', A: 'Tinh nhuệ', B: 'Dũng sĩ', C: 'Lính mới' };
 function draw() {
   $('gems').textContent = vn(st.gems); $('shards').textContent = vn(st.shards);
-  $('list').innerHTML = ids.map(id => card(id, `<i>${st.own[id] ? `<em>${stars(st.own[id])}</em>` : ''}${HERO[id].name}</i>`, (st.own[id] ? '' : 'no') + (id === cur ? ' on' : ''))).join('');
+  $('list').innerHTML = G.RANKS.map(r => `<h3 class="hang" style="--k:${INK[r]}"><b>${r}</b><strong>${TENHANG[r]}</strong><span>${G.of(r).filter(id => st.own[id]).length}/${G.of(r).length}</span></h3>` + G.of(r).map(id => card(id, `<i>${st.own[id] ? `<em>${stars(st.own[id])}</em>` : ''}${HERO[id].name}</i>`, (st.own[id] ? '' : 'no') + (id === cur ? ' on' : ''))).join('')).join('');
   const h = HERO[cur], own = st.own[cur], price = G.PRICE[rk(cur)]; $('flag').textContent = rk(cur); $('flag').className = 'flag rk' + (rk(cur).length > 2 ? ' l3' : ''); $('flag').style.setProperty('--k', INK[rk(cur)]); $('name').textContent = h.name; $('title').textContent = h.title + (own ? ' ' + stars(own) : ', chưa có');
   for (const b of $('dang').children) { const n = +b.dataset.s; b.setAttribute('aria-pressed', n === xemSao); b.classList.toggle('co', n <= Stage.dangSao(own || 1)); }
   $('sk').textContent = xemSao === 5 ? h.skill5 : h.skill + (xemSao === 3 ? ' cường hóa' : ''); $('meta').textContent = `${h.role}, hồi chiêu ${h.cd} giây`; $('desc').textContent = xemSao === 5 ? h.nam : xemSao === 3 ? h.desc + ' ' + h.ba : h.desc; { const p = own ? G.giaNang(st, cur) : price; $('get').hidden = !p; $('get').disabled = st.shards < p; $('get').textContent = own ? `Nâng ${h.name} lên ${own + 1} sao, ${vn(p || 0)} mảnh` : `Đổi ${vn(p)} mảnh lấy ${h.name}`; }
