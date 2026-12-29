@@ -7,7 +7,10 @@ export const MAUBAC = { C: '#8fd0a0', B: '#4aa0ff', A: '#ff6ac0', S: '#ffb83a', 
 const DANG = {
   ignar: ['Melee_2H_Attack_Chop', .8, .95, '#ff6a1a', 'lua'], volkar: ['Ranged_Magic_Raise', .9, .8, '#7a8cff', 'set'], seraphine: ['Ranged_Magic_Raise', .9, .8, '#ffd870', 'thanh'], yselda: ['Ranged_Magic_Raise', .9, .8, '#7ad4ff', 'bang'],
   vesna: ['Melee_Dualwield_Attack_Slice', .9, .5, '#b45aff', 'bong'], torvald: ['Melee_2H_Attack_Chop', .85, .85, '#ff8a3a', 'lua'], borin: ['Ranged_2H_Shoot', .8, .15, '#ffa040', 'lua'], elara: ['Ranged_Bow_Draw_Up', 1.1, 1.05, '#9aff7a', 'la'],
-  roland: ['Melee_1H_Attack_Slice_Diagonal', .8, .55, '#8ac0ff', 'thanh'], finn: ['Melee_2H_Attack_Stab', .85, .7, '#ffd890', 'gio'], mira: ['Throw', .9, .7, '#8aff50', 'la'], tobin: ['Ranged_2H_Shoot', .8, .15, '#ffc070', 'gio']
+  roland: ['Melee_1H_Attack_Slice_Diagonal', .8, .55, '#8ac0ff', 'thanh'], finn: ['Melee_2H_Attack_Stab', .85, .7, '#ffd890', 'gio'], mira: ['Throw', .9, .7, '#8aff50', 'la'], tobin: ['Ranged_2H_Shoot', .8, .15, '#ffc070', 'gio'],
+  morwen: ['Ranged_Magic_Raise', .9, .8, '#40e0c0', 'bong'], kaelis: ['Ranged_Magic_Raise', .9, .8, '#ffd060', 'thanh'], raiden: ['Melee_2H_Attack_Slice', .8, .62, '#ffe850', 'set'], freya: ['Throw', .85, .73, '#a8e0ff', 'bang'],
+  gideon: ['Melee_1H_Attack_Chop', .8, .62, '#ffa040', 'lua'], lyra: ['Ranged_Bow_Draw', 1.1, .8, '#ffb0c8', 'la'], pyrra: ['Ranged_Magic_Raise', .9, .8, '#ff9a30', 'lua'], zaira: ['Ranged_Magic_Raise', .95, .76, '#b080ff', 'set'],
+  malrik: ['Ranged_Magic_Raise', .9, .8, '#ff3a34', 'bong'], halvar: ['Melee_Block_Attack', .8, .6, '#9adcff', 'bang']
 };
 const CSS = `#dien{position:fixed;inset:0;z-index:6;color:#fff6e0;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow:hidden}#dien:focus{outline:none}#dien[hidden]{display:none}body.dangdien .sheet,body.dangdien #res{visibility:hidden}
 #dien .bo{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));min-height:46px;background:#120d18c8;color:#fff6e0;box-shadow:0 0 0 1px #ffffff40}#dien .nhac{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));text-align:center;font-size:15px;opacity:0;transition:opacity .4s;text-shadow:0 1px 4px #000}#dien.xong .nhac{opacity:.9}
