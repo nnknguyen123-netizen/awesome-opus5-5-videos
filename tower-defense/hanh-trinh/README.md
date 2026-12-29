@@ -124,6 +124,7 @@ Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. 
 
 - `web/dauluat.js`: luật, chỉ dùng số nguyên và không có may rủi, nên hai máy luôn tính ra cùng kết quả. Kèm phần máy tự đánh ba mức
 - `web/dausan.js`: sân đấu và phần diễn cảnh, dùng lại tướng, chiêu thức, tiếng của game chính
+- `web/dautuyet.js`: hình tuyệt kỹ 5 sao riêng của từng tướng trong Đấu Trường. Tướng trong sân dùng hình 5 sao, `LINH` ghi tướng nào phải tải thêm rồng hay sư tử
 - `web/dau.js`: giao diện và ba kiểu đấu
 - `web/daumang.js`, `web/fb.js`: phòng qua mạng. `fb.js` là thư viện Firebase đóng gói sẵn, chỉ tải khi tạo hoặc vào phòng
 - `web/daucauhinh.js`: cấu hình Firebase, để `null` thì phần qua mạng tự khóa
