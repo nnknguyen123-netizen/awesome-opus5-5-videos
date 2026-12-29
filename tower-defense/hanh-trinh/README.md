@@ -40,6 +40,7 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 - `node can.mjs 0 1 thuong 12` đo độ khó bằng máy tự chơi, `am` là Ác Mộng, thêm `4,7` để chỉ đo ải 4 và 7, thêm `hp=4:3.1` để thử mức máu quái khác. In ra ba nhóm: đội chọn bừa, đội hợp ải xếp bừa, đội hợp ải xếp đúng chỗ
 - `node keotha.js 744 800` thử đặt tướng bằng ngón tay
 - `node canthap.mjs 6 1` cho máy leo tháp 6 lượt với tướng 1 sao rồi in ra tầng dừng lại
+- `node canhang.mjs 0 1 96` đo sức từng tướng ở 1 và 5 sao để cân theo hạng. Mốc cần giữ: C 5 sao ngang S 1 sao, B 5 sao ngang SS 1 sao, A 5 sao ngang SSS 1 sao. Chỉnh bằng bảng `CAN` và giá ra trận trong `web/luat.js`
 - `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận, `l` là màn triệu hồi, `g` là góc nhìn, `k` là trang bị, kết duyên và thời tiết, `u` là tự đánh
 
 ## Tự đánh
