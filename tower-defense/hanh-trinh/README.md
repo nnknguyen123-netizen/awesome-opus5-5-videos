@@ -92,6 +92,10 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Làm lại tiếng bằng `dung/amthanh/tieng.py`, làm lại nhạc bằng `dung/amthanh/nhac.py` (cần FluidSynth), nguồn và giấy phép ghi ở `dung/amthanh/NGUON.md`
 - Kiểm bằng `node nghethu.js`
 
+## Sao lưu
+- Tiến trình nằm trong `localStorage` khóa `td-hanh-trinh-v1`. Nút Sao lưu ở bản đồ tạo mã chữ bằng `web/saoluu.js`, dán mã ở máy khác để khôi phục, bản cũ giữ ở `td-hanh-trinh-v1-truoc`
+- Thử bằng `node saoluu.js`
+
 ## Thời gian tải
 - Tệp `.bin` trong `web/` đã nén bằng `node dung/nen.mjs`, `web/nen.js` mở ra lúc tải. Thêm hoặc đổi mô hình thì chạy lại lệnh này. Trước khi chạy `dung/muc.mjs` hoặc `dung/linhthu/rong.py` thì mở ra bằng `node dung/nen.mjs mo`
 - `web/game.js` tải sẵn cảnh, quái, đội quen dùng khi còn ở bản đồ, rồi dựng sẵn cả trận khi đã chọn đủ đội. Âm thanh chờ hình tải xong mới tải
