@@ -224,10 +224,14 @@ $('gan').onclick = () => phong(Z.k * .8); $('xa').onclick = () => phong(Z.k * 1.
 const buong = e => { ngon.delete(e.pointerId); if (ngon.size < 2) hai = null; };
 // bệ gần điểm chạm nhất tính theo khoảng cách trên màn hình, nên phóng xa hay gần đều dễ trúng như nhau. Bệ có tướng thì chạm vào người cũng được
 const hopBe = i => { const q = L.PADS[i], p = V(q.x, PADY + .02, q.z), c = p.clone().project(cam), x = (c.x * .5 + .5) * innerWidth, y = (.5 - c.y * .5) * innerHeight, r = p.setX(q.x + 1.38).project(cam); return { x, y, r: Math.abs((r.x * .5 + .5) * innerWidth - x) }; };
-const chonBe = (x, y, them) => { let b = -1, d = 1; L.PADS.forEach((q, i) => { const o = hopBe(i), cao = G.heroes.some(h => h.pad === i) ? o.r * 1.5 : 0, k = Math.hypot(o.x - x, y > o.y ? y - o.y : Math.max(0, o.y - cao - y)) / (Math.max(o.r * 1.15, 22) + them); if (k < d) { d = k; b = i; } }); return b; };
+const chonBe = (x, y, them, keoTha) => { let b = -1, d = 1; L.PADS.forEach((q, i) => { const o = hopBe(i), cao = !keoTha && G.heroes.some(h => h.pad === i) ? o.r * 1.5 : 0, k = Math.hypot(o.x - x, y > o.y ? y - o.y : Math.max(0, o.y - cao - y)) / (Math.max(o.r * 1.15, 22) + them); if (k < d) { d = k; b = i; } }); return b; };
+// đang chọn tướng nào mà chạm đúng mặt bệ trống nằm sau lưng tướng đó thì hiểu là muốn chuyển ô, không phải chọn lại
+const chamBe = (x, y, them) => { const b = chonBe(x, y, them), h = b >= 0 && G.heroes.find(h => h.pad === b); if (!h || h.id !== sel) return b; const s = L.PADS.findIndex((_, i) => { if (G.heroes.some(h => h.pad === i)) return false; const o = hopBe(i); return Math.hypot((x - o.x) / o.r, (y - o.y) / (o.r * .55)) < 1; }); return s >= 0 ? s : b; };
+// ô đợt vẫn bấm được để hiện fps, nhưng bệ nằm ngay dưới ô thì cú chạm đi tiếp xuống bệ
+document.querySelector('#top .dot').addEventListener('pointerup', e => { if (!playing) return; const b = chamBe(e.clientX, e.clientY, 0); if (b >= 0) act.pad(b); });
 // ngón tay chạm hay bị trượt nhẹ, nên chạm nhanh thì trượt tới 30 điểm vẫn tính là chạm
 const truot = e => e.pointerType === 'mouse' ? 8 : 16, laCham = e => dn && dn.m < (e.pointerType === 'mouse' ? 12 : now2() - dn.luc < 350 ? 30 : 18);
-cv.addEventListener('pointerup', e => { if (laCham(e)) { const b = chonBe(dn.x, dn.y, e.pointerType === 'mouse' ? 12 : 30); if (b >= 0) act.pad(b); } dn = null; buong(e); }); cv.addEventListener('pointercancel', e => { dn = null; buong(e); });
+cv.addEventListener('pointerup', e => { if (laCham(e)) { const b = chamBe(dn.x, dn.y, e.pointerType === 'mouse' ? 12 : 30); if (b >= 0) act.pad(b); } dn = null; buong(e); }); cv.addEventListener('pointercancel', e => { dn = null; buong(e); });
 // ---------- kéo thẻ tướng thả vào bệ ----------
 let tha = null, vuaKeo = 0; const bongKeo = $('bongkeo');
 function keoThe(c, i) { const id = G.team[i];
@@ -238,7 +242,7 @@ function keoThe(c, i) { const id = G.team[i];
 const boKeo = () => { tha = null; bongKeo.hidden = true; };
 // mỗi khung hình: tìm bệ dưới tay, sát mép màn thì dời khung nhìn
 function nhipKeo(dt) { if (!tha?.chay) return; if (!playing || G.over || G.chon || G.doi) return boKeo(); const m = 46; if (dt) { const v = khoa ? 0 : tha.x < m ? 1 : tha.x > innerWidth - m ? -1 : 0; if (v) keo(v * 420 * dt, 0); }
-  const o = $('doi').getBoundingClientRect(), y = tha.y - (tha.tay ? 26 : 0); let b = tha.y > o.top + 10 && tha.x > o.left && tha.x < o.right ? -1 : chonBe(tha.x, y, 46); if (b >= 0 && G.heroes.some(h => h.pad === b)) b = -1; tha.be = b; const t = b >= 0 ? hopBe(b) : { x: tha.x, y }; bongKeo.classList.toggle('trung', b >= 0); bongKeo.style.transform = `translate(${t.x}px,${t.y}px) translate(-50%,-100%)`; }
+  const o = $('doi').getBoundingClientRect(), y = tha.y - (tha.tay ? 26 : 0); let b = tha.y > o.top + 10 && tha.x > o.left && tha.x < o.right ? -1 : chonBe(tha.x, y, 46, true); if (b >= 0 && G.heroes.some(h => h.pad === b)) b = -1; tha.be = b; const t = b >= 0 ? hopBe(b) : { x: tha.x, y }; bongKeo.classList.toggle('trung', b >= 0); bongKeo.style.transform = `translate(${t.x}px,${t.y}px) translate(-50%,-100%)`; }
 // ---------- khung hình ----------
 let port = false, cx = 0, now = 0; const pr0 = R.getPixelRatio();
 function view(dt) {
