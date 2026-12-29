@@ -1,7 +1,7 @@
 // Những thứ tác động lên tướng ngoài sao và cấp: hệ và thời tiết, kết duyên, trang bị. Ở đây chỉ có số liệu, tác dụng nằm trong luat.js
 // Hệ của tướng, dùng cho thời tiết
 export const HE = { lua: 'Lửa', bang: 'Băng', set: 'Sét', sang: 'Ánh sáng', dem: 'Bóng tối', rung: 'Rừng', thep: 'Thép' };
-export const HET = { ignar: 'lua', borin: 'lua', yselda: 'bang', volkar: 'set', seraphine: 'sang', roland: 'sang', vesna: 'dem', elara: 'rung', mira: 'rung', tobin: 'rung', finn: 'thep', torvald: 'thep', morwen: 'dem', kaelis: 'sang', raiden: 'set', freya: 'bang', gideon: 'thep', lyra: 'rung' };
+export const HET = { ignar: 'lua', borin: 'lua', yselda: 'bang', volkar: 'set', seraphine: 'sang', roland: 'sang', vesna: 'dem', elara: 'rung', mira: 'rung', tobin: 'rung', finn: 'thep', torvald: 'thep', morwen: 'dem', kaelis: 'sang', raiden: 'set', freya: 'bang', gideon: 'thep', lyra: 'rung', pyrra: 'lua', halvar: 'bang', zaira: 'set', malrik: 'dem' };
 // Thời tiết kéo dài trọn một đợt, báo trước từ lúc nghỉ. manh: hệ được lợi, yeu: hệ bị thiệt
 export const TROIS = {
   nang: { ten: 'Nắng gắt', manh: ['lua', 'sang'], yeu: ['bang'], mau: '#ffb03a' },
@@ -34,7 +34,11 @@ export const DUYEN = {
   songloi: { ten: 'Song Lôi', ai: ['raiden', 'volkar'], x: { lan: .35 }, ta: 'đòn thường bắn thêm sét sang hai con gần đó' },
   muadong: { ten: 'Chị Em Mùa Đông', ai: ['freya', 'yselda'], x: { lanh: .8 }, ta: 'đòn thường làm quái chậm thêm 0,8 giây' },
   xuong: { ten: 'Xưởng Thuốc Súng', ai: ['gideon', 'borin'], x: { dan: .5, chieu: .15 }, ta: 'tháp nỏ bắn đạn nổ, chiêu mạnh hơn 15%' },
-  dancung: { ten: 'Khúc Hát Đại Ngàn', ai: ['lyra', 'elara'], x: { tam: .12, nhip: .08 }, ta: 'tầm xa hơn 12%, đánh nhanh hơn 8%' }
+  dancung: { ten: 'Khúc Hát Đại Ngàn', ai: ['lyra', 'elara'], x: { tam: .12, nhip: .08 }, ta: 'tầm xa hơn 12%, đánh nhanh hơn 8%' },
+  phuongrong: { ten: 'Rồng Phượng Tranh Uy', ai: ['ignar', 'pyrra'], x: { dot: .12 }, ta: 'đòn thường đốt cháy quái' },
+  songkhien: { ten: 'Hai Bức Tường', ai: ['halvar', 'roland'], x: { khien: 1, vung: .4 }, ta: 'đầu mỗi đợt cổng được che 1 đòn, choáng ngắn đi 40%' },
+  mebao: { ten: 'Cha Con Bão Tố', ai: ['zaira', 'volkar'], x: { hoi: .16 }, ta: 'chiêu hồi nhanh hơn 16%' },
+  huyetthe: { ten: 'Huyết Thệ Âm Giới', ai: ['malrik', 'morwen'], x: { chieu: .2 }, ta: 'chiêu mạnh hơn 20%' }
 };
 export const duyenCua = L => Object.keys(DUYEN).filter(k => DUYEN[k].ai.every(id => L.includes(id)));
 
@@ -70,6 +74,6 @@ export function layDo(K, k) { if (!K.moi?.includes(k)) return null; const cu = c
 export function deo(K, id, k) { if (!K.co[k]) return false; if (K.deo[id] === k) { delete K.deo[id]; return true; } for (const x in K.deo) if (K.deo[x] === k) delete K.deo[x]; K.deo[id] = k; return true; }
 export const mangTheo = K => Object.fromEntries(Object.entries(K.deo).map(([id, k]) => [id, { k, lv: capDo(K.co[k]) }]));
 // chia đồ cho đội: mỗi tướng có vài món hợp nhất, món cấp cao xét trước, lấy cả món đang ở người ngoài đội
-const HOP = { ignar: 'kiem co ong tuva', volkar: 'co kiem mui ong', seraphine: 'co tuva da ong', yselda: 'co kiem ong mui', vesna: 'vuot co kiem liem', torvald: 'co kiem giay liem', borin: 'kiem co mui than', elara: 'ong than bang kiem', roland: 'da co bang kiem', finn: 'nhan than kiem giay', mira: 'mui bang kiem co', tobin: 'vuot than bang liem', morwen: 'co kiem tuva ong', kaelis: 'co tuva ong da', raiden: 'kiem co vuot liem', freya: 'co kiem bang giay', gideon: 'co kiem mui ong', lyra: 'co tuva da ong' };
+const HOP = { ignar: 'kiem co ong tuva', volkar: 'co kiem mui ong', seraphine: 'co tuva da ong', yselda: 'co kiem ong mui', vesna: 'vuot co kiem liem', torvald: 'co kiem giay liem', borin: 'kiem co mui than', elara: 'ong than bang kiem', roland: 'da co bang kiem', finn: 'nhan than kiem giay', mira: 'mui bang kiem co', tobin: 'vuot than bang liem', morwen: 'co kiem tuva ong', kaelis: 'co tuva ong da', raiden: 'kiem co vuot liem', freya: 'co kiem bang giay', gideon: 'co kiem mui ong', lyra: 'co tuva da ong', pyrra: 'co kiem than ong', zaira: 'co kiem ong tuva', malrik: 'co kiem mui ong', halvar: 'co kiem da ong' };
 const CHUNG = { kiem: .9, co: .8, tuva: .7, ong: .6, than: .5, da: .3 }; // món ai đeo cũng có ích
 export function chiaDo(K, doi) { for (const id of doi) delete K.deo[id]; const con = new Set(DOS.filter(k => K.co[k])), P = []; for (const id of doi) { const L = HOP[id].split(' '); for (const k of con) P.push([id, k, (L.includes(k) ? 5 - L.indexOf(k) : 0) + (CHUNG[k] || 0) + capDo(K.co[k]) * 1.1]); } P.sort((a, b) => b[2] - a[2]); for (const [id, k] of P) if (!K.deo[id] && con.has(k)) { con.delete(k); deo(K, id, k); } }

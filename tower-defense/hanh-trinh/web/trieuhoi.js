@@ -12,7 +12,7 @@
   const MAX_STAR = 5;
   const HEROES = {
     ignar: 'SSS', volkar: 'SS', seraphine: 'SS', yselda: 'S', vesna: 'S', torvald: 'A', borin: 'A', elara: 'B', roland: 'B', finn: 'C', mira: 'C', tobin: 'C',
-    morwen: 'SSS', kaelis: 'SS', raiden: 'S', freya: 'A', gideon: 'B', lyra: 'C'
+    morwen: 'SSS', kaelis: 'SS', raiden: 'S', freya: 'A', gideon: 'B', lyra: 'C', pyrra: 'SS', zaira: 'S', malrik: 'A', halvar: 'B'
   };
   const of = r => Object.keys(HEROES).filter(k => HEROES[k] === r);
   const fresh = () => ({ gems: 900, shards: 0, own: {}, miss: { A: 0, SS: 0, SSS: 0 }, total: 0 });

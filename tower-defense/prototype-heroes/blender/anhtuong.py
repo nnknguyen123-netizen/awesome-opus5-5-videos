@@ -22,7 +22,7 @@ T={'ignar':('Melee_2H_Idle',.4,(12,22,30),24,(1,.80,.62),(1,.35,.10),(1,.5,.2),(
  'freya':('Ranged_Magic_Raise',.8,(12,24,32),18,(.92,.97,1),(.4,.75,1),(.55,.9,.8),('tuyet',(255,250,245)),{}),
  'gideon':('Idle_B',.6,(0,0,0),-20,(1,.9,.76),(1,.55,.18),(1,.75,.4),('tan',(60,170,255)),{}),
  'lyra':('Ranged_Bow_Draw',.9,(10,18,24),-18,(1,.94,.88),(1,.6,.5),(1,.8,.45),('la',(150,130,255)),{}),
- 'pyrra':('Ranged_Magic_Summon',1.6,(16,30,40),18,(1,.93,.84),(1,.55,.18),(1,.8,.4),('tan',(50,160,255)),{}),
+ 'pyrra':('Ranged_Magic_Spellcasting_Long',1.2,(14,26,36),18,(1,.93,.84),(.5,.2,.05),(.5,.36,.16),('tan',(50,160,255)),{}),
  'zaira':('Ranged_Magic_Raise',.8,(14,26,34),-20,(.95,.92,1),(.62,.35,1),(1,.75,.5),('tia',(255,150,200)),{}),
  'malrik':('Ranged_Magic_Spellcasting_Long',1.2,(14,26,36),18,(1,.93,.92),(1,.16,.14),(.6,.35,.7),('tan',(50,50,255)),{}),
  'halvar':('Melee_Blocking',.4,(8,18,26),-16,(.92,.97,1),(.4,.75,1),(.7,.85,1),('tuyet',(255,250,240)),{})}[ten.rstrip('35')]   # <tên>3: vũ khí thức tỉnh, <tên>5: cả giáp trụ thức tỉnh
@@ -30,6 +30,8 @@ clip,giay,hat,goc,DC,VT,VP,HAT,them=T
 if ten=='ignar5': DC=(.80,.84,1)   # giáp đen: đèn chính trung tính để không ngả nâu
 if ten=='tobin5': DC=(.85,.88,1); clip,giay,goc='Ranged_2H_Reload',.15,20
 if ten=='torvald5': goc=30
+if ten=='halvar5': goc=8   # để khiên không che mặt
+if ten=='pyrra5': clip,giay,goc='Ranged_Magic_Raise',.8,-20
 if ten=='roland5': clip,giay='Melee_Block_Attack',.35
 if ten=='seraphine5': clip,giay,goc='Ranged_Magic_Summon',2.25,14   # chừa chỗ cho đôi cánh
 if 'DANG' in os.environ: clip,giay,goc=(lambda q:(q[0],float(q[1]),float(q[2])))(os.environ['DANG'].split(','))
@@ -52,7 +54,7 @@ for t,p,f,u in P:
     if t=='choang': m=mat(t,pre+'-vai.webp',pre+'-vainoi.jpg',pre+'-vaipbr.jpg',pre+'-vaisang.jpg',1.6,.9 if ten.rstrip('5')=='yselda' else 1.1,True)
     elif t=='kiem': m=mat(t,'ig-kiem.jpg',None,None,'ig-kiemlua.jpg',1.6,1,met=.75,ro=.36)
     elif t=='than' and IG: m=mat(t,'ig-mau.jpg','ig-noi.jpg','ig-pbr.jpg','ig-lua.jpg',1.7,1.45)
-    else: m=mat(t,q+'-mau.jpg',q+'-noi.jpg',q+'-pbr.jpg',q+'-sang.jpg',.7 if ten.rstrip('5')=='yselda' else 1.5,{'yselda':.95,'seraphine':1.05,'ignar':.72,'vesna':.8,'tobin':.7}.get(ten.rstrip('5'),1.25) if t=='than' else {'yselda':.95,'seraphine':1.05}.get(ten.rstrip('5'),1.25))
+    else: m=mat(t,q+'-mau.jpg',q+'-noi.jpg',q+'-pbr.jpg',q+'-sang.jpg',.7 if ten.rstrip('5')=='yselda' else 1.5,{'pyrra':.72,'yselda':.95,'seraphine':1.05,'ignar':.72,'vesna':.8,'tobin':.7}.get(ten.rstrip('5'),1.25) if t=='than' else {'yselda':.95,'seraphine':1.05}.get(ten.rstrip('5'),1.25))
     o.data.materials.append(m); HET.append(B(p)@np.array([[math.cos(math.radians(goc)),math.sin(math.radians(goc)),0],[-math.sin(math.radians(goc)),math.cos(math.radians(goc)),0],[0,0,1]]))
 if hasattr(dang,'day'):
     e=[Vector(B(np.array([p-[0,day,0]]))[0]) for p in dang.day]; q=bpy.data.materials.new('day'); q.use_nodes=True; k=q.node_tree.nodes['Principled BSDF']; k.inputs['Base Color'].default_value=(.8,1,.75,1); k.inputs['Emission Color'].default_value=(.5,1,.45,1); k.inputs['Emission Strength'].default_value=1.2; R=Matrix.Rotation(math.radians(goc),4,'Z')

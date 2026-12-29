@@ -1,7 +1,7 @@
 // Ải cần sở trường gì và chọn đội hợp ải. Trang chỉ dùng phần khắc chế, phần chọn đội để máy cân độ khó dùng
 import { AI } from './ban.js'; import { HERO, FOE } from './luat.js'; import { troiAi, ketTroi, duyenCua, DUYEN } from './duyen.js';
 // sức nặng của từng tướng khi chỉ có 4 suất và vàng ít, đo bằng máy đánh thử
-const SUC = { ignar: -0.4, morwen: 0.3, volkar: 0.3, seraphine: 0.4, kaelis: 0.8, yselda: 0.9, vesna: -0.4, raiden: 1.3, torvald: -0.8, borin: 0.1, freya: -0.6, elara: -0.3, roland: -0.0, gideon: -0.0, finn: -0.3, mira: 0.2, tobin: 0.8, lyra: -0.5 };
+const SUC = { ignar: -0.4, morwen: 0.3, volkar: 0.3, seraphine: 0.4, kaelis: 0.8, yselda: 0.9, vesna: -0.4, raiden: 1.3, torvald: -0.8, borin: 0.1, freya: -0.6, elara: -0.3, roland: 0, gideon: 0, finn: -0.3, mira: 0.2, tobin: 0.8, lyra: -0.5, pyrra: 0, zaira: 0, malrik: 0, halvar: 0 };
 const BAC = ['SSS', 'SS', 'S', 'A', 'B', 'C'];
 export const quaiAi = i => [...new Set(AI[i].dot.flat().map(d => d[0]))];
 // tỉ lệ máu của từng loại quái trong ải, quái càng nhiều máu thì càng phải lo

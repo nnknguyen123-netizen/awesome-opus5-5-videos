@@ -1,6 +1,6 @@
 // Phòng đấu qua mạng: một tài liệu Firestore cho mỗi phòng, chỉ ghi các nước đi, mỗi máy tự tính lại cả trận bằng cùng một bộ luật
 import { CAUHINH } from './daucauhinh.js';
-export const BAN = 5, BAN_CAM = 6, thu = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('gialap'), sanSang = !!CAUHINH || thu;
+export const BAN = 7, BAN_CAM = 8, thu = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('gialap'), sanSang = !!CAUHINH || thu;
 let F, db, au, uid; const PH = ma => F.doc(db, 'phong', ma), CHU = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const toi = () => uid, chuan = s => (s || '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6);
 // thư viện chỉ tải khi thật sự cần nối mạng

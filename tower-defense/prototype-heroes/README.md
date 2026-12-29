@@ -1,6 +1,6 @@
-# 18 tướng 3D và trang triệu hồi
+# 22 tướng 3D và trang triệu hồi
 
-- `web/`: trang xem tướng và quay tướng, chạy bằng máy chủ tĩnh bất kỳ. `trieuhoi.js` là luật quay, `tuong.js` là sân khấu và 18 kỹ năng, `giaodien.js` là giao diện. Mỗi tướng gồm `<tên>.json`, `<tên>.bin` và bốn ảnh bề mặt.
+- `web/`: trang xem tướng và quay tướng, chạy bằng máy chủ tĩnh bất kỳ. `trieuhoi.js` là luật quay, `tuong.js` là sân khấu và 22 kỹ năng, `giaodien.js` là giao diện. Mỗi tướng gồm `<tên>.json`, `<tên>.bin` và bốn ảnh bề mặt.
 - `node --test trieuhoi.test.js`: kiểm tra luật quay.
 - `node kiemtra-trang.js 1280 800 quay` hoặc `node kiemtra-trang.js 390 780 ignar,volkar`: bấm thật vào trang.
 - `node mat.js <thư mục> <tướng>...`: chụp chân dung. `sk.sh` và `nhom.sh`: ghép ảnh năm góc để duyệt.

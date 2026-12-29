@@ -1,6 +1,6 @@
 # Hành Trình Giữ Thành
 
-Bản chơi có bản đồ hành trình: 4 vùng, 12 ải, 15 loại quái, 18 tướng, sao và ngọc để triệu hồi, thêm Tháp Vô Tận mở sau ải 3.
+Bản chơi có bản đồ hành trình: 4 vùng, 12 ải, 15 loại quái, 22 tướng, sao và ngọc để triệu hồi, thêm Tháp Vô Tận mở sau ải 3.
 
 | Vùng | Ải | Điểm riêng |
 |---|---|---|
@@ -59,6 +59,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 
 - 3 sao chiêu có thêm hiệu ứng, 5 sao thành chiêu thức tỉnh. Số liệu nằm ở `sk3`, `sk5` trong `web/luat.js`, hình ở `THEM` trong `web/nhanvat.js` và `web/saochieu.js` (dùng chung với trang triệu hồi, hai bản phải giống nhau)
 - Rồng của Ignar, Finn, Volkar và sư tử của Roland là mô hình 3D trong `web/linh-*.bin`, vẽ và cử động ở `web/linhthu.js` (cũng dùng chung hai trang). Dựng lại bằng `dung/linhthu/`: `nhip.cjs` ghi nhịp bay từ rồng trùm, `rong.py` giảm lưới, `sutu.py` gắn xương và diễn cảnh gầm, hai tệp `.py` chạy bằng Python có `bpy`
+- Vật lớn trong chiêu (khiên băng, trăng máu, đồng hồ thời gian, thương sấm, tinh thể băng) dựng bằng Blender trong `dung/chieu.py`, nướng bóng vào màu, gói thành `web/chieu.json` và `web/chieu.bin`. Phượng hoàng của Pyrra dựng bằng Blender từng chiếc lông trong `dung/linhthu/phuong.py`, có xương và nhịp vỗ cánh. Hai tệp lệnh nhận đường dẫn cả hai trang và ghi ra cùng một bản
 - Lửa, khói và vụ nổ là chuỗi ảnh `web/khoi-*.webp` (`no` vụ nổ, `cot` cột lửa phun, `chay` lửa cháy hoài, `loc` lốc lửa, `phun` luồng lửa rồng), chiếu bằng `web/kholua.js` (dùng chung hai trang). Thiếu tệp thì game tự quay về lửa vẽ bằng code. Dựng lại bằng `dung/khoi/`: `khi.py` tính dòng khí nóng (cần `torch`), `ve.py` để Blender vẽ khối khói (cần `bpy`), `goi.py` ghép khung
 - Mảnh tướng đổi tướng còn thiếu hoặc nâng sao đúng tướng mình muốn, giá ở `NANG` trong `web/trieuhoi.js`. SSS chắc chắn có trong 80 lượt
 - Phá đảo lần đầu nhận Ignar và mở mức Ác Mộng. Máu quái ở mức này là `am` trong `web/ban.js`
@@ -66,7 +67,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 
 ## Kết duyên, trang bị, thời tiết
 
-- Kết duyên: 18 mối duyên, tướng nào cũng có mặt trong ít nhất một mối. Những người trong duyên cùng đứng trong trận thì được thêm sức
+- Kết duyên: 22 mối duyên, tướng nào cũng có mặt trong ít nhất một mối. Những người trong duyên cùng đứng trong trận thì được thêm sức
 - Trang bị: 12 món, mỗi tướng đeo một, mỗi món một người đeo. Rương có khi đạt 3 sao lần đầu ở một ải (tính riêng từng mức khó), qua mốc 5 tầng tháp mới, và đôi khi khi chơi lại. Mở rương thì chọn một trong ba món. Nhặt đủ 1, 3, 6 lần thì món đó ở cấp 1, 2, 3. Bản lưu cũ nhận rương theo số ải đã đạt 3 sao
 - Thời tiết: từ ải 2, các đợt chẵn có Nắng gắt, Mưa giông, Sương mù hoặc Trăng tròn. Hệ được lợi mạnh hơn 25% và đánh nhanh hơn 10%, hệ bị thiệt yếu đi 15%. Lịch từng ải ở `TROIAI`, trong tháp thì từ tầng 4 khoảng nửa số tầng có
 - Ảnh `web/do.jpg` ghép 4 cột 4 hàng: 12 món theo thứ tự trong `DO` rồi tới 4 kiểu thời tiết
@@ -119,7 +120,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - `toRe` trong `web/nhe.js` sửa vài đoạn tô màu chung của three.js cho rẻ hơn. Nâng cấp three.js thì xem lại các đoạn này
 - Đo bằng `node muot.js <số ải>`. Xem số khung thật trên máy: chạm ô đợt, hoặc nút trong bảng loa
 
-## Đấu Trường (đấu 4 với 4 theo lượt, đủ 18 tướng)
+## Đấu Trường (đấu 4 với 4 theo lượt, đủ 22 tướng)
 
 Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. Ba kiểu đấu: với máy, hai người chung máy, qua mạng bằng mã phòng.
 
