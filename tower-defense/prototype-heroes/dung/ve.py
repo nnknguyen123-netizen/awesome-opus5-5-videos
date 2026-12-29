@@ -60,3 +60,16 @@ KIEU.update({
  'gideon5':dict(vang=.7,thep=.75,sang=[(5,22,200,215)],vk=_V('gideon',1.3)),
  'lyra5':dict(vang=.85,thep=.3,sang=[(0,6,200,215)],choang=((80,10,16),(180,34,40),0,.95,(226,184,90)),vk=[('v5_lyra','l',1.12,.17,(90,0,0),_d)]),
 })
+# bốn tướng bù hệ
+KIEU.update({
+ 'halvar':dict(vang=0,thep=.8,sang=[(92,112,120,215)],vk=[('v_halvar','r',1.05,.13,_d,_d),('v_khienbang','l',1.32,.5,_d,(0,0,.06))]),
+ 'pyrra':dict(vang=.85,thep=0,sang=[(4,20,215,225)],choang=((70,10,6),(200,60,20),0,1.0),nam=_r,vk=[('v_pyrra','r',2.2,.5,_d,_d)]),
+ 'zaira':dict(vang=.6,thep=.4,sang=[(120,155,120,190)],choang=((30,12,60),(110,70,200),1,.8),nam=_r,vk=[('v_zaira','r',2.3,.47,_d,_d)]),
+ 'malrik':dict(vang=0,thep=.5,sang=[(172,180,200,190),(0,4,200,190)],choang=((8,6,8),(96,10,20),1,1.0,(150,30,36)),nam=_r,vk=[('v_malrik','r',2.2,.5,_d,_d)]),
+})
+KIEU.update({
+ 'halvar5':dict(vang=.8,thep=.8,sang=[(92,114,140,215)],choang=((10,30,84),(70,140,220),0,1.0,(222,190,110)),vk=_V('halvar',1.14)),
+ 'pyrra5':dict(vang=.9,thep=.3,sang=[(6,20,215,232)],choang=((90,10,6),(230,80,20),0,1.0,(236,184,80)),nam=_r,vk=_V('pyrra')),
+ 'zaira5':dict(vang=.85,thep=.4,sang=[(120,155,120,200)],choang=((28,10,70),(120,70,220),1,1.0,(226,184,90)),nam=_r,vk=_V('zaira',1.08)),
+ 'malrik5':dict(vang=.85,thep=.5,sang=[(172,180,200,190),(0,4,200,190)],choang=((8,4,8),(120,10,20),1,1.0,(212,168,80)),nam=_r,vk=_V('malrik')),
+})
