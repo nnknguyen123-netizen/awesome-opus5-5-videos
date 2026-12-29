@@ -1,6 +1,6 @@
 # Hành Trình Giữ Thành
 
-Bản chơi có bản đồ hành trình: 4 vùng, 12 ải, 9 loại quái, 18 tướng, sao và ngọc để triệu hồi, thêm Tháp Vô Tận mở sau ải 3.
+Bản chơi có bản đồ hành trình: 4 vùng, 12 ải, 15 loại quái, 18 tướng, sao và ngọc để triệu hồi, thêm Tháp Vô Tận mở sau ải 3.
 
 | Vùng | Ải | Điểm riêng |
 |---|---|---|
@@ -37,7 +37,7 @@ Mở `web/` bằng một máy chủ tệp tĩnh bất kỳ, ví dụ `python3 -m
 ## Kiểm tra
 
 - `node --test luat.test.mjs` luật và dữ liệu ải
-- `node can.mjs 0 1 di 8` đo độ khó bằng máy tự chơi, `dau` là đội khởi đầu, `di` là mức Thường, `max` là đội 5 sao ở Ác Mộng
+- `node can.mjs 0 1 thuong 12` đo độ khó bằng máy tự chơi, `am` là Ác Mộng, thêm `4,7` để chỉ đo ải 4 và 7, thêm `hp=4:3.1` để thử mức máu quái khác. In ra ba nhóm: đội chọn bừa, đội hợp ải xếp bừa, đội hợp ải xếp đúng chỗ
 - `node keotha.js 744 800` thử đặt tướng bằng ngón tay
 - `node canthap.mjs 6 1` cho máy leo tháp 6 lượt với tướng 1 sao rồi in ra tầng dừng lại
 - `node choi.js 1280 800 a` bấm thử thật bằng trình duyệt, phần `b` tới `e` chơi hết các ải còn lại, `t` là Tháp Vô Tận, `l` là màn triệu hồi, `g` là góc nhìn, `k` là trang bị, kết duyên và thời tiết, `u` là tự đánh
@@ -68,7 +68,6 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Kết duyên: 18 mối duyên, tướng nào cũng có mặt trong ít nhất một mối. Những người trong duyên cùng đứng trong trận thì được thêm sức
 - Trang bị: 12 món, mỗi tướng đeo một, mỗi món một người đeo. Rương có khi đạt 3 sao lần đầu ở một ải (tính riêng từng mức khó), qua mốc 5 tầng tháp mới, và đôi khi khi chơi lại. Mở rương thì chọn một trong ba món. Nhặt đủ 1, 3, 6 lần thì món đó ở cấp 1, 2, 3. Bản lưu cũ nhận rương theo số ải đã đạt 3 sao
 - Thời tiết: từ ải 2, các đợt chẵn có Nắng gắt, Mưa giông, Sương mù hoặc Trăng tròn. Hệ được lợi mạnh hơn 25% và đánh nhanh hơn 10%, hệ bị thiệt yếu đi 15%. Lịch từng ải ở `TROIAI`, trong tháp thì từ tầng 4 khoảng nửa số tầng có
-- `node can.mjs 0 1 di 8 1` đo với đội đeo đồ cấp 1
 - Ảnh `web/do.jpg` ghép 4 cột 4 hàng: 12 món theo thứ tự trong `DO` rồi tới 4 kiểu thời tiết
 
 ## Tháp Vô Tận
@@ -77,3 +76,11 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Cả lượt leo sinh ra từ một hạt giống nên lưu rất gọn và mở lại đúng chỗ. Lượt đang leo và kỷ lục nằm trong `thap` của bản lưu
 - Máy tự chơi với đội khởi đầu 1 sao dừng quanh tầng 20 đến 25, đội 5 sao quanh tầng 32 đến 45
 - Một tầng kéo quá 100 giây thì quái nổi điên, chạy nhanh hơn và thầy cúng thôi hồi máu, để trận không kéo dài mãi
+
+## Độ khó phải tính toán
+- Đích từ ải 4: đội chọn bừa thắng khoảng 25 tới 45%, đội hợp ải mà xếp bừa cũng quanh mức đó, đội hợp ải xếp đúng chỗ khoảng 70 tới 100%. Ba ải đầu nhẹ tay
+- Khắc chế nằm ở `FOE` trong `web/luat.js`, ai trị được con nào ở `tri` trong `web/xepdoi.js`. Hai con mới: `tach` ngã thì thả ba trinh sát, `an` tàng hình tới khi gặp tướng Soi bóng, đài cao hoặc tướng đứng sát
+- Vị trí: `phuDuong` cho biết bệ phủ bao nhiêu phần đường, hiện ngay trên bệ. Hai người chung duyên đứng gần nhau thì duyên mạnh gấp `GANX`
+- Vàng: nghỉ 20 giây giữa hai đợt, gọi sớm được thưởng vàng theo số giây hoặc số quái còn sống (`thuongSom`)
+- Trùm tụ lực ở 65% và 30% máu, số liệu ở `TU`. Chiêu đủ mạnh hoặc đóng băng thì phá được, không kịp thì cả đội choáng
+- Ba sao: giữ được thành, cổng còn từ `SAOC` máu, làm được thử thách riêng của ải ở `THU` trong `web/ban.js`

@@ -24,7 +24,7 @@ const hat = (...a) => { let h = 2166136261; for (const x of a) h = Math.imul(h ^
 // mỗi khu lấy một trong ba bản đồ của vùng đó, theo hạt giống của lượt leo
 export const aiKhu = (g, k) => { const L = AI.map((a, i) => i).filter(i => AI[i].v === vungKhu(k)); return L[Math.floor(hat(g, k, 7)() * L.length)]; };
 // máu quái tăng theo cấp số nhân nên sớm muộn cũng tới giới hạn của đội
-export const mauTang = (n, trum) => (trum ? .55 : 1) * 1.115 ** (n - 1);
+export const mauTang = (n, trum) => (trum ? .55 : 1) * Math.min(1.5, 1 + .1 * (n - 1)) * 1.115 ** (n - 1);
 const DE = {
   thuong: ['Quân Orc', c => [['orc', c, .9, 0, 2], ['khien', c * .25, 1.8, 3]]],
   soi: ['Bầy trinh sát', c => [['soi', c * 1.25, .65, 0, 2], ['orc', c * .3, 1.4, 3]]],
