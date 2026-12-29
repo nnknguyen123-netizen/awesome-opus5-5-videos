@@ -45,10 +45,10 @@ export function gopHat(S, TOI = 900) {
 // ---------- tự chỉnh theo máy ----------
 // BUOC là danh sách [làm, hoàn lại], xếp từ ít thấy tới dễ thấy. Máy chậm thì làm dồn từng cách cho tới khi đủ mượt.
 // Làm hết mà vẫn không nhanh hơn thì máy đang bị khóa khung hình, trả lại hết cho đẹp. bao(mức) để nhớ cho lần sau
-export function tuChinh(BUOC, { cham = 1 / 54, loi = .93, bao = () => {} } = {}) { let i = 0, n = 0, t = 0, dau = 0, nghi = 0, dat = 0, bat = true, thoi = false; const giu = [];
+export function tuChinh(BUOC, { cham = 1 / 56, loi = .93, bao = () => {} } = {}) { let i = 0, n = 0, t = 0, dau = 0, nghi = 0, dat = 0, bat = true, thoi = false; const giu = [];
   const toi = k => { while (i < k) { BUOC[i][0](); giu.push(i++); } while (i > k) { giu.pop(); BUOC[--i][1](); } n = t = dat = 0; nghi = .5; };
   return { giu, get buoc() { return i; }, get bat() { return bat; }, xoa() { n = t = 0; nghi = .5; }, dat(k, tuDong) { bat = tuDong; dau = 0; thoi = false; toi(Math.min(BUOC.length, k)); },
-    nhip(dt) { if (!bat || thoi || dt > .15) return; if (nghi > 0) { nghi -= dt; return; } n++; t += dt; if (t < 1.5) return; const tb = t / n; n = t = 0; if (tb <= cham) { dat = 0; return; } if (++dat < 2) return; dat = 0; dau ||= tb;
+    nhip(dt) { if (!bat || thoi || dt > .15) return; if (nghi > 0) { nghi -= dt; return; } n++; t += dt; if (t < 1.5) return; const tb = t / n; n = t = 0; if (tb <= cham) { dat = 0; return; } if (++dat < 2 && tb < 1 / 52) return; dat = 0; dau ||= tb;
       if (i < BUOC.length) { toi(i + 1); bao(i); return; } thoi = true; if (giu.length && tb > dau * loi) { toi(0); bao(0); } } };
 }
 // dt đều hơn: máy báo giờ lệch vài phần nghìn giây mỗi khung thì chuyển động bị rung, nên chia đều rồi bù dần, tổng thời gian vẫn đúng
