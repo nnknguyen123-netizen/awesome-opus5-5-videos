@@ -1,7 +1,7 @@
 // Nổ, lửa và khói thật: khí nóng được tính sẵn, Blender vẽ ra chuỗi ảnh (dung/khoi), ở đây chiếu lại lên tấm luôn quay về máy quay
 // Dùng chung cho trang hành trình và trang triệu hồi, hai bản phải giống nhau
 export const taoKhoi = F => {
-  const { T, V, rv, tick, add, drop, softT, nen = 0 } = F, kho = {}, cho = {};
+  const { T, V, rv, tick, add, drop, softT, nen = 0 } = F, kho = {}, cho = {}, TAM = [1, 10].map(n => { const g = new T.PlaneGeometry(1, 1, 1, n); g.userData.chung = 1; return g; });
   const nap = (get, ten) => cho[ten] ||= (async () => {
     const [m, b] = await Promise.all([get(`khoi-${ten}.json`, 'json'), get(`khoi-${ten}.webp`, 'arrayBuffer')]), i = await createImageBitmap(new Blob([b], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'none' });
     const x = new T.Texture(i); x.flipY = false; x.premultiplyAlpha = false; x.generateMipmaps = false; x.minFilter = x.magFilter = T.LinearFilter; x.needsUpdate = true; kho[ten] = { m, x };
@@ -15,7 +15,7 @@ export const taoKhoi = F => {
   // một tấm chiếu. trả về undefined khi chưa có ảnh để nơi gọi dùng cách cũ
   function tam(ten, k = 1, { sang = 1, gan = 0, nen: n0 = -99, xoay = 0 } = {}) {
     const D = kho[ten]; if (!D) return; const { m, x } = D, n = m.khung.length, u = { x: { value: x }, o: { value: new T.Vector2(m.cot, m.hang) }, M: { value: m.max }, am: { value: ten === 'no' ? 0 : 1 }, nen: { value: n0 }, a0: { value: 0 }, a1: { value: 0 }, k: { value: 0 }, mo: { value: 1 }, sang: { value: sang }, c: { value: m.co * k }, d: { value: (m.cao || m.co) * k }, q: { value: rv(xoay) }, l: { value: Math.random() < .5 ? 1 : -1 }, gan: { value: gan }, e: { value: V() } };
-    const o = add(new T.Mesh(new T.PlaneGeometry(1, 1, 1, ten === 'phun' ? 10 : 1), new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.DoubleSide }))); o.frustumCulled = false; o.renderOrder = 6; let pha = Math.random() * n;
+    const o = add(new T.Mesh(TAM[+(ten === 'phun')], new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, side: T.DoubleSide }))); o.frustumCulled = false; o.renderOrder = 6; let pha = Math.random() * n;
     return { o, u, m, co(k) { u.c.value = m.co * k; u.d.value = (m.cao || m.co) * k; }, lap(dt) { pha = (pha + dt * 30) % n; const i = pha | 0; u.a0.value = i; u.a1.value = (i + 1) % n; u.k.value = pha - i; }, luc(f) { const K = m.khung; let i = 0; while (i < n - 2 && K[i + 1] <= f) i++; u.a0.value = i; u.a1.value = i + 1; u.k.value = Math.min(1, Math.max(0, (f - K[i]) / (K[i + 1] - K[i]))); }, dat(p, k = 1) { o.position.set(p.x, p.y + m.tam * k, p.z); } };
   }
   const chay1 = (s, T0, k, p, mu, tan) => { const c = s.m.khung.at(-1); s.dat(p, k); tick(T0, h => { s.luc(1 + (c - 1) * (1 - (1 - h) ** mu)); s.u.mo.value = h < tan ? 1 : (1 - (h - tan) / (1 - tan)) ** 1.3; s.co(k * (1 + .12 * h)); }, () => drop(s.o)); };

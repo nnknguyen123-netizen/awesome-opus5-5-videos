@@ -180,6 +180,7 @@ const THEM = {
   tobin: { snap: (h, e, F, st, b) => { const f = F(e.id); if (!f) return; const p = gr(f); flat(p, .9, .5, .5, '#ffcf60', 1); if (b >= 5) X.setNo(p); } }
 };
 let clipP; const clipsOf = () => clipP ??= Promise.all(['general', 'combat-melee', 'combat-ranged', 'movement-basic'].map(n => new GLTFLoader().loadAsync('rig-medium-' + n + '.glb'))).then(L => { const C = {}; for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); C[a.name] = a; } return C; });
+export const mauChieu = () => { for (const m of [bangM, rungM]) X.gai(V(), .1, 2, .1, m.clone(), .4); };
 export const QUAN = taoQuan({ T, S, V, rv, ss, tick, after, emit, burst, flat, dust, flashL, slash, fly, shaft, add, drop, glowMat, pillar, runeT, X, PADY, at, load3D, texs, clipsOf: () => clipsOf(), chest, bangM, rung: k => FXQ.shake = Math.max(FXQ.shake, k) });
 // ba dạng theo sao: 1 và 2 sao đồ thường, 3 và 4 sao đổi vũ khí thức tỉnh (<tên>3), 5 sao đổi cả giáp trụ (<tên>5)
 export const dangSao = n => n >= 5 ? 5 : n >= 3 ? 3 : 1;

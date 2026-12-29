@@ -91,3 +91,9 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Mức to nhỏ của ba phần nằm ở bảng Âm thanh, lưu riêng trong `td-am-v1`
 - Làm lại tiếng bằng `dung/amthanh/tieng.py`, làm lại nhạc bằng `dung/amthanh/nhac.py` (cần FluidSynth), nguồn và giấy phép ghi ở `dung/amthanh/NGUON.md`
 - Kiểm bằng `node nghethu.js`
+
+## Độ mượt
+- Mọi hạt cùng ảnh vẽ chung một lần (`gopHat` trong `web/nhe.js`), tia sét và gai băng cũng gộp, số sát thương dùng lại ảnh chữ. Thêm hiệu ứng mới thì dùng `emit`, đừng tạo Sprite riêng
+- `hamNong` trong `web/game.js` dựng sẵn chương trình vẽ và ảnh khi còn màn chờ. Hiệu ứng có vật liệu mới thì thêm vào `mauFx` hoặc `mauChieu`
+- Người chơi chọn Tự chỉnh, Đẹp nhất hoặc Mượt nhất trong bảng loa. Tự chỉnh giảm dần năm mức khi dưới 54 khung một giây và nhớ mức ba ngày trong `td-hinh-v1`
+- Đo bằng `node muot.js <số ải>`

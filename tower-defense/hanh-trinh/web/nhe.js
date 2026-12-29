@@ -30,11 +30,26 @@ export function bongTinh(R, S, sun, cam) {
     dat(goc) { tha(); B.goc = ban = goc; } };
   R.domElement.addEventListener('webglcontextrestored', () => { kho = null; sun.shadow.map = null; B.cu(); }); return B;
 }
-// ---------- tự chỉnh theo máy ----------
-// BUOC là danh sách [làm, hoàn lại]. Máy chậm thì thử lần lượt, cách nào không nhanh hơn thật thì trả lại như cũ
-export function tuChinh(BUOC, { cham = 1 / 50, loi = .93 } = {}) { let i = 0, n = 0, t = 0, thu = null, nghi = 0, dat = 0; const giu = [];
-  return { giu, get buoc() { return i; }, get dangThu() { return !!thu; }, xoa() { n = t = 0; nghi = .6; },
-    nhip(dt) { if (dt > .25) return; if (nghi > 0) { nghi -= dt; return; } n++; t += dt; if (t < 2) return; const tb = t / n; n = t = 0;
-      if (thu) { if (tb > thu.tb * loi) thu.b[1](); else giu.push(thu.i); thu = null; nghi = .6; return; }
-      dat = tb > cham ? dat + 1 : 0; if (dat < 1 || i >= BUOC.length) return; thu = { tb, b: BUOC[i], i }; i++; thu.b[0](); nghi = .6; } };
+// ---------- gộp hạt ----------
+// Mọi hạt cùng ảnh và cùng kiểu trộn màu vẽ chung một lần, màu và sương tính y như Sprite
+export function gopHat(S, TOI = 900) {
+  const lo = new Map(), VS = 'attribute vec4 a,c;attribute float r;varying vec2 u;varying vec4 m;\n#include <common>\n#include <fog_pars_vertex>\nvoid main(){u=position.xy+.5;m=c;vec4 mvPosition=viewMatrix*vec4(a.xyz,1.);float A=sin(r),B=cos(r);mvPosition.xy+=mat2(B,A,-A,B)*position.xy*a.w;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}';
+  const FS = 'uniform sampler2D map;varying vec2 u;varying vec4 m;\n#include <common>\n#include <fog_pars_fragment>\nvoid main(){gl_FragColor=m*texture2D(map,u);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n#include <fog_fragment>\n}';
+  const moi = (map, add) => { const g = new T.InstancedBufferGeometry(), at = (n, k) => { const b = new T.InstancedBufferAttribute(new Float32Array(TOI * k), k); b.setUsage(T.DynamicDrawUsage); g.setAttribute(n, b); return b; }; g.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const L = [at('a', 4), at('c', 4), at('r', 1)]; g.instanceCount = 0;
+    const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), map: { value: map } }, vertexShader: VS, fragmentShader: FS, fog: true, transparent: true, depthWrite: false, side: T.DoubleSide, blending: add ? T.AdditiveBlending : T.NormalBlending })); m.frustumCulled = false; m.renderOrder = 5; S.add(m); return { m, g, L, n: 0 }; };
+  const lay = (map, add) => { let D = lo.get(map); if (!D) lo.set(map, D = []); return D[+add] ||= moi(map, add); };
+  return { lay, dau() { for (const D of lo.values()) for (const l of D) if (l) l.n = 0; },
+    ve(l, p, k, c, o, r) { if (l.n >= TOI) return; const i = l.n++, a = l.L[0].array, b = l.L[1].array, j = i * 4; a[j] = p.x; a[j + 1] = p.y; a[j + 2] = p.z; a[j + 3] = k; b[j] = c.r; b[j + 1] = c.g; b[j + 2] = c.b; b[j + 3] = o; l.L[2].array[i] = r; },
+    xong() { for (const D of lo.values()) for (const l of D) if (l) { l.g.instanceCount = l.n; l.m.visible = l.n > 0; if (l.n) for (const b of l.L) { b.clearUpdateRanges(); b.addUpdateRange(0, l.n * b.itemSize); b.needsUpdate = true; } } } };
 }
+// ---------- tự chỉnh theo máy ----------
+// BUOC là danh sách [làm, hoàn lại], xếp từ ít thấy tới dễ thấy. Máy chậm thì làm dồn từng cách cho tới khi đủ mượt.
+// Làm hết mà vẫn không nhanh hơn thì máy đang bị khóa khung hình, trả lại hết cho đẹp. bao(mức) để nhớ cho lần sau
+export function tuChinh(BUOC, { cham = 1 / 54, loi = .93, bao = () => {} } = {}) { let i = 0, n = 0, t = 0, dau = 0, nghi = 0, dat = 0, bat = true, thoi = false; const giu = [];
+  const toi = k => { while (i < k) { BUOC[i][0](); giu.push(i++); } while (i > k) { giu.pop(); BUOC[--i][1](); } n = t = dat = 0; nghi = .5; };
+  return { giu, get buoc() { return i; }, get bat() { return bat; }, xoa() { n = t = 0; nghi = .5; }, dat(k, tuDong) { bat = tuDong; dau = 0; thoi = false; toi(Math.min(BUOC.length, k)); },
+    nhip(dt) { if (!bat || thoi || dt > .15) return; if (nghi > 0) { nghi -= dt; return; } n++; t += dt; if (t < 1.5) return; const tb = t / n; n = t = 0; if (tb <= cham) { dat = 0; return; } if (++dat < 2) return; dat = 0; dau ||= tb;
+      if (i < BUOC.length) { toi(i + 1); bao(i); return; } thoi = true; if (giu.length && tb > dau * loi) { toi(0); bao(0); } } };
+}
+// dt đều hơn: máy báo giờ lệch vài phần nghìn giây mỗi khung thì chuyển động bị rung, nên chia đều rồi bù dần, tổng thời gian vẫn đúng
+export function deuNhip() { let tb = 1 / 60, no = 0; return raw => { if (raw > .05) { tb = Math.min(raw, .05); no = 0; return tb; } tb += (raw - tb) * .15; no += raw - tb; const bu = no * .12; no -= bu; return Math.max(.001, tb + bu); }; }
