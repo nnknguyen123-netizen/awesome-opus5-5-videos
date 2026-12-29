@@ -129,6 +129,8 @@ Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. 
 - `web/daucauhinh.js`: cấu hình Firebase, để `null` thì phần qua mạng tự khóa
 - `firestore.rules`: luật bảo vệ phòng, dán vào mục Rules của Firestore
 
+Góc nhìn ngang, đội mình bên trái. Kéo một ngón để xoay, chụm hai ngón để xa gần, máy tự lùi cho đủ tám tướng ở mọi góc và nhớ góc đã chọn. Lúc ra chiêu máy quay cận mặt tướng, bật giảm chuyển động thì bỏ phần này.
+
 Mỗi phòng là một tài liệu, chỉ lưu đội hình và danh sách nước đi. Mỗi nước kèm dấu vân tay của thế trận, hai máy tính ra khác nhau thì hủy trận. Mỗi lượt 30 giây, quá giờ thì tự đánh thường. Người kia rớt mạng thì sau khoảng 46 giây máy còn lại đi hộ, ba lượt liền như vậy là thua.
 
 Kiểm tra:
@@ -137,5 +139,6 @@ Kiểm tra:
 node --test dauluat.test.mjs
 node candau.mjs 800 1          # máy đấu máy, xem tỉ lệ thắng từng tướng
 node dau.js 744 757            # đánh trọn một trận với máy bằng cách bấm thật
+node daugoc.js 744 757         # góc nhìn: kéo xoay, chụm phóng, đủ tám tướng trong màn
 node dauphong.js <thư mục có firebase-tools và fs.jar> tran   # tran, luat hoặc gio
 ```
