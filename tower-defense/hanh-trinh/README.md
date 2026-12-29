@@ -92,6 +92,10 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Làm lại tiếng bằng `dung/amthanh/tieng.py`, làm lại nhạc bằng `dung/amthanh/nhac.py` (cần FluidSynth), nguồn và giấy phép ghi ở `dung/amthanh/NGUON.md`
 - Kiểm bằng `node nghethu.js`
 
+## Nhiệm vụ hằng ngày
+- Luật, danh sách việc và mức thưởng nằm trong `web/nhiemvu.js`. Mỗi ngày ba việc (nhẹ, thắng trận, khó), mở sau khi qua ải 1, đổi lúc nửa đêm theo giờ máy, quên nhận thì hôm sau tự cộng
+- Thử bằng `node nhiemvu.js`
+
 ## Sao lưu
 - Tiến trình nằm trong `localStorage` khóa `td-hanh-trinh-v1`. Nút Sao lưu ở bản đồ tạo mã chữ bằng `web/saoluu.js`, dán mã ở máy khác để khôi phục, bản cũ giữ ở `td-hanh-trinh-v1-truoc`
 - Thử bằng `node saoluu.js`
