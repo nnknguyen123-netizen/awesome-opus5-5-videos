@@ -1,5 +1,5 @@
 diff --git a/tower-defense/hanh-trinh/README.md b/tower-defense/hanh-trinh/README.md
-index f8e7703..88a3c29 100644
+index 19a0754..c9b9ef8 100644
 --- a/tower-defense/hanh-trinh/README.md
 +++ b/tower-defense/hanh-trinh/README.md
 @@ -1,6 +1,6 @@
@@ -10,7 +10,7 @@ index f8e7703..88a3c29 100644
  
  | Vùng | Ải | Điểm riêng |
  |---|---|---|
-@@ -58,6 +58,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
+@@ -59,6 +59,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
  
  - 3 sao chiêu có thêm hiệu ứng, 5 sao thành chiêu thức tỉnh. Số liệu nằm ở `sk3`, `sk5` trong `web/luat.js`, hình ở `THEM` trong `web/nhanvat.js` và `web/saochieu.js` (dùng chung với trang triệu hồi, hai bản phải giống nhau)
  - Rồng của Ignar, Finn, Volkar và sư tử của Roland là mô hình 3D trong `web/linh-*.bin`, vẽ và cử động ở `web/linhthu.js` (cũng dùng chung hai trang). Dựng lại bằng `dung/linhthu/`: `nhip.cjs` ghi nhịp bay từ rồng trùm, `rong.py` giảm lưới, `sutu.py` gắn xương và diễn cảnh gầm, hai tệp `.py` chạy bằng Python có `bpy`
@@ -18,7 +18,7 @@ index f8e7703..88a3c29 100644
  - Lửa, khói và vụ nổ là chuỗi ảnh `web/khoi-*.webp` (`no` vụ nổ, `cot` cột lửa phun, `chay` lửa cháy hoài, `loc` lốc lửa, `phun` luồng lửa rồng), chiếu bằng `web/kholua.js` (dùng chung hai trang). Thiếu tệp thì game tự quay về lửa vẽ bằng code. Dựng lại bằng `dung/khoi/`: `khi.py` tính dòng khí nóng (cần `torch`), `ve.py` để Blender vẽ khối khói (cần `bpy`), `goi.py` ghép khung
  - Mảnh tướng đổi tướng còn thiếu hoặc nâng sao đúng tướng mình muốn, giá ở `NANG` trong `web/trieuhoi.js`. SSS chắc chắn có trong 80 lượt
  - Phá đảo lần đầu nhận Ignar và mở mức Ác Mộng. Máu quái ở mức này là `am` trong `web/ban.js`
-@@ -65,7 +66,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
+@@ -66,7 +67,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
  
  ## Kết duyên, trang bị, thời tiết
  
@@ -27,7 +27,7 @@ index f8e7703..88a3c29 100644
  - Trang bị: 12 món, mỗi tướng đeo một, mỗi món một người đeo. Rương có khi đạt 3 sao lần đầu ở một ải (tính riêng từng mức khó), qua mốc 5 tầng tháp mới, và đôi khi khi chơi lại. Mở rương thì chọn một trong ba món. Nhặt đủ 1, 3, 6 lần thì món đó ở cấp 1, 2, 3. Bản lưu cũ nhận rương theo số ải đã đạt 3 sao
  - Thời tiết: từ ải 2, các đợt chẵn có Nắng gắt, Mưa giông, Sương mù hoặc Trăng tròn. Hệ được lợi mạnh hơn 25% và đánh nhanh hơn 10%, hệ bị thiệt yếu đi 15%. Lịch từng ải ở `TROIAI`, trong tháp thì từ tầng 4 khoảng nửa số tầng có
  - Ảnh `web/do.jpg` ghép 4 cột 4 hàng: 12 món theo thứ tự trong `DO` rồi tới 4 kiểu thời tiết
-@@ -118,7 +119,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
+@@ -119,7 +120,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
  - `toRe` trong `web/nhe.js` sửa vài đoạn tô màu chung của three.js cho rẻ hơn. Nâng cấp three.js thì xem lại các đoạn này
  - Đo bằng `node muot.js <số ải>`. Xem số khung thật trên máy: chạm ô đợt, hoặc nút trong bảng loa
  
@@ -68,7 +68,7 @@ index f667425..f82d36c 100644
  const K = await import('./web/daucam.js');
  test('cấm chọn: luôn ra hai đội đủ bốn người, không trùng nhau, không có tướng bị cấm', () => { for (let s = 1; s < 200; s++) { const r = r0(s * 31), C = K.tao(s & 1), dong = []; let n = 0; while (K.luot(C).k !== 'xong') { const L = K.luot(C), p = L.p ?? +!!C.xep[0], ho = r() < .2, v = ho ? K.tuNhien(C, p) : K.may(C, p, s % 3, r), w = K.goi(p, v, ho); assert(w.length < 24 && /^[ab]c.*|^[ab]d[0-7]!.*/.test(w)); dong.push(w); assert(K.di(C, p, v)); n++; } assert.equal(n, K.SO); const [a, b] = K.doi(C); assert(D.doiHop(a) && D.doiHop(b)); assert.equal(new Set([...a, ...b, ...C.cam.filter(x => x !== '-')]).size, 8 + C.cam.filter(x => x !== '-').length); assert.deepEqual(K.doc(s & 1, dong), C); assert.deepEqual(K.doc(s & 1, [...dong, 'ad4.1']), C); } });
 diff --git a/tower-defense/hanh-trinh/luat.test.mjs b/tower-defense/hanh-trinh/luat.test.mjs
-index abb6dba..464f077 100644
+index 4bc2cb3..20c812e 100644
 --- a/tower-defense/hanh-trinh/luat.test.mjs
 +++ b/tower-defense/hanh-trinh/luat.test.mjs
 @@ -8,7 +8,8 @@ test('đội 5 sao qua được mọi ải', () => { const o = []; for (let i =
@@ -81,7 +81,7 @@ index abb6dba..464f077 100644
  test('từng tướng đều đánh, tung được chiêu và gây sát thương bằng chiêu', () => { const T = {}; for (const id of ALL) { const S = L.create([id]); S.gold = 999; L.deploy(S, id, 2); S.wave = 1; S.heroes[0].sk = 0; S.heroes[0].cd = 0; const s0 = L.PADS[2].s; for (let i = 0; i < 5; i++) S.foes.push({ id: 900 + i, k: 'orc', hp: 9e5, max: 9e5, s: s0 - 1 - i * .8, off: 0, slow: 0, hold: 0, ice: 0, toxic: 0, chill: 0, st: 'walk', a: 0, cd: 9, ...(({ x, z }) => ({ x, z }))(L.at(s0 - 1 - i * .8)) }); let sk = 0, hit = 0; assert(L.skill(S, id), id); for (let i = 0; i < 360; i++) { for (const f of S.foes) { if (f.s > s0 + 2) f.s = s0 - 3; } L.step(S, DT); for (const e of S.ev) if (e.e === 'hurt') { assert.equal(e.h, id); if (e.src === 'hit') hit += e.d; else sk += e.d; } S.ev = []; } T[id] = [Math.round(hit / 12), sk]; assert(sk > 0, id + ' chiêu không trúng'); assert(hit > 0, id + ' không đánh'); } console.log('sát thương mỗi giây, sát thương một chiêu', JSON.stringify(T)); });
  const foe = (S, id, s, k = 'orc', hp = 500) => { const f = { id, k, hp, max: hp, s, off: 0, slow: 0, hold: 0, ice: 0, toxic: 0, chill: 0, st: 'walk', a: 0, cd: 9, ...(({ x, z }) => ({ x, z }))(L.at(s)) }; S.foes.push(f); return f; };
  const solo = (id, pad = 2) => { const S = L.create([id]); S.gold = 999; S.wave = 1; L.deploy(S, id, pad); S.heroes[0].sk = 0; S.heroes[0].cd = 99; return S; };
-@@ -88,7 +89,7 @@ test('tự chỉnh: làm dồn tới khi mượt, máy bị khóa khung thì tr
+@@ -89,7 +90,7 @@ test('tự chỉnh: làm dồn tới khi mượt, máy bị khóa khung thì tr
  // ---------- kết duyên, trang bị, thời tiết ----------
  const san = (id, doo = {}, i = 2) => { L.setMap(1); const S = L.create([].concat(id), {}, doo); S.gold = 9999; [].concat(id).forEach((x, j) => L.deploy(S, x, (i + j) % L.PADS.length)); S.ev = []; return S; };
  test('kết duyên: tướng nào cũng có duyên, đủ người mới có tác dụng và chỉ cho người trong duyên', () => {
@@ -90,7 +90,7 @@ index abb6dba..464f077 100644
    const S = san(['torvald', 'borin', 'finn']), h = i => L.find(S, i); assert.deepEqual(S.duyen, ['ruouriu']); assert.equal(h('torvald').x.nhip, .15 * (S.gan.length ? L.GANX : 1)); assert(!h('finn').x.nhip); assert.deepEqual(san(['torvald', 'finn']).duyen, []);
    L.setMap(1); const T = L.create(['elara', 'mira']); T.gold = 999; L.deploy(T, 'elara', 0); assert(!T.ev.some(e => e.e === 'duyen')); const r = L.rangeOf('elara', 0, L.find(T, 'elara')); L.deploy(T, 'mira', 1); assert(T.ev.some(e => e.e === 'duyen' && e.k === 'runggia')); assert(L.rangeOf('elara', 0, L.find(T, 'elara')) > r);
    const V = san(['seraphine', 'roland']); L.call(V); assert.equal(V.chan, V.gan.length ? L.GANX : 1, 'che cổng đầu đợt');
-@@ -134,6 +135,21 @@ test('Freya: sói giữ chân quái, 5 sao sói chúa hú đóng băng', () => {
+@@ -135,6 +136,21 @@ test('Freya: sói giữ chân quái, 5 sao sói chúa hú đóng băng', () => {
    const S = dan('freya', 1, 1, 'orc', 1e5), f = S.foes[0]; f.hold = 0; const s = f.s, E = tung(S, 9); assert.equal(E.filter(e => e.e === 'quan').length, 1); assert(E.filter(e => e.e === 'can').length > 5); assert(f.s - s < L.FOE.orc.v * 4);
    const G = tung(dan('freya', 5, 5, 'orc', 1e5), 12); assert.equal(G.filter(e => e.e === 'quan').length, 3); assert(G.some(e => e.e === 'hu' && e.L.length)); assert.equal(G.filter(e => e.e === 'tan').length, 3); L.setMap(1);
  });
@@ -51369,7 +51369,7 @@ index effbdd6..a9ca7da 100644
  const CHUNG = { kiem: .9, co: .8, tuva: .7, ong: .6, than: .5, da: .3 }; // món ai đeo cũng có ích
  export function chiaDo(K, doi) { for (const id of doi) delete K.deo[id]; const con = new Set(DOS.filter(k => K.co[k])), P = []; for (const id of doi) { const L = HOP[id].split(' '); for (const k of con) P.push([id, k, (L.includes(k) ? 5 - L.indexOf(k) : 0) + (CHUNG[k] || 0) + capDo(K.co[k]) * 1.1]); } P.sort((a, b) => b[2] - a[2]); for (const [id, k] of P) if (!K.deo[id] && con.has(k)) { con.delete(k); deo(K, id, k); } }
 diff --git a/tower-defense/hanh-trinh/web/game.js b/tower-defense/hanh-trinh/web/game.js
-index 6616e1d..db03d19 100644
+index 319b50c..05c25f5 100644
 --- a/tower-defense/hanh-trinh/web/game.js
 +++ b/tower-defense/hanh-trinh/web/game.js
 @@ -155,6 +155,7 @@ const EV = {
@@ -64520,19 +64520,19 @@ index 6c75723..e82ec53 100644
        if (loai === 'set' && nn++ % 5 === 0) { const [a, b] = [0, 1].map(() => V().setFromMatrixPosition(xs[Math.random() * xs.length | 0].matrix)); if (a.distanceTo(b) < 4) bolt(a, b, c[1], .022, .12); }
        // lửa phun ra đúng miệng, theo hướng mõm, chúi xuống mặt đường
 diff --git a/tower-defense/hanh-trinh/web/luat.js b/tower-defense/hanh-trinh/web/luat.js
-index 0733e62..f43772b 100644
+index 96bcd18..df2ab0b 100644
 --- a/tower-defense/hanh-trinh/web/luat.js
 +++ b/tower-defense/hanh-trinh/web/luat.js
 @@ -38,7 +38,11 @@ export const HERO = {
-   finn: { name: 'Finn', title: 'Lính Giáo', rank: 'C', cost: 28, range: 4.8, per: 1.15, dmg: 16, at: .6, v: 18, vang: [2, 4, 6], gioi: ['vang', 'dam'], sk: { name: 'Nhất Thương', cd: 11, dmg: 105, at: .6, T: 1.5, len: 9, w: 1.2 }, sk3: { w: 1.6, mau: .16, ta: 'Quái trúng giáo bị chảy máu. Finn hạ quái được thêm 4 vàng.' }, sk5: { name: 'Xích Long Thương', lao: 1.1, v: 20, ta: 'Ngọn giáo hóa rồng đỏ, bay dọc cả con đường, trúng mọi quái. Hạ quái được thêm 6 vàng.' } },
-   mira: { name: 'Mira', phep: 1, title: 'Dược Sĩ', rank: 'C', cost: 28, range: 5.2, per: 1.5, dmg: 9, at: .62, v: 8, poison: 1.6, gioi: ['giap', 'dam'], sk: { name: 'Bình Độc', cd: 13, dmg: 11, at: .62, T: 1.4, fly: .8, r: 2, n: 9, gap: .5 }, sk3: { no: 3.5, ta: 'Quái chết khi đang trúng độc sẽ nổ, bắn độc ra xung quanh.' }, sk5: { name: 'Đại Dịch Phỉ Thúy', dich: 6, ta: 'Dịch độc lây từ con này sang con khác, quái càng nhiều máu càng mất nhiều.' } },
-   tobin: { name: 'Tobin', air: 1, title: 'Thợ Săn', rank: 'C', cost: 28, range: 6, per: 1.05, dmg: 16, at: .14, v: 20, vsBoss: 1.15, gioi: ['boss', 'giu', 'bay', 'soi'], sk: { name: 'Bẫy Gai Sắt', cd: 13, dmg: 80, at: .55, T: 1.4, n: 3, hold: 2.5 }, sk3: { n: 4, dau: 5, ta: '4 bẫy, kẹp được cả trùm. Quái sập bẫy bị đánh dấu, cả đội đánh đau hơn 25%.' }, sk5: { name: 'Hàm Sói Sấm Sét', n: 6, hold: 3, dau: 6, nolan: .6, ta: '6 bẫy, mỗi bẫy sập là nổ sấm lan ra quanh đó.' } },
--  lyra: { name: 'Lyra', phep: 1, air: 1, title: 'Thi Sĩ Lang Thang', rank: 'C', cost: 28, range: 5.4, per: 1.15, dmg: 13, at: .5, v: 11, gioi: ['ho', 'bay'], sk: { name: 'Khúc Ca Cổ Vũ', cd: 14, dmg: 20, at: .7, T: 1.8, r: 6, ca: 6, cam: .18, nhip: 5 }, sk3: { ca: 8, nhip: 7, giai: 1, hoi: 1.5, ta: 'Khúc ca dài hơn, tướng đang choáng tỉnh lại ngay và hồi chiêu nhanh thêm 1,5 giây.' }, sk5: { name: 'Thiên Khúc Tinh Tú', r: 99, ca: 10, cam: .3, nhip: 9, hoi: 3, ta: 'Khúc ca lan ra cả đội, ai cũng đánh đau hơn 30% trong 10 giây và hồi chiêu nhanh thêm 3 giây.' } }
-+  lyra: { name: 'Lyra', phep: 1, air: 1, title: 'Thi Sĩ Lang Thang', rank: 'C', cost: 28, range: 5.4, per: 1.15, dmg: 13, at: .5, v: 11, gioi: ['ho', 'bay'], sk: { name: 'Khúc Ca Cổ Vũ', cd: 14, dmg: 20, at: .7, T: 1.8, r: 6, ca: 6, cam: .18, nhip: 5 }, sk3: { ca: 8, nhip: 7, giai: 1, hoi: 1.5, ta: 'Khúc ca dài hơn, tướng đang choáng tỉnh lại ngay và hồi chiêu nhanh thêm 1,5 giây.' }, sk5: { name: 'Thiên Khúc Tinh Tú', r: 99, ca: 10, cam: .3, nhip: 9, hoi: 3, ta: 'Khúc ca lan ra cả đội, ai cũng đánh đau hơn 30% trong 10 giây và hồi chiêu nhanh thêm 3 giây.' } },
-+  pyrra: { name: 'Pyrra', phep: 1, air: 1, title: 'Tư Tế Phượng Hoàng', rank: 'SS', cost: 90, range: 5.6, per: 1.35, dmg: 26, at: .4, v: 12, splash: 1.3, gioi: ['dam', 'bay', 'ho'], sk: { name: 'Lửa Phượng Hồi Sinh', cd: 18, dmg: 88, at: 1, T: 2.4, v: 13, tim: 1, heal: 1, chay: .1 }, sk3: { heal: 2, chay: .2, ta: 'Lông vũ rực cháy, quái bị thiêu lâu và đau hơn. Cổng hồi 2 máu.' }, sk5: { name: 'Niết Bàn Hỏa Phượng', dmg: 120, heal: 3, chay: .24, song: 6, ta: 'Phượng hoàng khổng lồ quét cả con đường. Mỗi trận một lần, cổng vỡ thì cháy sáng sống lại với 6 máu.' } },
-+  zaira: { name: 'Zaira', phep: 1, air: 1, title: 'Nữ Vương Bão Tố', rank: 'S', cost: 75, range: 5.8, per: 1.3, dmg: 27, at: .4, v: 99, chain: 2.4, gioi: ['giu', 'bay', 'ho'], sk: { name: 'Cướp Nhịp Sấm', cd: 17, dmg: 66, at: .8, T: 2, r: 6.5, n: 6, hold: 1.3, cuop: .5, tran: 3 }, sk3: { n: 8, cham: 2, dmg: 74, ta: 'Giật được 8 con, quái tỉnh lại vẫn chậm chạp thêm 2 giây.' }, sk5: { name: 'Thiên Kiếp Đoạt Thời', n: 12, r: 99, hold: 1.7, dmg: 98, tran: 5, nhanh2: 6, ta: 'Sét giật 12 con trên cả bản đồ, cướp tới 5 giây hồi chiêu và cả đội đánh nhanh trong 6 giây.' } },
-+  malrik: { name: 'Malrik', phep: 1, air: 1, title: 'Thuật Sĩ Trăng Máu', rank: 'A', cost: 60, range: 5, per: 1.5, dmg: 23, at: .4, v: 11, gioi: ['boss', 'dam', 'bay'], sk: { name: 'Trăng Máu', cd: 18, dmg: 11, at: .9, T: 2, r: 2.6, n: 10, gap: .5, kim: 1.2, hut: 5 }, sk3: { r: 3, dmg: 12.5, dau: 1, ta: 'Trăng rộng hơn, quái dưới trăng nhận thêm 25% sát thương.' }, sk5: { name: 'Huyết Nguyệt Giáng Lâm', r: 3.8, dmg: 15, n: 12, hut: 3, cuoi: 5, ta: 'Trăng khổng lồ treo lâu hơn, hút 3 con là hồi 1 máu cổng, rồi rơi xuống nổ tung.' } },
-+  halvar: { name: 'Halvar', am: 1, title: 'Hộ Vệ Băng Hà', rank: 'B', cost: 45, range: 4.7, per: 1.3, dmg: 43, at: .5, v: 16, slow: .8, gioi: ['giu', 'dam'], sk: { name: 'Khiêu Khích', cd: 17, dmg: 62, at: .5, T: 1.5, r: 5.4, keo: 3, gai: .2 }, sk3: { gai: .34, lanh: 2, ta: 'Khiên mọc gai băng, quái đứng gần mất nhiều máu và chậm thêm 2 giây.' }, sk5: { name: 'Thành Trì Vĩnh Cửu', r: 7, keo: 4.2, gai: .42, chan: 2, vo: 1.5, bang: 1.6, ta: 'Kéo cả vùng rộng, cổng được che 2 đòn. Hết giờ thì khiên băng vỡ, đóng băng cả đám.' } }
+   finn: { name: 'Finn', title: 'Lính Giáo', rank: 'C', cost: 34, range: 4.8, per: 1.15, dmg: 16, at: .6, v: 18, vang: [2, 4, 6], gioi: ['vang', 'dam'], sk: { name: 'Nhất Thương', cd: 11, dmg: 105, at: .6, T: 1.5, len: 9, w: 1.2 }, sk3: { w: 1.6, mau: .16, ta: 'Quái trúng giáo bị chảy máu. Finn hạ quái được thêm 4 vàng.' }, sk5: { name: 'Xích Long Thương', lao: 1.1, v: 20, ta: 'Ngọn giáo hóa rồng đỏ, bay dọc cả con đường, trúng mọi quái. Hạ quái được thêm 6 vàng.' } },
+   mira: { name: 'Mira', phep: 1, title: 'Dược Sĩ', rank: 'C', cost: 34, range: 5.2, per: 1.5, dmg: 9, at: .62, v: 8, poison: 1.6, gioi: ['giap', 'dam'], sk: { name: 'Bình Độc', cd: 13, dmg: 11, at: .62, T: 1.4, fly: .8, r: 2, n: 9, gap: .5 }, sk3: { dmg: 12, no: 3.5, ta: 'Quái chết khi đang trúng độc sẽ nổ, bắn độc ra xung quanh.' }, sk5: { dmg: 11, name: 'Đại Dịch Phỉ Thúy', dich: 5, ta: 'Dịch độc lây từ con này sang con khác, quái càng nhiều máu càng mất nhiều.' } },
+   tobin: { name: 'Tobin', air: 1, title: 'Thợ Săn', rank: 'C', cost: 34, range: 6, per: 1.05, dmg: 16, at: .14, v: 20, vsBoss: 1.15, gioi: ['boss', 'giu', 'bay', 'soi'], sk: { name: 'Bẫy Gai Sắt', cd: 13, dmg: 80, at: .55, T: 1.4, n: 3, hold: 2.5 }, sk3: { n: 4, dau: 5, ta: '4 bẫy, kẹp được cả trùm. Quái sập bẫy bị đánh dấu, cả đội đánh đau hơn 25%.' }, sk5: { name: 'Hàm Sói Sấm Sét', n: 5, hold: 2.6, dau: 5, nolan: .5, ta: '5 bẫy, mỗi bẫy sập là nổ sấm lan ra quanh đó.' } },
+-  lyra: { name: 'Lyra', phep: 1, air: 1, title: 'Thi Sĩ Lang Thang', rank: 'C', cost: 34, range: 5.4, per: 1.15, dmg: 13, at: .5, v: 11, gioi: ['ho', 'bay'], sk: { name: 'Khúc Ca Cổ Vũ', cd: 14, dmg: 20, at: .7, T: 1.8, r: 6, ca: 6, cam: .18, nhip: 5 }, sk3: { ca: 8, nhip: 7, giai: 1, hoi: 1.5, ta: 'Khúc ca dài hơn, tướng đang choáng tỉnh lại ngay và hồi chiêu nhanh thêm 1,5 giây.' }, sk5: { name: 'Thiên Khúc Tinh Tú', r: 99, ca: 10, cam: .3, nhip: 9, hoi: 3, ta: 'Khúc ca lan ra cả đội, ai cũng đánh đau hơn 30% trong 10 giây và hồi chiêu nhanh thêm 3 giây.' } }
++  lyra: { name: 'Lyra', phep: 1, air: 1, title: 'Thi Sĩ Lang Thang', rank: 'C', cost: 34, range: 5.4, per: 1.15, dmg: 13, at: .5, v: 11, gioi: ['ho', 'bay'], sk: { name: 'Khúc Ca Cổ Vũ', cd: 14, dmg: 20, at: .7, T: 1.8, r: 6, ca: 6, cam: .18, nhip: 5 }, sk3: { ca: 8, nhip: 7, giai: 1, hoi: 1.5, ta: 'Khúc ca dài hơn, tướng đang choáng tỉnh lại ngay và hồi chiêu nhanh thêm 1,5 giây.' }, sk5: { name: 'Thiên Khúc Tinh Tú', r: 99, ca: 10, cam: .3, nhip: 9, hoi: 3, ta: 'Khúc ca lan ra cả đội, ai cũng đánh đau hơn 30% trong 10 giây và hồi chiêu nhanh thêm 3 giây.' } },
++  pyrra: { name: 'Pyrra', phep: 1, air: 1, title: 'Tư Tế Phượng Hoàng', rank: 'SS', cost: 70, range: 5.6, per: 1.35, dmg: 26, at: .4, v: 12, splash: 1.3, gioi: ['dam', 'bay', 'ho'], sk: { name: 'Lửa Phượng Hồi Sinh', cd: 18, dmg: 88, at: 1, T: 2.4, v: 13, tim: 1, heal: 1, chay: .1 }, sk3: { heal: 2, chay: .2, ta: 'Lông vũ rực cháy, quái bị thiêu lâu và đau hơn. Cổng hồi 2 máu.' }, sk5: { name: 'Niết Bàn Hỏa Phượng', dmg: 120, heal: 3, chay: .24, song: 6, ta: 'Phượng hoàng khổng lồ quét cả con đường. Mỗi trận một lần, cổng vỡ thì cháy sáng sống lại với 6 máu.' } },
++  zaira: { name: 'Zaira', phep: 1, air: 1, title: 'Nữ Vương Bão Tố', rank: 'S', cost: 60, range: 5.8, per: 1.3, dmg: 27, at: .4, v: 99, chain: 2.4, gioi: ['giu', 'bay', 'ho'], sk: { name: 'Cướp Nhịp Sấm', cd: 17, dmg: 66, at: .8, T: 2, r: 6.5, n: 6, hold: 1.3, cuop: .5, tran: 3 }, sk3: { n: 8, cham: 2, dmg: 74, ta: 'Giật được 8 con, quái tỉnh lại vẫn chậm chạp thêm 2 giây.' }, sk5: { name: 'Thiên Kiếp Đoạt Thời', n: 12, r: 99, hold: 1.7, dmg: 98, tran: 5, nhanh2: 6, ta: 'Sét giật 12 con trên cả bản đồ, cướp tới 5 giây hồi chiêu và cả đội đánh nhanh trong 6 giây.' } },
++  malrik: { name: 'Malrik', phep: 1, air: 1, title: 'Thuật Sĩ Trăng Máu', rank: 'A', cost: 52, range: 5, per: 1.5, dmg: 23, at: .4, v: 11, gioi: ['boss', 'dam', 'bay'], sk: { name: 'Trăng Máu', cd: 18, dmg: 11, at: .9, T: 2, r: 2.6, n: 10, gap: .5, kim: 1.2, hut: 5 }, sk3: { r: 3, dmg: 12.5, dau: 1, ta: 'Trăng rộng hơn, quái dưới trăng nhận thêm 25% sát thương.' }, sk5: { name: 'Huyết Nguyệt Giáng Lâm', r: 3.8, dmg: 15, n: 12, hut: 3, cuoi: 5, ta: 'Trăng khổng lồ treo lâu hơn, hút 3 con là hồi 1 máu cổng, rồi rơi xuống nổ tung.' } },
++  halvar: { name: 'Halvar', am: 1, title: 'Hộ Vệ Băng Hà', rank: 'B', cost: 44, range: 4.7, per: 1.3, dmg: 43, at: .5, v: 16, slow: .8, gioi: ['giu', 'dam'], sk: { name: 'Khiêu Khích', cd: 17, dmg: 62, at: .5, T: 1.5, r: 5.4, keo: 3, gai: .2 }, sk3: { gai: .34, lanh: 2, ta: 'Khiên mọc gai băng, quái đứng gần mất nhiều máu và chậm thêm 2 giây.' }, sk5: { name: 'Thành Trì Vĩnh Cửu', r: 7, keo: 4.2, gai: .42, chan: 2, vo: 1.5, bang: 1.6, ta: 'Kéo cả vùng rộng, cổng được che 2 đòn. Hết giờ thì khiên băng vỡ, đóng băng cả đám.' } }
  };
  export const GIOI = { boss: 'Diệt trùm', bay: 'Bắn quái bay', giap: 'Trị giáp', giu: 'Giữ chân', dam: 'Diệt đám đông', ho: 'Hỗ trợ', vang: 'Kiếm vàng', soi: 'Soi bóng' };
  // chiêu theo sao: 3 sao thêm hiệu ứng, 5 sao thành chiêu thức tỉnh, mỗi sao hồi chiêu nhanh hơn 4%
@@ -64547,7 +64547,16 @@ index 0733e62..f43772b 100644
  };
  export const RULE = { grow: 1.38, sao: .07, hoi: .04, up: [40, 80, 140, 220], leap: .8, leapCd: 5, leapDmg: 22, leapR: 3.2, team: 4 };
  // giap: phần sát thương vật lý chặn được, khang: phần phép chặn được, air: bay, chỉ tướng có air đánh tới
-@@ -120,7 +126,7 @@ const choang = (S, h, t) => { if (h.mien > 0) { S.ev.push({ e: 'mien', h: h.id }
+@@ -75,7 +81,7 @@ const boss = f => !!FOE[f.k].boss, rand = S => (S.rn = S.rn * 16807 % 2147483647
+ export const find = (S, id) => S.heroes.find(h => h.id === id);
+ const P0 = (S, k) => S.phep?.[k] || 0;
+ // Cân sức theo hạng: [hệ số lúc 1 sao, hệ số lúc 5 sao], ở giữa thì tăng đều. Mốc cần giữ: C 5 sao ngang S 1 sao, B 5 sao ngang SS 1 sao, A 5 sao ngang SSS 1 sao. Đo lại bằng canhang.mjs
+-export const CAN = { ignar: [2.1, 1.82], morwen: [1.3, 1.13], volkar: [1.35, 1.17], seraphine: [2.05, 1.78], kaelis: [2, 1.73], yselda: [1.1, .96], vesna: [2.35, 2.1], raiden: [1.65, 1.43], torvald: [1.15, 1.1], borin: [1.1, 1], freya: [1.3, 1.13], elara: [.76, .66], roland: [.95, .83], gideon: [1.5, 1.3], finn: [1.2, 1.04], mira: [1.1, .96], tobin: [.9, .78], lyra: [1.2, 1.04] };
++export const CAN = { ignar: [2.1, 1.82], morwen: [1.3, 1.13], volkar: [1.35, 1.17], seraphine: [2.05, 1.78], kaelis: [2, 1.73], yselda: [1.1, .96], vesna: [2.35, 2.1], raiden: [1.65, 1.43], torvald: [1.15, 1.1], borin: [1.1, 1], freya: [1.3, 1.13], elara: [.76, .66], roland: [.95, .83], gideon: [1.5, 1.3], finn: [1.2, 1.04], mira: [1.1, .96], tobin: [.9, .78], lyra: [1.2, 1.04], pyrra: [1.6, 1.39], zaira: [1.5, 1.3], malrik: [1.35, 1.17], halvar: [1.1, .96] };
+ export const canSao = (id, n = 1) => { const [a, b] = CAN[id]; return a * (b / a) ** ((Math.min(5, n) - 1) / 4); };
+ export const power = h => canSao(h.id, h.star) * RULE.grow ** Math.min(4, h.lv) * 1.1 ** Math.max(0, h.lv - 4) * (1 + RULE.sao * ((h.star || 1) - 1)) * (h.mien > 0 ? h.manh : 1) * (h.ca > 0 ? 1 + h.cam : 1) * (PADS[h.pad]?.k === 'chien' ? 1.4 : 1) * (1 + X(h, 'dmg')) * (h.gio === 1 ? 1 + LOI.dmg : h.gio === -1 ? 1 + THIET : 1);
+ // chỉ số cộng thêm từ kết duyên và trang bị nằm ở h.x, ảnh hưởng của thời tiết ở h.gio
+@@ -123,7 +129,7 @@ const choang = (S, h, t) => { if (h.mien > 0) { S.ev.push({ e: 'mien', h: h.id }
  export const SAT = 4.1; const loRa = (S, f) => f.st === 'gate' || f.ice > 0 || S.heroes.some(h => { if (h.act === 'leap') return false; const p = PADS[h.pad]; return dist(f, p) < (p.k === 'cao' || HERO[h.id].gioi.includes('soi') ? Math.max(SAT, rangeOf(h.id, h.pad, h)) : SAT); });
  const pri = f => f.s + (f.st === 'gate' ? 50 : 0), dist = (f, p) => Math.hypot(f.x - p.x, f.z - p.z), to = f => FOE[f.k].bay ? 1.2 : boss(f) ? .6 : 0;
  function put(f) { const p = at(f.s, f.ln); f.x = p.x - p.dz * f.off; f.z = p.z + p.dx * f.off; f.dx = p.dx; f.dz = p.dz; }
@@ -64556,7 +64565,7 @@ index 0733e62..f43772b 100644
  function shove(f, d) { if (boss(f) || FOE[f.k].air) return; f.s = Math.max(s0(f.ln || 0) + 1.1, f.s - d); f.st = 'walk'; f.sw = 0; put(f); }
  export const lead = (S, p, r, air) => { let b = null; for (const f of S.foes) if (live(f, air) && dist(f, p) < r + to(f) && (!b || pri(f) > pri(b))) b = f; return b; };
  // chiêu nhắm vào con đi đầu trong tầm, không có con nào thì ngang bệ
-@@ -131,6 +137,10 @@ const quan = (S, k, K, h, d, s, ln, o = {}) => { const z = { k, K, h, d, s: Math
+@@ -134,6 +140,10 @@ const quan = (S, k, K, h, d, s, ln, o = {}) => { const z = { k, K, h, d, s: Math
  const dungDay = (S, f) => { const m = S.mo; if (S.zones.filter(z => z.k === 'xuong' && S.t < z.end).length < m.K.toi) quan(S, 'xuong', m.K, m.h, m.d, f.s, f.ln || 0, { off: f.off || 0, end: S.t + m.K.tho * .7 }); };
  function chay2(S, z, dt, v) { const L = S.foes.filter(f => live(f) && same(f, z) && (f.st === 'walk' || f.st === 'gate' || boss(f))); let f = L.find(f => f.id === z.tg && Math.abs(f.s - z.s) < 1.6); if (!f) f = L.filter(f => !z.kv || f.id !== z.kv).sort((a, b) => Math.abs(a.s - z.s) - Math.abs(b.s - z.s))[0] || L[0]; z.tg = f?.id; const u = f ? f.s + .7 - z.s : s0(z.ln) + 5 - z.s; z.go = Math.abs(u) > .25 && S.t > z.t - .4 ? 1 : 0; if (z.go) z.s = Math.max(s0(z.ln) + 1.2, Math.min(GATE, z.s + Math.sign(u) * Math.min(Math.abs(u), v * dt))); return f && Math.abs(f.s + .7 - z.s) < 1 ? f : null; }
  const CAST = {
@@ -64567,7 +64576,7 @@ index 0733e62..f43772b 100644
    ignar(S, h, K, d) { const q = skillFrom(S, h); for (let j = 0; j < (K.n || 1); j++) S.zones.push({ k: 'crack', K, h: h.id, ...q, j, r: -j * .4 * K.v, d: j ? d * K.phu : d, hit: {}, end: 1e9 }); if (K.lava) S.zones.push({ k: 'lava', K, h: h.id, ...q, d: d * .07, t: S.t + .9, end: S.t + .9 + K.lava }); S.ev.push({ e: 'crack', h: h.id, ...q }); },
    volkar(S, h, K, d) { S.zones.push({ k: 'bolt', K, h: h.id, d, n: K.n, i: 0, t: S.t, p: PADS[h.pad], end: 1e9 }); S.ev.push({ e: 'storm', h: h.id }); },
    seraphine(S, h, K, d) { S.gate = Math.min(S.max, S.gate + K.heal); if (K.chan) S.chan = Math.max(S.chan, K.chan); for (const o of S.heroes) { o.haste = K.haste; if (K.giai && o.stun > 0) o.stun = .01; if (K.mien) { o.mien = K.mien; o.manh = K.manh; } if (K.hoi && o !== h) o.sk = Math.max(0, o.sk - K.hoi); } S.ev.push({ e: 'bless', h: h.id }); for (const f of S.foes) if (dist(f, PADS[h.pad]) < K.r) hurt(S, f, d, h.id, 'skill'); },
-@@ -152,6 +162,13 @@ const CAST = {
+@@ -155,6 +165,13 @@ const CAST = {
  };
  const chay = (f, n, d, h) => { if (!(f.burn > 0 && f.bd > d)) { f.burn = n; f.bt = .6; f.bd = d; f.bh = h; } };
  const ZONE = {
@@ -64581,7 +64590,7 @@ index 0733e62..f43772b 100644
    // lính xương: tới gần thì chặn quái lại và chém. Hết giờ thì tan, từ 3 sao còn nổ hồn
    xuong(S, z, dt) { const K = z.K, f = chay2(S, z, dt, 2.1); z.f = f?.id; if (f) { if (!boss(f) && !(z.giu > 3)) { f.hold = Math.max(f.hold, .25); z.giu = (z.giu || 0) + dt; } if (S.t >= z.t) { z.t = S.t + K.gap; S.ev.push({ e: 'chem', key: z.key }); hurt(S, f, z.d, z.h, 'skill'); } } if (S.t + dt >= z.end && !z.tan) { z.tan = 1; const p = at(z.s, z.ln); S.ev.push({ e: 'tan', key: z.key, no: K.no ? 1 : 0, x: p.x, z: p.z }); if (K.no) for (const g of S.foes) if (live(g) && dist(g, p) < 1.8 + to(g)) { if (!boss(g)) g.chill = Math.max(g.chill, 2); hurt(S, g, z.d * K.no, z.h, 'skill'); } } },
    soi(S, z, dt) { const K = z.K, f = chay2(S, z, dt, 5); z.f = f?.id; if (f && S.t >= z.t) { z.t = S.t + K.gap; if (!boss(f)) f.hold = Math.max(f.hold, .7); S.ev.push({ e: 'can', key: z.key, id: f.id }); for (const g of S.foes) if (live(g) && dist(g, f) < (z.chua ? 1.7 : 1.1)) { if (K.cham && !boss(g)) g.chill = Math.max(g.chill, K.cham); hurt(S, g, g === f ? z.d : z.d * .5, z.h, 'skill'); } if ((z.so = (z.so || 0) + 1) % 3 === 0) { z.kv = f.id; z.tg = null; } }
-@@ -196,8 +213,8 @@ export function step(S, dt) {
+@@ -199,8 +216,8 @@ export function step(S, dt) {
    for (const c of S.shots) if (S.t >= c.t) { c.x = 1; const f = S.foes.find(q => q.id === c.id), D = HERO[c.h]; if (!f) continue; const near2 = S.foes.filter(g => g !== f && live(g, D.air) && dist(g, f) < (D.splash || D.chain || 0)); if (D.slow && !boss(f)) f.chill = Math.max(f.chill, D.slow); if (P0(S, 'bang') && !boss(f)) f.chill = Math.max(f.chill, .8 * P0(S, 'bang')); { const H = find(S, c.h), l = X(H, 'lanh'), n = X(H, 'dot'); if (l && !boss(f)) f.chill = Math.max(f.chill, l + (D.slow || 0)); if (P0(S, 'lua') || n) chay(f, 3, c.d * (.12 * P0(S, 'lua') + n), c.h); } if (D.poison) chay(f, 3, c.d * .5, c.h); hurt(S, f, c.d, c.h); const L = D.chain ? near2.slice(0, 2) : near2; if (D.chain && L.length) S.ev.push({ e: 'chain', h: c.h, id: f.id, to: L.map(g => g.id) }); for (const g of L) hurt(S, g, c.d * .6, c.h); { const l = X(find(S, c.h), 'lan'); if (l) { const M = S.foes.filter(g => g !== f && !L.includes(g) && live(g, D.air) && dist(g, f) < 3).slice(0, 2); if (M.length) S.ev.push({ e: 'chain', h: c.h, id: f.id, to: M.map(g => g.id) }); for (const g of M) hurt(S, g, c.d * l, c.h); } } } S.shots = S.shots.filter(c => !c.x);
    for (const z of S.zones) ZONE[z.k](S, z, dt); S.zones = S.zones.filter(z => S.t < z.end); const wall = S.zones.filter(z => z.k === 'wall');
    if (S.ngung > 0 && (S.ngung -= dt) <= 0) { S.ngung = 0; S.ev.push({ e: 'troilai' }); }
@@ -64758,15 +64767,15 @@ index bb34206..0dd5b0a 100644
    const of = r => Object.keys(HEROES).filter(k => HEROES[k] === r);
    const fresh = () => ({ gems: 900, shards: 0, own: {}, miss: { A: 0, SS: 0, SSS: 0 }, total: 0 });
 diff --git a/tower-defense/hanh-trinh/web/xepdoi.js b/tower-defense/hanh-trinh/web/xepdoi.js
-index da98b92..94bc19c 100644
+index 5cb3362..b507427 100644
 --- a/tower-defense/hanh-trinh/web/xepdoi.js
 +++ b/tower-defense/hanh-trinh/web/xepdoi.js
 @@ -1,7 +1,7 @@
  // Ải cần sở trường gì và chọn đội hợp ải. Trang chỉ dùng phần khắc chế, phần chọn đội để máy cân độ khó dùng
  import { AI } from './ban.js'; import { HERO, FOE } from './luat.js'; import { troiAi, ketTroi, duyenCua, DUYEN } from './duyen.js';
  // sức nặng của từng tướng khi chỉ có 4 suất và vàng ít, đo bằng máy đánh thử
--const SUC = { yselda: 2, morwen: 1.8, mira: 1.3, volkar: 1.3, elara: .9, tobin: .6, finn: .5, ignar: -.8, freya: .3, lyra: 0, borin: -.4, torvald: -.8, kaelis: -.8, vesna: -1, seraphine: -1.1, raiden: -1.3, gideon: -1.4, roland: -1.5 };
-+const SUC = { yselda: 2, morwen: 1.8, mira: 1.3, volkar: 1.3, elara: .9, tobin: .6, finn: .5, ignar: -.8, freya: .3, lyra: 0, borin: -.4, torvald: -.8, kaelis: -.8, vesna: -1, seraphine: -1.1, raiden: -1.3, gideon: -1.4, roland: -1.5, pyrra: -.6, zaira: -.3, malrik: -.9, halvar: -.9 };
+-const SUC = { ignar: -0.4, morwen: 0.3, volkar: 0.3, seraphine: 0.4, kaelis: 0.8, yselda: 0.9, vesna: -0.4, raiden: 1.3, torvald: -0.8, borin: 0.1, freya: -0.6, elara: -0.3, roland: -0.0, gideon: -0.0, finn: -0.3, mira: 0.2, tobin: 0.8, lyra: -0.5 };
++const SUC = { ignar: -0.4, morwen: 0.3, volkar: 0.3, seraphine: 0.4, kaelis: 0.8, yselda: 0.9, vesna: -0.4, raiden: 1.3, torvald: -0.8, borin: 0.1, freya: -0.6, elara: -0.3, roland: 0, gideon: 0, finn: -0.3, mira: 0.2, tobin: 0.8, lyra: -0.5, pyrra: 0, zaira: 0, malrik: 0, halvar: 0 };
  const BAC = ['SSS', 'SS', 'S', 'A', 'B', 'C'];
  export const quaiAi = i => [...new Set(AI[i].dot.flat().map(d => d[0]))];
  // tỉ lệ máu của từng loại quái trong ải, quái càng nhiều máu thì càng phải lo
@@ -72644,7 +72653,7 @@ index 0000000..ad3c332
 +{"khien":{"info":{"p":[0,17163],"f":[34328,6888],"n":[48104,22884],"c":[70988,22884]},"lo":[-1.01679,-1.6,-0.24086],"hi":[1.04133,1.57778,0.43506]},"gai":{"info":{"p":[93872,1605],"f":[97084,540],"n":[98164,2140],"c":[100304,2140]},"lo":[-0.2856,-0.03494,-0.23439],"hi":[0.23779,1.0,0.28188]},"trang":{"info":{"p":[102444,30726],"f":[163896,61440],"n":[286776,40968],"c":[327744,40968]},"lo":[-0.99307,-1.00335,-1.01169],"hi":[1.00193,1.00292,1.00134]},"vanh":{"info":{"p":[368712,59076],"f":[486864,31632],"n":[550128,78768],"c":[628896,78768]},"lo":[-1.0,-0.045,-1.0],"hi":[1.0,0.045,1.0]},"rang":{"info":{"p":[707664,6048],"f":[719760,3576],"n":[726912,8064],"c":[734976,8064]},"lo":[-0.30956,-0.035,-0.30956],"hi":[0.30956,0.035,0.30956]},"kimdai":{"info":{"p":[743040,1584],"f":[746208,978],"n":[748164,2112],"c":[750276,2112]},"lo":[-0.085,-0.03,-0.86],"hi":[0.085,0.03,0.1]},"kimngan":{"info":{"p":[752388,1584],"f":[755556,978],"n":[757512,2112],"c":[759624,2112]},"lo":[-0.1,-0.03,-0.56],"hi":[0.1,0.03,0.1]},"thuong":{"info":{"p":[761736,11376],"f":[784488,4944],"n":[794376,15168],"c":[809544,15168]},"lo":[-0.33274,0.01999,-0.33274],"hi":[0.33274,3.68529,0.33274]}}
 \ No newline at end of file
 diff --git a/tower-defense/prototype-heroes/web/dulieu.js b/tower-defense/prototype-heroes/web/dulieu.js
-index f27f94c..092594e 100644
+index ef93732..091852c 100644
 --- a/tower-defense/prototype-heroes/web/dulieu.js
 +++ b/tower-defense/prototype-heroes/web/dulieu.js
 @@ -16,6 +16,10 @@ export const HERO = {
