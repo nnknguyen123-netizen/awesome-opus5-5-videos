@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Mỗi phòng đấu là một tài liệu. a: chủ phòng, b: khách, ta tb: đội hình, di: các nước đã đi, cu: các nước của ván trước
+    match /phong/{ma} {
+      function co() { return request.auth != null; }
+      function toi() { return request.auth.uid; }
+      function cu() { return resource.data; }
+      function moi() { return request.resource.data; }
+      function doi(d) { return d is list && d.size() == 4; }
+      function ten(x) { return x is string && x.size() <= 16; }
+      function doiChi(k) { return moi().diff(cu()).affectedKeys().hasOnly(k); }
+      function luc() { return moi().t == request.time; }
+
+      // khách bước vào phòng còn trống
+      function vao() { return doiChi(['b', 'tb', 'nb', 't']) && cu().b == '' && toi() != cu().a && moi().b == toi() && doi(moi().tb) && ten(moi().nb); }
+
+      // thêm đúng một nước, giữ nguyên các nước cũ. Nước ghi hộ khi hết giờ có dấu ! và chỉ được sau 40 giây
+      function nuoc(m) { return m is string && m.size() < 24 && (
+        (toi() == cu().a && m.matches('a[dctx].*')) || (toi() == cu().b && m.matches('b[dctx].*')) ||
+        (m.matches('[ab]d[0-7]!.*') && request.time > cu().t + duration.value(40, 's'))); }
+      function danh() { return doiChi(['di', 't']) && doi(cu().ta) && doi(cu().tb) && moi().di is list && moi().di.size() == cu().di.size() + 1 && moi().di.size() <= 300
+        && (cu().di.size() == 0 || moi().di[0:cu().di.size()] == cu().di) && nuoc(moi().di[cu().di.size()]); }
+
+      // mở ván mới, hoặc báo đã chọn xong đội cho ván mới
+      function vanMoi() { return doiChi(['van', 'ta', 'tb', 'di', 'cu', 't']) && moi().van == cu().van + 1 && cu().di.size() > 0 && moi().di.size() == 0 && moi().cu == cu().di
+        && ((toi() == cu().a && doi(moi().ta) && moi().tb.size() == 0) || (toi() == cu().b && doi(moi().tb) && moi().ta.size() == 0)); }
+      function xong() { return cu().b != '' && cu().di.size() == 0 && ((toi() == cu().a && doiChi(['ta', 't']) && cu().ta.size() == 0 && doi(moi().ta)) || (toi() == cu().b && doiChi(['tb', 't']) && cu().tb.size() == 0 && doi(moi().tb))); }
+
+      allow get: if co();
+      allow create: if co() && ma.matches('^[A-Z2-9]{6}$') && moi().keys().hasOnly(['v', 'a', 'b', 'na', 'nb', 'van', 'ta', 'tb', 'di', 'cu', 't']) && moi().v is int
+        && moi().a == toi() && moi().b == '' && ten(moi().na) && moi().nb == '' && moi().van == 0 && doi(moi().ta) && moi().tb.size() == 0 && moi().di.size() == 0 && moi().cu.size() == 0 && luc();
+      allow update: if co() && luc() && (vao() || ((toi() == cu().a || toi() == cu().b) && (danh() || vanMoi() || xong())));
+    }
+  }
+}

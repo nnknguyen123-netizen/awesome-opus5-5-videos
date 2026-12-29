@@ -184,20 +184,21 @@ export const mauChieu = () => { for (const m of [bangM, rungM]) X.gai(V(), .1, 2
 export const QUAN = taoQuan({ T, S, V, rv, ss, tick, after, emit, burst, flat, dust, flashL, slash, fly, shaft, add, drop, glowMat, pillar, runeT, X, PADY, at, load3D, texs, clipsOf: () => clipsOf(), chest, bangM, rung: k => FXQ.shake = Math.max(FXQ.shake, k) });
 // ba dạng theo sao: 1 và 2 sao đồ thường, 3 và 4 sao đổi vũ khí thức tỉnh (<tên>3), 5 sao đổi cả giáp trụ (<tên>5)
 export const dangSao = n => n >= 5 ? 5 : n >= 3 ? 3 : 1;
-const cache = {}; export const loadHero = (id, get, sao = 1) => { const d = dangSao(sao), k = id + d; return cache[k] ??= build(id, get, d).catch(e => { delete cache[k]; if (d > 1) return loadHero(id, get, 1).then(h => (h.xin = d, h)); throw e; }); };  // thiếu tệp đồ thức tỉnh thì mặc đồ thường, không chặn trận
+const cache = {}; export const loadHero = (id, get, sao = 1, ban = '') => { const d = dangSao(sao), k = id + d + ban; return cache[k] ??= build(id, get, d, ban).catch(e => { delete cache[k]; if (d > 1) return loadHero(id, get, 1, ban).then(h => (h.xin = d, h)); throw e; }); };  // thiếu tệp đồ thức tỉnh thì mặc đồ thường, không chặn trận
 // hào quang: 3 sao có tia sáng bám vũ khí, 5 sao thêm vòng sáng dưới chân và bụi sáng bay lên quanh người
 function hao(h, c, dt) { h.ht = (h.ht || 0) + dt; const p = h.grp.position; if (h.ht < (h.dang === 5 ? .11 : .2)) return; h.ht = 0; const w = h.tip(.2 + Math.random() * .75, rv(.05)); emit(w, V(rv(.15), .5, rv(.15)), { T: .55, k: .13, c, gr: -.5, o: .9 });
   if (h.dang === 5) { const a = Math.random() * 6.283, r = .55 + Math.random() * .25; emit(V(p.x + Math.cos(a) * r, p.y + .1 + Math.random() * .5, p.z + Math.sin(a) * r), V(-Math.sin(a) * .5, .9 + Math.random() * .6, Math.cos(a) * .5), { T: 1.1, k: .12, c, gr: -.3, o: .85 }); if ((h.hv = (h.hv || 0) + 1) % 14 === 0) flat(V(p.x, p.y + .04, p.z), 1.15, 1.35, 1.7, c, .5, runeT, .5); } }
 const LUA = { borin: ['no'], ignar: ['cot', 'chay', 'phun'], torvald: ['cot', 'loc'] };  // lửa khói vẽ sẵn, thiếu tệp thì quay về lửa cũ
 const GOI = { morwen: ['xuong'], freya: ['soi'], gideon: ['thapno', 'thapno5'] };  // quân gọi ra trong trận
 const LINH = { ignar: 'rong', morwen: 'rong', finn: 'rong', volkar: 'rong', roland: 'sutu' };  // tướng gọi linh thú ở 5 sao, thiếu tệp thì chiêu vẫn chạy, chỉ không có con vật
-async function build(id, get, dang) {
+// ban: tên bản sao, dùng khi hai đội cùng có một tướng (Đấu Trường). Bản sao có vật liệu riêng nên chớp trắng, tan biến không lây sang nhau
+async function build(id, get, dang, ban) {
   const tep = dang === 5 ? id + '5' : id;
   const [m, bin, raw] = await Promise.all([get(tep + '.json', 'json'), get(tep + '.bin', 'arrayBuffer'), clipsOf()]), M = MOVE[id], cao = KIEU[id]?.cao || 1; if (dang === 3) await doiVuKhi(id, m, get); await Promise.all((LUA[id] || []).map(l => KH.nap(get, l).catch(() => {}))); await Promise.all((GOI[id] || []).map(l => QUAN.nap(get, l).catch(() => {}))); if (dang === 5 && LINH[id]) await X.nap(get, LINH[id]).catch(() => {});
-  const { grp, body, bones } = await load3D(tep, m, bin), N = {}; bones.forEach(b => N[b.name] = b); const mix = new T.AnimationMixer(body), clips = {}; grp.scale.setScalar(SC * cao); grp.visible = false; S.add(grp);
+  const MV = ban ? { flash: { value: 0 }, dis: { value: 0 }, disC: { value: new T.Color('#b06cff') } } : undefined, { grp, body, bones } = await load3D(tep, m, bin, MV), N = {}; bones.forEach(b => N[b.name] = b); const mix = new T.AnimationMixer(body), clips = {}; grp.scale.setScalar(SC * cao); grp.visible = false; S.add(grp);
   const clip = n => clips[n] ??= (() => { const c = raw[n].clone(); for (const t of c.tracks) if (t.name === 'hips.position') { t.values = Float32Array.from(t.values); for (let i = 0; i < t.values.length; i++) t.values[i] *= m.hr; } return c; })();
   const ch = N.cape1 ? ['cape1', 'cape2', 'cape3'].map((n, i, L) => { const r = i < 2 ? N[L[i + 1]].position.clone() : V(0, -.3, -.04); return { b: N[n], len: r.length() * SC * cao, dir: r.clone().normalize(), p: null, o: null, col: .13 + i * .035 }; }) : [];
-  const h = { id, dang, xin: dang, D: { ...M }, grp, body, N, mix, ch, cur: null, floor: PADY, yaw: 0, wantYaw: 0, busy: 0, staffW: M.staff ? 1 : 0, draw: 0 };
+  const h = { id, dang, MV, xin: dang, D: { ...M }, grp, body, N, mix, ch, cur: null, floor: PADY, yaw: 0, wantYaw: 0, busy: 0, staffW: M.staff ? 1 : 0, draw: 0 };
   if (M.bow) { h.str = dayCung(grp, dang); S.add(h.str); h.str.visible = false; h.span = KIEU.elara?.day || .6; }
   const play = h.play = (n, o = {}) => { const a = mix.clipAction(clip(n)); a.paused = false; a.reset(); a.setLoop(o.once ? T.LoopOnce : T.LoopRepeat, Infinity); a.clampWhenFinished = !!o.once; a.timeScale = o.ts || 1; a.time = o.from || 0; if (h.cur && h.cur !== a) { h.cur.fadeOut(o.f ?? .18); a.fadeIn(o.f ?? .18); } else a.setEffectiveWeight(1); a.play(); h.cur = a; h.name = n; return a; };
   h.tip = (y, x = 0) => N.handslotr.localToWorld(KIEU[id]?.nong ? V(y, x, 0) : V(x, y * (KIEU[id]?.tip || 1), 0)); const dur = n => clip(n).duration; let t = Math.random() * 9;
