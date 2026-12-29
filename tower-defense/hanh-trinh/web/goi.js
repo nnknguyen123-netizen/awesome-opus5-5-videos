@@ -6,7 +6,7 @@ const kho = {}, TL = new T.TextureLoader(), LOAI = { jpg: 'image/jpeg', webp: 'i
 // tải một tệp và báo dần đã được mấy phần
 const tai = async (u, tong) => { const r = await fetch(u); if (!r.ok) throw Error(u); if (!tong) return r.arrayBuffer(); const rd = r.body.getReader(), out = new Uint8Array(tong); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; out.set(value, n); n += value.length; bao[u]?.(n / tong); } return out.buffer; };
 // giữ gói trong bộ nhớ nửa phút cho các tệp cùng gói, sau đó bỏ đi cho nhẹ máy
-const bao = {}, dai = g => Object.values(MUC).reduce((a, [q, o, n]) => q === g ? Math.max(a, o + n) : a, 0);
+const bao = {}, dai = g => Object.values(MUC).reduce((a, [q, o, n]) => q === g ? Math.max(a, Math.ceil((o + n) / 4) * 4) : a, 0); // GLB đệm cho tròn 4 byte
 const goi = g => kho[g] ??= tai(g, bao[g] && dai(g)).then(b => (setTimeout(() => delete kho[g], 3e4), b), e => { delete kho[g]; throw e; });
 const tep = async u => { const [g, a, n] = MUC[u]; return (await goi(g)).slice(a, a + n); };
 export const get = async (u, k) => { if (MUC[u]) { const b = await tep(u); return k === 'json' ? JSON.parse(new TextDecoder().decode(b)) : b; } const r = await fetch(u); if (!r.ok) throw Error(u); return r[k](); };
