@@ -1,5 +1,5 @@
 import { T, cv, R, S, S as S3, cam, sun, pads, gate, dung, vatSan, vat, canhUpd, TROI, THOI, PADY, bong, thuaCo } from './canh.js'; import { tuChinh } from './nhe.js';
-import { VUNG, AI, LOAI, THU } from './ban.js'; import { canAi, doiHop, tri, triDuoc } from './xepdoi.js';
+import { VUNG, AI, LOAI, THU } from './ban.js'; import { canAi, tri, triDuoc } from './xepdoi.js';
 import * as L from './luat.js'; import * as DD from './duyen.js'; import { PHEP, KHU, khu, vungKhu, quaiKhu, TRUMK, thuongTang } from './thap.js';
 import { updateFx, num, KH, Q as FXQ, V, burst, dust, clamp, emit, rv, flat, pillar, flashL, tick, fly, after } from './hieuung.js';
 import { loadHero, dangSao, physics, QUAN } from './nhanvat.js'; import { taoNghiLe, bocTuong } from './nghile.js'; import { loadOrc } from './orc.js'; import { loadRong } from './rong.js'; import { TRUM, loadTrum } from './trum.js'; import { Snd } from './amthanh.js';
@@ -35,9 +35,6 @@ const mucSao = i => ['Giữ được thành', 'Cổng còn từ ' + L.SAOC + ' m
 const dauTri = (k, T) => k === 'orc' ? '' : triDuoc(k, T) ? '<i title="Đội có người trị">✓</i>' : '<i class="th" title="Đội chưa có người trị">!</i>';
 function bangQuai() { $('aiquai').innerHTML = quai(ai).map(k => `<li>${anhQ(k)}<b>${L.FOE[k].name}${dauTri(k, team)}${L.FOE[k].yeu ? `<u>${L.FOE[k].yeu}</u>` : ''}</b><small>${L.FOE[k].ta}</small></li>`).join(''); if (ai !== 'thap') $('aidots').innerHTML = AI[ai].dot.map((W, i) => `<li><b>Đợt ${i + 1}</b>${W.map(d => `<span title="${L.FOE[d[0]].name}">${anhQ(d[0])}${d[1]}${dauTri(d[0], team)}</span>`).join('')}</li>`).join(''); }
 const chuaTri = i => quai(i).filter(k => !triDuoc(k, team));
-const gioiAi = (g, bo = []) => IDS.filter(id => st.own[id] && !bo.includes(id) && L.HERO[id].gioi.includes(g)).sort((a, b) => st.own[b] - st.own[a]);
-const doiHay = i => doiHop(i === 'thap' ? 11 : i, st.own, IDS);
-$('hay').onclick = () => { team = doiHay(ai); pick(); };
 const pick = () => { doiHinh(); for (const b of box.children) b.setAttribute('aria-pressed', team.includes(b.dataset.id)); $('go').disabled = team.length < 4; $('go').textContent = team.length < 4 ? 'Chọn thêm ' + (4 - team.length) + ' tướng' : 'Vào trận'; const T0 = team.map(id => L.HERO[id]), co = g => g === 'bay' ? T0.some(d => d.air) : T0.some(d => d.gioi.includes(g)); $('canco').innerHTML = `<b>${ai === 'thap' ? 'Tháp' : 'Ải này'} nên có</b>` + can(ai).map(g => `<span class="${co(g) ? 'du' : ''}">${co(g) ? '✓ ' : ''}${L.GIOI[g]}</span>`).join(''); bangQuai(); const th = team.length < 4 ? [] : chuaTri(ai), w = th.length ? 'Đội chưa có ai trị ' + th.slice(0, 3).map(k => L.FOE[k].name).join(', ') + '. Xem dấu ! ở bảng quái phía trên.' : ''; $('canhbao').textContent = w; $('canhbao').hidden = !w; };
 let phi = [], phiTao = null; const LOAI_RONG = {}; let taoRong = null;
 // tải mọi thứ cần cho một trận rồi dựng cảnh, bao(phần trăm) để hiện tiến độ

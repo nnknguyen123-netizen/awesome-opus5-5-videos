@@ -1,4 +1,4 @@
-// Ải cần sở trường gì và chọn đội hợp ải. Dùng cho nút Chọn giúp mình và cho máy cân độ khó
+// Ải cần sở trường gì và chọn đội hợp ải. Trang chỉ dùng phần khắc chế, phần chọn đội để máy cân độ khó dùng
 import { AI } from './ban.js'; import { HERO, FOE } from './luat.js'; import { troiAi, ketTroi, duyenCua, DUYEN } from './duyen.js';
 // sức nặng của từng tướng khi chỉ có 4 suất và vàng ít, đo bằng máy đánh thử
 const SUC = { yselda: 2, morwen: 1.8, mira: 1.3, volkar: 1.3, elara: .9, tobin: .6, finn: .5, ignar: -.8, freya: .3, lyra: 0, borin: -.4, torvald: -.8, kaelis: -.8, vesna: -1, seraphine: -1.1, raiden: -1.3, gideon: -1.4, roland: -1.5 };
