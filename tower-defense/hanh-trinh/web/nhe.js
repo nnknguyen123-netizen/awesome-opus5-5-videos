@@ -42,14 +42,27 @@ export function gopHat(S, TOI = 900) {
     ve(l, p, k, c, o, r) { if (l.n >= TOI) return; const i = l.n++, a = l.L[0].array, b = l.L[1].array, j = i * 4; a[j] = p.x; a[j + 1] = p.y; a[j + 2] = p.z; a[j + 3] = k; b[j] = c.r; b[j + 1] = c.g; b[j + 2] = c.b; b[j + 3] = o; l.L[2].array[i] = r; },
     xong() { for (const D of lo.values()) for (const l of D) if (l) { l.g.instanceCount = l.n; l.m.visible = l.n > 0; if (l.n) for (const b of l.L) { b.clearUpdateRanges(); b.addUpdateRange(0, l.n * b.itemSize); b.needsUpdate = true; } } } };
 }
+// ---------- tô màu rẻ hơn ----------
+// Sửa các đoạn chung của three.js trước khi dựng vật liệu. Hình gần như y cũ, bớt khoảng một phần tư công tô màu mỗi điểm ảnh
+export function toRe(C = T.ShaderChunk) { const thay = (k, a, b) => { if (!C[k].includes(a)) return console.warn('không thấy đoạn cần sửa ở ' + k); C[k] = C[k].replace(a, b); };
+  // bóng đổ: dò năm điểm trước, cả năm cùng sáng hoặc cùng tối thì khỏi dò mười sáu điểm. Chỉ mép bóng mới cần dò đủ
+  thay('shadowmap_pars_fragment', 'uv -= f * texelSize;', 'uv -= f * texelSize;\nfloat nam = texture2DCompare( shadowMap, uv + vec2( -dx, -dy ), shadowCoord.z ) + texture2DCompare( shadowMap, uv + vec2( 2.0 * dx, -dy ), shadowCoord.z ) + texture2DCompare( shadowMap, uv + vec2( -dx, 2.0 * dy ), shadowCoord.z ) + texture2DCompare( shadowMap, uv + 2.0 * texelSize, shadowCoord.z ) + texture2DCompare( shadowMap, uv, shadowCoord.z );\nif ( nam < .5 ) return 0.0;\nif ( nam > 4.5 ) return 1.0;');
+  // mặt quay lưng với nắng, chỗ ngoài tầm đèn dung nham thì ánh sáng bằng không, khỏi tính
+  const RE = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );', L = C.lights_fragment_begin.split('#if ( NUM_SPOT_LIGHTS > 0 )'), i = L[1].indexOf('#if ( NUM_DIR_LIGHTS > 0 )'); let D = L[1].slice(i);
+  L[0] = L[0].replace(RE, 'if ( directLight.visible ) { ' + RE + ' }'); D = D.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\nif ( dot( geometryNormal, directLight.direction ) > 0.0 ) {').replace(RE, RE + '\n}'); C.lights_fragment_begin = L[0] + '#if ( NUM_SPOT_LIGHTS > 0 )' + L[1].slice(0, i) + D;
+  // vật nhám phản chiếu môi trường mờ như ánh sáng tỏa, dùng lại số vừa tính
+  thay('lights_fragment_maps', 'radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', '#if defined( STANDARD ) && defined( ENVMAP_TYPE_CUBE_UV )\nif ( material.roughness > .8 ) radiance += iblIrradiance * RECIPROCAL_PI; else\n#endif\nradiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );'); }
 // ---------- tự chỉnh theo máy ----------
 // BUOC là danh sách [làm, hoàn lại], xếp từ ít thấy tới dễ thấy. Máy chậm thì làm dồn từng cách cho tới khi đủ mượt.
-// Làm hết mà vẫn không nhanh hơn thì máy đang bị khóa khung hình, trả lại hết cho đẹp. bao(mức) để nhớ cho lần sau
-export function tuChinh(BUOC, { cham = 1 / 56, loi = .93, bao = () => {} } = {}) { let i = 0, n = 0, t = 0, dau = 0, nghi = 0, dat = 0, bat = true, thoi = false; const giu = [];
-  const toi = k => { while (i < k) { BUOC[i][0](); giu.push(i++); } while (i > k) { giu.pop(); BUOC[--i][1](); } n = t = dat = 0; nghi = .5; };
-  return { giu, get buoc() { return i; }, get bat() { return bat; }, xoa() { n = t = 0; nghi = .5; }, dat(k, tuDong) { bat = tuDong; dau = 0; thoi = false; toi(Math.min(BUOC.length, k)); },
-    nhip(dt) { if (!bat || thoi || dt > .15) return; if (nghi > 0) { nghi -= dt; return; } n++; t += dt; if (t < 1.5) return; const tb = t / n; n = t = 0; if (tb <= cham) { dat = 0; return; } if (++dat < 2 && tb < 1 / 52) return; dat = 0; dau ||= tb;
-      if (i < BUOC.length) { toi(i + 1); bao(i); return; } thoi = true; if (giu.length && tb > dau * loi) { toi(0); bao(0); } } };
+// Mượt suốt một lúc lâu thì thử nâng hình lên lại một mức, tụt thì hạ xuống và lần sau chờ lâu gấp đôi.
+// Làm hết mà nhịp vẫn đứng im ở 30 khung thì máy đang bị khóa khung hình, trả lại hết cho đẹp. bao(mức) để nhớ cho lần sau
+export function tuChinh(BUOC, { cham = 1 / 56, bao = () => {} } = {}) { let i = 0, n = 0, t = 0, t2 = 0, nghi = 0, dat = 0, bat = true, thoi = false, em = 0, cho = 24, thu = 0; const giu = [];
+  const toi = k => { while (i < k) { BUOC[i][0](); giu.push(i++); } while (i > k) { giu.pop(); BUOC[--i][1](); } n = t = t2 = dat = 0; nghi = .5; };
+  return { giu, get buoc() { return i; }, get bat() { return bat; }, xoa() { n = t = t2 = 0; nghi = .5; }, dat(k, tuDong) { bat = tuDong; thoi = false; em = thu = 0; cho = 24; toi(Math.min(BUOC.length, k)); },
+    nhip(dt) { if (!bat || thoi || dt > .15) return; if (nghi > 0) { nghi -= dt; return; } n++; t += dt; t2 += dt * dt; if (t < 1.5) return; const tb = t / n, lech = Math.sqrt(Math.max(0, t2 / n - tb * tb)), giay = t; n = t = t2 = 0; if (thu > 0) thu -= giay;
+      if (tb <= cham) { dat = 0; em += giay; if (i && em > cho) { em = 0; thu = 12; toi(i - 1); bao(i); } return; }
+      em = 0; if (++dat < 2 && tb < 1 / 52) return; dat = 0; if (thu > 0) { cho = Math.min(400, cho * 2); thu = 0; }
+      if (i < BUOC.length) { toi(i + 1); bao(i); } else if (Math.abs(tb * 30 - 1) < .02 && lech < .0015) { thoi = true; toi(0); bao(0); } } };
 }
 // dt đều hơn: máy báo giờ lệch vài phần nghìn giây mỗi khung thì chuyển động bị rung, nên chia đều rồi bù dần, tổng thời gian vẫn đúng
 export function deuNhip() { let tb = 1 / 60, no = 0; return raw => { if (raw > .05) { tb = Math.min(raw, .05); no = 0; return tb; } tb += (raw - tb) * .15; no += raw - tb; const bu = no * .12; no -= bu; return Math.max(.001, tb + bu); }; }

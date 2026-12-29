@@ -1,7 +1,7 @@
 // Chiến trường dựng theo từng ải: địa hình, đường, sông, cầu, cây, cảnh vật, thời tiết, cổng thành
 import * as T from './three.module.js';
 import { MAP, PATHS, LEN, MS, PADS, at, near, uon, s0 } from './luat.js';
-import { LOAI } from './ban.js'; import { gop, bongTinh } from './nhe.js';
+import { LOAI } from './ban.js'; import { gop, bongTinh, toRe } from './nhe.js'; toRe();
 import { PL, truong, dungCao, nenNut, suong, mauCo, nenAi } from './caonguyen.js';
 import { taoTroi } from './troi.js';
 export { T };

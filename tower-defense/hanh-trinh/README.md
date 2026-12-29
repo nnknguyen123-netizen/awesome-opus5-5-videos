@@ -95,5 +95,6 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 ## Độ mượt
 - Mọi hạt cùng ảnh vẽ chung một lần (`gopHat` trong `web/nhe.js`), tia sét và gai băng cũng gộp, số sát thương dùng lại ảnh chữ. Thêm hiệu ứng mới thì dùng `emit`, đừng tạo Sprite riêng
 - `hamNong` trong `web/game.js` dựng sẵn chương trình vẽ và ảnh khi còn màn chờ. Hiệu ứng có vật liệu mới thì thêm vào `mauFx` hoặc `mauChieu`
-- Người chơi chọn Tự chỉnh, Đẹp nhất hoặc Mượt nhất trong bảng loa. Tự chỉnh giảm dần năm mức khi dưới 56 khung một giây và nhớ mức ba ngày trong `td-hinh-v1`
+- Người chơi chọn Tự chỉnh, Đẹp nhất hoặc Mượt nhất trong bảng loa. Tự chỉnh giảm dần bốn mức khi dưới 56 khung một giây, mượt lâu thì nâng lại, nhớ mức ba ngày trong `td-hinh-v1`. Nét không xuống dưới 1.25
+- `toRe` trong `web/nhe.js` sửa vài đoạn tô màu chung của three.js cho rẻ hơn. Nâng cấp three.js thì xem lại các đoạn này
 - Đo bằng `node muot.js <số ải>`. Xem số khung thật trên máy: chạm ô đợt, hoặc nút trong bảng loa
