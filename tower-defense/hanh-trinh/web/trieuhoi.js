@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   const RANKS = ['SSS', 'SS', 'S', 'A', 'B', 'C'];
-  const RATE = { SSS: .005, SS: .025, S: .07, A: .15, B: .3, C: .45 };
+  const RATE = { SSS: .01, SS: .025, S: .07, A: .15, B: .3, C: .445 };
   const COST = { 1: 100, 10: 900 };
   const PITY = { A: 10, SS: 40, SSS: 80 };            // chậm nhất sau bấy nhiêu lượt sẽ có tướng bậc này trở lên
   const SHARD = { SSS: 100, SS: 40, S: 15, A: 5, B: 2, C: 1 };

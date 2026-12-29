@@ -77,6 +77,9 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Máy tự chơi với đội khởi đầu 1 sao dừng quanh tầng 20 đến 25, đội 5 sao quanh tầng 32 đến 45
 - Một tầng kéo quá 100 giây thì quái nổi điên, chạy nhanh hơn và thầy cúng thôi hồi máu, để trận không kéo dài mãi
 
+- Luật tuần nằm trong `web/tuan.js`: bảy luật xoay vòng, đổi đầu ngày thứ hai theo giờ máy. Hai hệ mạnh hơn 40%, một loại quái đông hơn từ tầng 6. Lượt leo giữ luật của tuần bắt đầu
+- Mỗi mốc 5 tầng được nhận lại phần ngọc một lần mỗi tuần, tới tầng 25 là 450 ngọc
+
 ## Độ khó phải tính toán
 - Đích từ ải 4: đội chọn bừa thắng khoảng 25 tới 45%, đội hợp ải mà xếp bừa cũng quanh mức đó, đội hợp ải xếp đúng chỗ khoảng 70 tới 100%. Ba ải đầu nhẹ tay
 - Khắc chế nằm ở `FOE` trong `web/luat.js`, ai trị được con nào ở `tri` trong `web/xepdoi.js`. Hai con mới: `tach` ngã thì thả ba trinh sát, `an` tàng hình tới khi gặp tướng Soi bóng, đài cao hoặc tướng đứng sát

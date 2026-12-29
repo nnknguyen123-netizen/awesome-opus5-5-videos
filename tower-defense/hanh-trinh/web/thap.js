@@ -1,5 +1,5 @@
 // Tháp Vô Tận: phép tăng sức, đội hình quái từng tầng, bốn khu nối nhau. Thêm phép mới thì thêm vào đây, tác dụng nằm trong luat.js
-import { AI } from './ban.js'; import { TROIS } from './duyen.js';
+import { AI } from './ban.js'; import { TROIS } from './duyen.js'; import { LUATT, DONG } from './tuan.js';
 // max: số lần chọn được, hiem: ít gặp hơn. ta(n): lời tả khi có n lần
 export const PHEP = {
   suc: { ten: 'Sức Mạnh', max: 6, ta: n => `Cả đội gây thêm ${n * 15}% sát thương.` },
@@ -35,7 +35,7 @@ const DE = {
   hon: ['Hỗn chiến', c => [['orc', c * .4, 1, 0, 2], ['bay', c * .25, 1.8, 2], ['tuong', c * .15, 3, 3], ['soi', c * .3, 1, 5]]],
   vang: ['Kho báu, vàng gấp đôi', c => [['orc', c * .7, .8, 0, 2], ['soi', c * .4, .8, 2]]]
 };
-export function tang(g, n) {
+function tangGoc(g, n) {
   const k = khu(n), i = (n - 1) % KHU, c = Math.min(16, 6 + n * .4), them = (de, a) => Object.assign(a.map(([q, s, ...r]) => [q, Math.max(1, Math.round(s)), ...r]), { de, ten: DE[de]?.[0] });
   if (i === 4 || i === 9) { const b = TRUMK[vungKhu(k)][i === 9 ? 1 : 0]; return Object.assign(them('trum', [[b, 1, 1, 0], ['orc', c * .5, 2, 4, 2], ...(k ? [['khien', 2 + k, 2.4, 8]] : []), ...(k > 3 ? [['chua', 1, 1, 12]] : [])]), { trum: b }); }
   if (n < 5) return them(...[['thuong', [['orc', 5, 1.8, 0, 2]]], ['soi', [['orc', 4, 1.6, 0, 2], ['soi', 3, 1.2, 4]]], ['vang', DE.vang[1](7)], ['giap', [['khien', 3, 2, 0], ['orc', 5, 1.2, 2, 2]]]][n - 1]);
@@ -43,6 +43,8 @@ export function tang(g, n) {
 }
 // khoảng nửa số tầng có thời tiết, ba tầng đầu trời yên
 export const troiTang = (g, n) => { if (n < 4) return null; const r = hat(g, n, 11), L = Object.keys(TROIS); return r() < .5 ? L[Math.floor(r() * L.length)] : null; };
-export const TANGS = g => Array.from({ length: 999 }, (_, i) => tang(g, i + 1));
-// thưởng trả ngay khi qua tầng, tầng mới và mốc 5 tầng được thêm
-export const thuongTang = (n, cao) => { const moi = n > cao, moc = moi && n % 5 === 0; return { ngoc: 5 + Math.floor(n / 5) + (moi ? 5 : 0) + (moc ? 60 + n * 2 : 0), manh: moc ? 10 + n : 0, moi, moc }; };
+// luật tuần: từ tầng 6, tầng không có trùm được thêm một tốp quái của tuần
+export function tang(g, n, tuan) { const W = tangGoc(g, n), q = LUATT[tuan]?.quai; if (q && n > 5 && !W.trum) W.push([q, Math.max(1, Math.round(Math.min(16, 6 + n * .4) * DONG[q])), 1.6, 6, 2]); return W; }
+export const TANGS = (g, tuan) => Array.from({ length: 999 }, (_, i) => tang(g, i + 1, tuan));
+// thưởng trả ngay khi qua tầng, tầng mới và mốc 5 tầng được thêm. daNhan: mốc này tuần này đã nhận chưa, chưa thì được nhận lại phần ngọc
+export const thuongTang = (n, cao, daNhan = true) => { const moi = n > cao, moc = moi && n % 5 === 0, tuan = !moc && n % 5 === 0 && !daNhan; return { ngoc: 5 + Math.floor(n / 5) + (moi ? 5 : 0) + (moc || tuan ? 60 + n * 2 : 0), manh: moc ? 10 + n : 0, moi, moc, tuan }; };

@@ -1,7 +1,7 @@
 // Luật trận đấu, không đụng tới hình. Trạng thái S và danh sách sự kiện S.ev để phần hình đọc.
 import { AI, LOAI, THU } from './ban.js';
-import { PHEP, MOI, KHU, khu, aiKhu, mauTang, TANGS, troiTang } from './thap.js';
-import { DUYEN, duyenCua, ketTroi, troiAi, giaTri, DO, LOI, THIET } from './duyen.js';
+import { PHEP, MOI, KHU, khu, aiKhu, mauTang, TANGS, troiTang } from './thap.js'; import { LUATT, MANH } from './tuan.js';
+import { HET, DUYEN, duyenCua, ketTroi, troiAi, giaTri, DO, LOI, THIET } from './duyen.js';
 const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 export function uon(P, nx, m = 24) { const o = [], n = P.length; for (let i = 0; i < n - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[i + 2] || nx || P[n - 1]; for (let k = 0; k < m; k++) o.push({ x: cr(a[0], b[0], c[0], d[0], k / m), z: cr(a[1], b[1], c[1], d[1], k / m) }); } o.push({ x: P[n - 1][0], z: P[n - 1][1] }); return o; }
 // Mọi ngả dùng chung thước s tính theo cổng: cùng s là cùng quãng đường còn lại tới cổng. Từ MS trở đi các ngả trùng nhau
@@ -14,7 +14,7 @@ export function setMap(i, kho = 0) {
   PADS = (M.be || []).map(([x, z, k]) => ({ x, z, k, ...near(x, z) })); return M;
 }
 // Tháp Vô Tận: n là tầng sắp đánh, mỗi khu 10 tầng dùng một bản đồ
-let TG = null; export function setThap(g, n) { const M = setMap(aiKhu(g, khu(n))); M.thap = g; M.khu = khu(n); M.hp = mauTang(n); M.boss = null; WAVES = TG?.g === g ? TG.L : (TG = { g, L: TANGS(g) }).L; return M; }
+let TG = null; export function setThap(g, n, tuan) { const M = setMap(aiKhu(g, khu(n))); M.thap = g; M.khu = khu(n); M.hp = mauTang(n); M.boss = null; WAVES = TG?.g === g && TG.tuan === tuan ? TG.L : (TG = { g, tuan, L: TANGS(g, tuan) }).L; return M; }
 export function at(s, ln = 0) { const P = PATHS[ln] || PATH; let lo = 0, hi = P.length - 1; const q = Math.min(LEN, Math.max(P[0].s, s)); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].s <= q) lo = m; else hi = m; } const a = P[lo], b = P[hi], l = b.s - a.s, k = (q - a.s) / l, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l; return { x: a.x + (b.x - a.x) * k + dx * (s - q), z: a.z + (b.z - a.z) * k + dz * (s - q), dx, dz }; }
 export function near(x, z) { let b = 0, d = 1e9, ln = 0; PATHS.forEach((P, i) => { for (const p of P) { const e = Math.hypot(p.x - x, p.z - z); if (e < d - 1e-6) { d = e; b = p.s; ln = i; } } }); return { s: b, d, ln }; }
 export const s0 = ln => PATHS[ln][0].s;
@@ -81,7 +81,7 @@ const X = (h, k) => h?.x?.[k] || 0;
 export const chungDuyen = (a, b) => Object.values(DUYEN).some(d => d.ai.includes(a) && d.ai.includes(b));
 export const GAN = 6.6, GANX = 2, ganNhau = (i, j) => Math.hypot(PADS[i].x - PADS[j].x, PADS[i].z - PADS[j].z) <= GAN;
 export function tinh(S) {
-  S.duyen = duyenCua(S.heroes.map(h => h.id)); S.gan = S.duyen.filter(k => DUYEN[k].ai.every(a => DUYEN[k].ai.some(b => a !== b && ganNhau(find(S, a).pad, find(S, b).pad)))); for (const h of S.heroes) { const x = h.x = {}, d = S.doo?.[h.id]; if (d && DO[d.k]) x[DO[d.k].k] = giaTri(d.k, d.lv); h.gio = ketTroi(S.troi, h.id); for (const k of S.duyen) if (DUYEN[k].ai.includes(h.id)) for (const c in DUYEN[k].x) x[c] = (x[c] || 0) + DUYEN[k].x[c] * (S.gan.includes(k) ? GANX : 1); }
+  S.duyen = duyenCua(S.heroes.map(h => h.id)); S.gan = S.duyen.filter(k => DUYEN[k].ai.every(a => DUYEN[k].ai.some(b => a !== b && ganNhau(find(S, a).pad, find(S, b).pad)))); for (const h of S.heroes) { const x = h.x = {}, d = S.doo?.[h.id]; if (d && DO[d.k]) x[DO[d.k].k] = giaTri(d.k, d.lv); if (LUATT[S.tuan]?.he.includes(HET[h.id])) x.dmg = (x.dmg || 0) + MANH; h.gio = ketTroi(S.troi, h.id); for (const k of S.duyen) if (DUYEN[k].ai.includes(h.id)) for (const c in DUYEN[k].x) x[c] = (x[c] || 0) + DUYEN[k].x[c] * (S.gan.includes(k) ? GANX : 1); }
 }
 // thời tiết của đợt thứ d, tính từ 1
 export const troiDot = d => MAP.thap ? troiTang(MAP.thap, d) : d > WAVES.length ? null : troiAi(MAP.i, d);
@@ -248,14 +248,14 @@ const chinhTam = S => MAP.tam = 1 + .1 * P0(S, 'xa');
 // rút 3 phép khác nhau, bỏ phép đã đủ, phép hiếm ra ít hơn, cổng còn đầy thì không mời sửa cổng
 export function boc(S) { const L = Object.keys(PHEP).filter(k => P0(S, k) < PHEP[k].max && !(k === 'cong' && S.gate >= S.max)), o = []; while (o.length < 3 && L.length) { let t = L.reduce((a, k) => a + (PHEP[k].hiem ? 1 : 2.4), 0) * rand(S), i = 0; while (i < L.length - 1 && (t -= PHEP[L[i]].hiem ? 1 : 2.4) > 0) i++; o.push(L.splice(i, 1)[0]); } return o.length ? o : null; }
 export function chonPhep(S, k) { if (!S.chon?.includes(k)) return false; S.phep[k] = P0(S, k) + 1; S.chon = null; if (k === 'cong') { S.max += 5; S.gate = Math.min(S.max, S.gate + 10); } chinhTam(S); S.ev.push({ e: 'phep', k }); return true; }
-export function taoThap(team, sao, g, doo) { setThap(g, 1); const S = create(team, sao, doo); Object.assign(S, { phep: {}, cho: {}, g, gold: 150, an: 0, anm: 0, rn: g % 2147483646 + 1 }); S.chon = boc(S); return S; }
+export function taoThap(team, sao, g, doo, tuan) { setThap(g, 1, tuan); const S = create(team, sao, doo); Object.assign(S, { phep: {}, cho: {}, g, tuan, gold: 150, an: 0, anm: 0, rn: g % 2147483646 + 1 }); S.chon = boc(S); return S; }
 // lên khu mới: tướng giữ cấp, được đặt lại miễn phí, có thêm thời gian xếp chỗ
-export function sangKhu(S) { setThap(S.g, S.wave + 1); for (const h of S.heroes) S.cho[h.id] = { lv: h.lv, sum: h.sum || 0 }; Object.assign(S, { heroes: [], duyen: [], troi: null, shots: [], zones: [], foes: [], q: [], nham: null, bao: 0, sap: 0, doi: 0, rest: 45, tai: MAP.v === 2 ? TAI.bao.dau : MAP.v === 3 ? TAI.nham.dau : 1e9 }); chinhTam(S); }
+export function sangKhu(S) { setThap(S.g, S.wave + 1, S.tuan); for (const h of S.heroes) S.cho[h.id] = { lv: h.lv, sum: h.sum || 0 }; Object.assign(S, { heroes: [], duyen: [], troi: null, shots: [], zones: [], foes: [], q: [], nham: null, bao: 0, sap: 0, doi: 0, rest: 45, tai: MAP.v === 2 ? TAI.bao.dau : MAP.v === 3 ? TAI.nham.dau : 1e9 }); chinhTam(S); }
 // gói lượt leo để lưu, w là số tầng đã qua. Mở lại thì đứng trước tầng kế tiếp
-export const goi = (S, w = S.wave) => ({ g: S.g, w, gold: S.gold, gate: S.gate, max: S.max, phep: { ...S.phep }, team: [...S.team], cho: { ...Object.fromEntries(S.heroes.map(h => [h.id, { lv: h.lv, sum: h.sum || 0, pad: h.pad }])), ...S.cho }, chon: S.chon, rn: S.rn, an: S.an, anm: S.anm, kills: S.kills });
+export const goi = (S, w = S.wave) => ({ g: S.g, tuan: S.tuan, w, gold: S.gold, gate: S.gate, max: S.max, phep: { ...S.phep }, team: [...S.team], cho: { ...Object.fromEntries(S.heroes.map(h => [h.id, { lv: h.lv, sum: h.sum || 0, pad: h.pad }])), ...S.cho }, chon: S.chon, rn: S.rn, an: S.an, anm: S.anm, kills: S.kills });
 export function moGoi(o, sao, doo) {
   const so = (x, a, b) => Number.isFinite(x) && x >= a && x <= b; if (!o || !so(o.g, 1, 2147483646) || !so(o.w, 0, 998) || !so(o.gold, 0, 1e7) || !so(o.max, 20, 65) || !so(o.gate, 1, o.max) || !so(o.rn, 1, 2147483646) || !Array.isArray(o.team) || o.team.length !== 4 || new Set(o.team).size !== 4 || !o.team.every(id => HERO[id] && sao[id])) return null;
-  setThap(o.g, o.w + 1); const S = create(o.team, sao, doo); Object.assign(S, { phep: {}, cho: {}, g: o.g, wave: o.w, gold: o.gold, gate: o.gate, max: o.max, rn: o.rn, an: +o.an || 0, anm: +o.anm || 0, kills: +o.kills || 0, rest: o.w ? 45 : 1e9 }); for (const k in PHEP) if (so(o.phep?.[k], 1, PHEP[k].max)) S.phep[k] = o.phep[k] | 0; chinhTam(S);
+  const tuan = typeof o.tuan === 'string' && Object.hasOwn(LUATT, o.tuan) ? o.tuan : undefined; setThap(o.g, o.w + 1, tuan); const S = create(o.team, sao, doo); Object.assign(S, { phep: {}, cho: {}, g: o.g, tuan, wave: o.w, gold: o.gold, gate: o.gate, max: o.max, rn: o.rn, an: +o.an || 0, anm: +o.anm || 0, kills: +o.kills || 0, rest: o.w ? 45 : 1e9 }); for (const k in PHEP) if (so(o.phep?.[k], 1, PHEP[k].max)) S.phep[k] = o.phep[k] | 0; chinhTam(S);
   const moi = o.w && o.w % KHU === 0; for (const id of o.team) { const c = o.cho?.[id]; if (!c || !so(c.lv, 0, 60)) continue; S.cho[id] = { lv: c.lv | 0, sum: +c.sum || 0 }; if (!moi && free(S, c.pad)) deploy(S, id, c.pad); } // giữ sự kiện đặt tướng để phần hình dựng tướng lên bệ
  
   if (Array.isArray(o.chon) && o.chon.length && o.chon.every(k => PHEP[k] && P0(S, k) < PHEP[k].max)) S.chon = o.chon.slice(0, 3); return S;
