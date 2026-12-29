@@ -1,7 +1,7 @@
 // Chiến trường dựng theo từng ải: địa hình, đường, sông, cầu, cây, cảnh vật, thời tiết, cổng thành
 import * as T from './three.module.js';
 import { MAP, PATHS, LEN, MS, PADS, at, near, uon, s0 } from './luat.js';
-import { LOAI } from './ban.js'; import { gop, bongTinh, toRe } from './nhe.js'; toRe();
+import { LOAI } from './ban.js'; import { gop, bongTinh, toRe } from './nhe.js'; import { taiMo } from './nen.js'; toRe();
 import { PL, truong, dungCao, nenNut, suong, mauCo, nenAi } from './caonguyen.js';
 import { taoTroi } from './troi.js';
 export { T };
@@ -39,7 +39,9 @@ const VM = [phu(new T.MeshStandardMaterial({ map: rockT, normalMap: rockN, verte
 VM[0].normalScale.set(1.3, 1.3); VM[1].normalScale.set(1.4, 1.4);
 // ---------- cảnh vật dựng bằng Blender ----------
 const VAT = {}; let vatP = null;
-export const vatSan = () => vatP || (vatP = Promise.all([fetch('vat.json').then(r => r.json()), fetch('vat.bin').then(r => r.arrayBuffer())]).then(([J, b]) => { for (const k in J) { const q = J[k], A = (n, K, s, z) => new T.BufferAttribute(new K(b, q[n][0], q[n][1]), s, z), g = new T.BufferGeometry(); g.setAttribute('position', A('p', Float32Array, 3)); g.setAttribute('normal', A('n', Int8Array, 4, true)); g.setAttribute('uv', A('u', Float32Array, 2)); g.setAttribute('color', A('c', Uint8Array, 4, true)); g.setIndex(A('f', Uint32Array, 1)); q.g.forEach(([m, o, n], i) => g.addGroup(o, n, i)); g.computeBoundingSphere(); VAT[k] = { g, M: q.g.map(x => VM[x[0]]), canh: q.canh || [] }; } }));
+// gọi trước ảnh nền của một vùng cho nó tải dần
+export const taiNen = v => { for (const n of [['co', 'rung', 'tuyet', 'lua'][v], 'lua']) { tex(`g_${n}.jpg`, 1); tex(`g_${n}_n.jpg`); } };
+export const vatSan = () => vatP || (vatP = Promise.all([fetch('vat.json').then(r => r.json()), taiMo('vat.bin')]).then(([J, b]) => { for (const k in J) { const q = J[k], A = (n, K, s, z) => new T.BufferAttribute(new K(b, q[n][0], q[n][1]), s, z), g = new T.BufferGeometry(); g.setAttribute('position', A('p', Float32Array, 3)); g.setAttribute('normal', A('n', Int8Array, 4, true)); g.setAttribute('uv', A('u', Float32Array, 2)); g.setAttribute('color', A('c', Uint8Array, 4, true)); g.setIndex(A('f', Uint32Array, 1)); q.g.forEach(([m, o, n], i) => g.addGroup(o, n, i)); g.computeBoundingSphere(); VAT[k] = { g, M: q.g.map(x => VM[x[0]]), canh: q.canh || [] }; } }).catch(e => { vatP = null; throw e; }));
 export const vat = (k, sh = 1) => { const m = new T.Mesh(VAT[k].g, VAT[k].M); m.castShadow = !!sh; m.receiveShadow = true; m.userData.chung = 1; return m; };
 // ---------- ảnh lá ----------
 const pineT = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d'); x.lineCap = 'round'; x.strokeStyle = '#241c12'; x.lineWidth = 3; const tw = []; for (let y = 34; y < 240; y += 15) for (const s of [-1, 1]) { const l = (16 + 38 * Math.sin(Math.min(1, y / 110) * 1.57)) * (.8 + rnd() * .3); tw.push([64, y, 64 + s * l, y - l * .75]); } tw.push([64, 250, 64, 14]); for (const q of tw) { x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(q[2], q[3]); x.stroke(); }

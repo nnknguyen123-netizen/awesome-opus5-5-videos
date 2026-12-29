@@ -1,0 +1,19 @@
+// node dung/nen.mjs : nén các tệp .bin trong web/ (tướng, quái, trùm, cảnh vật, nhịp cử động) còn khoảng một phần ba. Tệp đã nén thì bỏ qua
+// node dung/nen.mjs mo : mở hết ra lại như cũ, cần làm trước khi chạy dung/muc.mjs hoặc dung/linhthu/rong.py
+// Vị trí đỉnh làm tròn còn 1/16383 cỡ vật (tướng cao 2 m thì lệch chưa tới 0,1 mm), ảnh bề mặt làm tròn 1/8192, còn lại giữ nguyên từng số
+import fs from 'node:fs'; import zlib from 'node:zlib'; import { mo, DAU, BO } from '../web/nen.js';
+const W = new URL('../web/', import.meta.url), MO = process.argv[2] === 'mo', ab = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length); let truoc = 0, sau = 0;
+// cột số nào nằm ở đâu, đoán kiểu theo tên cột và khoảng cách tới cột kế tiếp
+function cot(f, J) { if (/^linh-|^rig-/.test(f) || !J) return []; const G = J.parts || (J.info ? [J.info] : /^vat/.test(f) ? Object.values(J) : []), D = []; for (const q of G) { const dau = Object.values(q).flatMap(v => !Array.isArray(v) ? [] : Array.isArray(v[0]) ? v.map(x => x[0]) : [v[0]]);
+    for (const [k, o, n] of [...'pniwucf'].filter(k => q[k]).map(k => [k, ...q[k]]).concat((q.l || []).map(l => ['f', ...l]))) if (k === 'p') D.push(['f', o, n, 3, 16383]); else if (k === 'f') D.push(['i', o, n, 1]); else if (k === 'u') D.push(/^vat/.test(f) ? ['f', o, n, 2, 0] : ['h', o, n, 2]); else D.push(['b', o, n, n * 3 === q.p[1] * 4 ? 4 : 3]); } return D.sort((a, b) => a[1] - b[1]); }
+for (const f of fs.readdirSync(W).filter(f => f.endsWith('.bin'))) { const u = new URL(f, W), b = fs.readFileSync(u); truoc += b.length; const la = b.readUInt32LE(0) === DAU; if (MO) { if (la) fs.writeFileSync(u, Buffer.from(await mo(ab(b)))); continue; } if (la) { sau += b.length; continue; }
+  const B = ab(b), j = new URL(f.replace('.bin', '.json'), W), D = cot(f, fs.existsSync(j) && JSON.parse(fs.readFileSync(j))), H = [], S = []; let het = 0; const tho = (o, n) => { if (n > 0) { H.push(['r', o, n, 1]); S.push(Buffer.from(B, o, n)); } };
+  for (const [k, o, n, c, luoi] of D) { if (o < het) throw Error(f + ' có cột chồng nhau'); tho(het, o - het); const [K, w] = BO[k], A = new K(B, o, n), h = n / c, ra = Buffer.alloc(n * w); let s = 1, lo = []; if (h % 1) throw Error(f + ' lệch cột ' + k);
+    if (k === 'f') { lo = Array(c).fill(Infinity); const hi = Array(c).fill(-Infinity); for (let i = 0; i < n; i++) { lo[i % c] = Math.min(lo[i % c], A[i]); hi[i % c] = Math.max(hi[i % c], A[i]); } const r = Math.max(...hi.map((x, i) => x - lo[i])); s = luoi ? r / luoi || 1 : Math.max(1 / 8192, r / 65535); }
+    let p = 0; for (let j = 0; j < c; j++) { let cu = 0; for (let i = 0, q = j; i < h; i++, q += c) { const v = k === 'f' ? Math.round((A[q] - lo[j]) / s) : A[q], bit = w * 8, z0 = (v - cu) << (32 - bit) >> (32 - bit), z = (z0 << 1) ^ (z0 >> 31); cu = v; for (let y = 0; y < w; y++) ra[p + y * h + i] = z >> (8 * y) & 255; } p += h * w; }
+    H.push(k === 'f' ? [k, o, n, c, s, ...lo] : [k, o, n, c]); S.push(ra); het = o + n * K.BYTES_PER_ELEMENT; } tho(het, b.length - het);
+  const J = Buffer.from(JSON.stringify(H)), dau = Buffer.alloc(12); dau.writeUInt32LE(DAU, 0); dau.writeUInt32LE(J.length, 4); dau.writeUInt32LE(b.length, 8); const ra = Buffer.concat([dau, J, zlib.deflateRawSync(Buffer.concat(S), { level: 9 })]);
+  // mở thử và so lại trước khi ghi đè
+  const X = await mo(ab(ra)); if (X.byteLength !== B.byteLength) throw Error(f); let het2 = 0; for (const [k, o, n, , s] of H) { const K = BO[k][0], a = new K(B, o, n), x = new K(X, o, n); for (let i = 0; i < n; i++) if (k === 'f' ? Math.abs(a[i] - x[i]) > s * .51 + 1e-6 * Math.abs(a[i]) : a[i] !== x[i]) throw Error(`${f} sai ở cột ${k} số ${i}`); het2 = o + n * K.BYTES_PER_ELEMENT; }
+  if (het2 !== b.length) throw Error(f + ' thiếu đuôi'); fs.writeFileSync(u, ra); sau += ra.length; }
+console.log((truoc / 1e6).toFixed(1) + ' MB', MO ? 'đã mở' : 'còn ' + (sau / 1e6).toFixed(1) + ' MB');

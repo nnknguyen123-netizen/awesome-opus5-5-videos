@@ -1,6 +1,6 @@
 // Trùm đi bộ: orc chúa, golem, mộc tinh, tử kỵ sĩ, quỷ lò rèn. Xương to của bầy orc, mỗi con một chiêu
 import { T, S } from './canh.js';
-import { GLTFLoader } from './GLTFLoader.js';
+import { GLTFLoader } from './GLTFLoader.js'; import { taiMo } from './nen.js';
 import { load3D, physics } from './nhanvat.js';
 import { V, rv, ss, clamp, fly, flashL, emit, burst, dust, tick, after, add, drop, glowMat, flat, pillar, slash, lavaT, runeT, Q as FXQ } from './hieuung.js';
 import { FOE, FR, PADS } from './luat.js';
@@ -14,7 +14,7 @@ export const TRUM = {
 };
 export const GIUA = Object.fromEntries(Object.entries(TRUM).map(([k, D]) => [k, D.cao * .58]));
 const HONG = .4057 / 1.0444;   // hông rig vừa so với rig to
-let clipP; const clipsOf = () => clipP ??= Promise.all(['general', 'movement-basic', 'combat-melee'].map(n => new GLTFLoader().loadAsync('rig-large-' + n + '.glb'))).then(L => { const C = {}; for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); C[a.name] = a; } return C; }).catch(e => { clipP = null; throw e; });
+let clipP; const clipsOf = () => clipP ??= Promise.all(['general', 'movement-basic', 'combat-melee'].map(n => taiMo('rig-large-' + n + '.bin').then(b => new GLTFLoader().parseAsync(b, '')))).then(L => { const C = {}; for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); C[a.name] = a; } return C; }).catch(e => { clipP = null; throw e; });
 const cache = {}; export const loadTrum = (k, get) => cache[k] ??= dung(k, get).catch(e => { delete cache[k]; throw e; });
 // ---------- hình của từng chiêu. p: chỗ trúng, o: trùm ----------
 const gai = (p, n, r, h, mau, sang, to = .16) => { const g = add(new T.Group()); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rv(.3), d = r * (.35 + Math.random() * .65), m = new T.Mesh(new T.ConeGeometry(to * (.7 + Math.random() * .7), h * (.55 + Math.random() * .6), 5), new T.MeshStandardMaterial({ color: mau, emissive: sang, emissiveIntensity: .9, roughness: .35, flatShading: true })); m.position.set(Math.cos(a) * d, -h * .5, Math.sin(a) * d); m.rotation.set(Math.sin(a) * .45, 0, -Math.cos(a) * .45); m.userData.y = h * .3; m.castShadow = true; g.add(m); } g.position.copy(p); tick(2.4, k => g.children.forEach((m, i) => { m.position.y = -h * .5 + (m.userData.y + h * .5) * ss(i / n * .06, i / n * .06 + .07, k) * (1 - ss(.82, 1, k)); }), () => drop(g)); };

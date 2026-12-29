@@ -92,6 +92,11 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Làm lại tiếng bằng `dung/amthanh/tieng.py`, làm lại nhạc bằng `dung/amthanh/nhac.py` (cần FluidSynth), nguồn và giấy phép ghi ở `dung/amthanh/NGUON.md`
 - Kiểm bằng `node nghethu.js`
 
+## Thời gian tải
+- Tệp `.bin` trong `web/` đã nén bằng `node dung/nen.mjs`, `web/nen.js` mở ra lúc tải. Thêm hoặc đổi mô hình thì chạy lại lệnh này. Trước khi chạy `dung/muc.mjs` hoặc `dung/linhthu/rong.py` thì mở ra bằng `node dung/nen.mjs mo`
+- `web/game.js` tải sẵn cảnh, quái, đội quen dùng khi còn ở bản đồ, rồi dựng sẵn cả trận khi đã chọn đủ đội. Âm thanh chờ hình tải xong mới tải
+- Thử bằng `node taitruoc.js`
+
 ## Độ mượt
 - Mọi hạt cùng ảnh vẽ chung một lần (`gopHat` trong `web/nhe.js`), tia sét và gai băng cũng gộp, số sát thương dùng lại ảnh chữ. Thêm hiệu ứng mới thì dùng `emit`, đừng tạo Sprite riêng
 - `hamNong` trong `web/game.js` dựng sẵn chương trình vẽ và ảnh khi còn màn chờ. Hiệu ứng có vật liệu mới thì thêm vào `mauFx` hoặc `mauChieu`

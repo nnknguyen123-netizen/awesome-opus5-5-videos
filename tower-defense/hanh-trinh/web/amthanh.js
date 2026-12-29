@@ -9,7 +9,7 @@ const luu = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch 
 const doi = (p, v, T = .4) => { if (!C) return; const t = C.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, T / 3); };
 const muc = () => { if (!C) return; doi(out.gain, on && !tam ? 1.1 : 0, .06); doi(kenh.nhac.gain, M.nhac ** 1.6 * .85, .1); doi(kenh.tieng.gain, M.tieng ** 1.6, .1); doi(kenh.troi.gain, M.troi ** 1.6 * .9, .1); };
 // tải và giải mã, mỗi tệp một lần, lỗi thì lần sau thử lại
-const nap = f => kho[f] ? Promise.resolve(kho[f]) : tai[f] ??= (async () => { const r = await fetch(f + '.mp3'); if (!r.ok) throw Error(f); const b = await C.decodeAudioData(await r.arrayBuffer()); if (DAI[f.slice(3)]) { const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * .3 | 0); let k = 0; while (k < n && Math.abs(d[k]) < .25) k++; b.lech = k < n ? k / b.sampleRate - .1 : 0; } return kho[f] = b; })().catch(e => { delete tai[f]; throw e; });
+const nap = f => kho[f] ? Promise.resolve(kho[f]) : tai[f] ??= (async () => { for (let i = 0; i < 80 && Snd.nhuong?.(); i++) await new Promise(r => setTimeout(r, 250)); const r = await fetch(f + '.mp3'); if (!r.ok) throw Error(f); const b = await C.decodeAudioData(await r.arrayBuffer()); if (DAI[f.slice(3)]) { const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * .3 | 0); let k = 0; while (k < n && Math.abs(d[k]) < .25) k++; b.lech = k < n ? k / b.sampleRate - .1 : 0; } return kho[f] = b; })().catch(e => { delete tai[f]; throw e; });
 // ---------- phát một tiếng trong dải ----------
 // g to nhỏ, r cao độ, x vị trí ngang trên bản đồ, d trễ bao nhiêu giây, gap khoảng cách tối thiểu giữa hai lần, uu tiếng quan trọng thì không bao giờ bị bỏ
 const dem = {}; function phat(k, { g = 1, r = 1, le = .05, x = 0, d = 0, gap = .05, uu = 0, nhom = k } = {}) {
@@ -68,6 +68,7 @@ function nghe(e, { G, foe, vt, after }) { // vt(tướng) trả về vị trí n
 }
 const TR = { chua: 1, golem: 1, moc: 1, tuky: 1, quy: 1, bang: 1, rong: 1 };
 export const Snd = {
+  nhuong: null, // hàm báo hình đang tải, tiếng chờ cho hình tải trước
   M, phat, nghe, tinh, get dang() { return { C, kho: Object.keys(kho), vong, soTieng: dang, dem, thieu: Object.keys(dem).filter(k => !VIT[k]), out: ra2 }; },
   start() {
     if (C) { if (C.state !== 'running' && !an) C.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { C = new A({ sampleRate: 32000 }); } catch { C = new A(); }

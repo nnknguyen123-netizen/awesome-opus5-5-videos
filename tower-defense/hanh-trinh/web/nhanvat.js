@@ -1,6 +1,6 @@
 // Mười hai tướng: mô hình, xương, áo choàng, đòn đánh và hiệu ứng kỹ năng
 import { noiMuc, ganMuc } from './nhe.js'; import { T, S, PADY } from './canh.js';
-import { GLTFLoader } from './GLTFLoader.js';
+import { GLTFLoader } from './GLTFLoader.js'; import { taiMo } from './nen.js';
 import { V, clamp, ss, rv, flashL, emit, burst, dust, tick, after, add, drop, glowMat, softT, flat, pillar, slash, bolt, shaft, slashT, runeT, ringT, lavaT, tx, KH, Q as FXQ } from './hieuung.js';
 import { at, s0 as dauDuong, FOE, PADS, HERO, RULE, GATE, PATHS, MS, chieu } from './luat.js';
 import { taoSao } from './saochieu.js'; import { KIEU } from './kieu.js'; import { GIUA } from './trum.js'; import { taoQuan } from './quan.js'; import { anh as taiAnh } from './goi.js';
@@ -179,7 +179,7 @@ const THEM = {
     nodoc: (h, e) => X.docNo(gr(e)), lay: (h, e, F, st) => { const f = F(e.id); if (!f) return; const g = st.foes.find(o => o !== f && o.dich > 0 && Math.hypot(o.x - f.x, o.z - f.z) < 1.7); if (g) fly(ORB('#5aff80', .1), chest(g), chest(f), .22, .7, null, p => emit(p, V(), { T: .3, k: .26, c: '#5aff80' })); flat(gr(f), .1, 1, .4, '#5aff80', .8); } },
   tobin: { snap: (h, e, F, st, b) => { const f = F(e.id); if (!f) return; const p = gr(f); flat(p, .9, .5, .5, '#ffcf60', 1); if (b >= 5) X.setNo(p); } }
 };
-let clipP; const clipsOf = () => clipP ??= Promise.all(['general', 'combat-melee', 'combat-ranged', 'movement-basic'].map(n => new GLTFLoader().loadAsync('rig-medium-' + n + '.glb'))).then(L => { const C = {}; for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); C[a.name] = a; } return C; });
+let clipP; const clipsOf = () => clipP ??= Promise.all(['general', 'combat-melee', 'combat-ranged', 'movement-basic'].map(n => taiMo('rig-medium-' + n + '.bin').then(b => new GLTFLoader().parseAsync(b, '')))).then(L => { const C = {}; for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); C[a.name] = a; } return C; });
 export const mauChieu = () => { for (const m of [bangM, rungM]) X.gai(V(), .1, 2, .1, m.clone(), .4); };
 export const QUAN = taoQuan({ T, S, V, rv, ss, tick, after, emit, burst, flat, dust, flashL, slash, fly, shaft, add, drop, glowMat, pillar, runeT, X, PADY, at, load3D, texs, clipsOf: () => clipsOf(), chest, bangM, rung: k => FXQ.shake = Math.max(FXQ.shake, k) });
 // ba dạng theo sao: 1 và 2 sao đồ thường, 3 và 4 sao đổi vũ khí thức tỉnh (<tên>3), 5 sao đổi cả giáp trụ (<tên>5)
