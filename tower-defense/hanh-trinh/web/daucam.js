@@ -18,7 +18,7 @@ export const xepDoi = (d, v) => [...v].map(i => d[i]); export const doi = C => [
 const thieu = (C, p, L) => { const g = C.doi[p].filter(id => TUONG[id].gan).length, x = C.doi[p].length - g, M = L.filter(id => TUONG[id].gan ? g < 2 : x < 2); return M.length ? M : L; };
 export const tuNhien = (C, p) => { const L = luot(C); return L.k === 'cam' ? '-' : L.k === 'chon' ? thieu(C, p, con(C))[0] : xepSan(C.doi[p]); };
 // máy cấm và chọn. Mức càng cao càng nhìn đội kia để chọn hệ khắc, mức Dễ chọn ngẫu nhiên
-const MANH = { lyra: 3, raiden: 2, seraphine: 2, ignar: 2, gideon: 1.5, torvald: 1.5, roland: 1, finn: 1, volkar: 1, yselda: 1, vesna: 1, freya: 1, borin: 1, morwen: 1, kaelis: 1, elara: .7, mira: .5, tobin: .5 };
+const MANH = { lyra: 1.8, raiden: 2, seraphine: 2, ignar: 2, gideon: 1.5, torvald: 1.5, roland: 1, finn: 1, volkar: 1, yselda: 1, vesna: 1, freya: 1, borin: 1, morwen: 1, kaelis: 1, elara: .8, mira: .8, tobin: .8 };
 export const may = (C, p, muc, rnd = Math.random) => { const k = luot(C).k, L = con(C); if (k === 'xep') return xepSan(C.doi[p]); const N = k === 'cam' ? L : thieu(C, p, L), dich = C.doi[1 - p], ta = C.doi[p];
   const d = id => rnd() * (muc ? 5 - muc : 1) + (muc ? (MANH[id] || 0) + (k === 'cam' ? 0 : dich.reduce((s, e) => s + khac(heCua(id), heCua(e)), 0) * muc * .7 - ta.filter(e => heCua(e) === heCua(id)).length * .6) : 0); return N.map(id => [d(id), id]).sort((a, b) => b[0] - a[0])[0][1]; };
 // một dòng trên đường truyền: bên đi, chữ c rồi dấu ~ và nội dung. Đi hộ khi hết giờ có dấu ! đúng dạng luật phòng cho phép. x là rời phòng

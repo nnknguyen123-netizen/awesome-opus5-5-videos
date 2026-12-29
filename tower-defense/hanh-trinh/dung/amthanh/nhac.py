@@ -8,7 +8,7 @@ def m(s):  # 'Bb3' -> số nốt MIDI
     k = T0[s[0]]; i = 1
     while s[i] in '#b': k += 1 if s[i] == '#' else -1; i += 1
     return k + 12 * (int(s[i:]) + 1)
-HOP = {'Dm': 'D F A', 'Bb': 'Bb D F', 'C': 'C E G', 'F': 'F A C', 'Gm': 'G Bb D', 'A': 'A C# E', 'Eb': 'Eb G Bb', 'Em': 'E G B', 'Am': 'A C E', 'G': 'G B D', 'D': 'D F# A', 'B': 'B D# F#', 'Cm': 'C Eb G', 'Ab': 'Ab C Eb', 'Bm': 'B D F#', 'Fm': 'F Ab C'}
+HOP = {'Dm': 'D F A', 'Bb': 'Bb D F', 'C': 'C E G', 'F': 'F A C', 'Gm': 'G Bb D', 'A': 'A C# E', 'Eb': 'Eb G Bb', 'Em': 'E G B', 'Am': 'A C E', 'G': 'G B D', 'D': 'D F# A', 'B': 'B D# F#', 'Cm': 'C Eb G', 'Ab': 'Ab C Eb', 'Bm': 'B D F#', 'Fm': 'F Ab C', 'Ebm': 'Eb Gb Bb', 'Db': 'Db F Ab', 'Gb': 'Gb Bb Db', 'Bbm': 'Bb Db F', 'Abm': 'Ab B Eb'}
 def am(h, lo):  # ba nốt của hợp âm, xếp từ nốt lo trở lên
     R = []
     for t in HOP[h].split():
@@ -154,6 +154,39 @@ def ban():  # bản đồ, 78 nhịp, thong thả mà trang nghiêm
             else: B.giai('ken', q, CHU[i], 94); B.giai('ken', q, CHU[i], 80, -12); nen(B, 'hop', q, h, 57, 4, 78); B.giai('tru', q, CHU[i], 74) if i >= 4 else 0; B.not_('taiko', q, 1, 38, 80); B.not_('taiko', q + 2.5, 1, 40, 60); B.not_('tim', q, 1, goc(h, 36) % 12 + 36, 66)
         t += 32
     return B, t
+def dau():  # đấu trường, 100 nhịp, sử thi: dây dồn nốt móc kép, kèn đồng và hợp xướng hát chủ đề, trống lớn, cao trào nâng một cung
+    B = Ban(100, dict(day=(1.05, -.2, .5), cello=(1., .2, .45), bass=(.85, 0, .3), run=(.75, .15, .9), day2=(.75, -.15, .9), ken=(1.3, -.2, .9), trom=(1.2, .22, .8), tru=(.95, .12, .9), tuba=(.8, -.1, .5), hop=(1.25, 0, 1.15), u=(.8, 0, 1.2), taiko=(1.55, 0, .65), tim=(1., -.05, .7), trong=(.65, .1, .7), vi=(.7, .2, .9), chuong=(.4, .3, 1.1), dong=(.9, 0, .9)))
+    H1 = 'Cm Cm Ab Ab Eb Bb Fm G'.split(); H2 = 'Cm Ab Eb Bb Cm Ab Fm G'.split(); H3 = 'Dm Bb F C Dm Bb Gm A'.split()
+    # chủ đề: nhảy lên quãng năm rồi dàn ra, câu sau trả lời cao hơn
+    M2 = ['C4:3 G4:1', 'Ab4:2 G4:1 F4:1', 'G4:3 Bb4:1', 'F4:4', 'C4:2 G4:2', 'C5:3 Bb4:1', 'Ab4:2 G4:1 F4:1', 'G4:2 B4:2']
+    M3 = ['D5:3 C5:.5 D5:.5', 'F5:2 E5:1 D5:1', 'C5:3 A4:1', 'G4:2 C5:2', 'D5:2 A5:2', 'G5:1.5 F5:.5 D5:2', 'Bb4:1 D5:1 G5:2', 'E5:2 C#5:2']
+    O = ['1..11.5.1..18.5.', '1..11.5.8.7.5.3.']; O2 = ['1151181151181185', '1151181153151818']; t = 0
+    for vong, HH in enumerate([H1, H2, H2, 'Ab Ab Bb Bb Cm Cm G G'.split(), H3, H3]):
+        for i, h in enumerate(HH):
+            q = t + i * 4; cao = vong >= 4; lon = vong in (2, 4, 5)
+            if vong == 3:  # lắng xuống rồi dồn lên
+                nen(B, 'u', q, h, 55, 4, 76 + i * 4, 60 + i * 6, 70 + i * 7); nen(B, 'day2', q, h, 48, 4, 66 + i * 4, 60 + i * 6, 72 + i * 7); B.not_('bass', q, 3.9, goc(h, 28), 84 + i * 2); day(B, 'cello', q, h, '1.1.1.1.1.1.1.1.' if i < 4 else '1111111111111111', 40, 74 + i * 5, False)
+                taiko(B, q, ['9...............', '9...........4.4.', '9.......4.......', '9.......4...4.4.', '9...4...9...4...', '9...4...9.4.9.4.', '9.4.9.4.9.4.9.4.', '9699969996999999'][i], 80 + i * 4, 36); B.not_('tim', q, 2, goc(h, 36) % 12 + 36, 84 + i * 3)
+                if i >= 4: day(B, 'day', q, h, O2[0], 50, 70 + (i - 4) * 9)
+                if i == 0: B.mau(TRM, q, .42); B.not_('trong', q, 4, 57, 80)
+                continue
+            day(B, 'day', q, h, (O if vong == 0 else O2)[i % 2], 50, 76 + i * 2 if vong == 0 else 96); day(B, 'cello', q, h, '1.1.1.1.1.1.1.1.' if vong == 0 else '1.111.111.111.11', 38, 92 if vong else 78, False); B.not_('bass', q, 3.8, goc(h, 27), 92 if vong else 78)
+            taiko(B, q, (['9...............', '9.........4.4...'][i % 2] if i < 4 else ['9.....9.....4.4.', '9.....9...9.9.99'][i == 7]) if vong == 0 else ['9..6..9.6.9.4.4.', '9..6..9.6.9.9699'][i % 4 == 3] if not lon else ['9.699.9.9.699.66', '9.699.9.99699999'][i % 4 == 3], 104 if lon else 94, 36)
+            B.not_('tim', q, 1.4, goc(h, 36) % 12 + 36, 104 if vong else 86); B.not_('tim', q + 2.5, .9, goc(h, 36) % 12 + 36, 88) if vong else 0
+            if i % 4 == 0: B.mau(TRM if lon else TRB, q, .42 if lon else .34); B.not_('trong', q, 4, 57, 92 if lon else 72)
+            if lon and i % 2 == 0 and i % 4: B.not_('trong', q, 3, 49, 76); B.mau(TRB, q, .28)
+            if vong == 0:
+                nen(B, 'u', q, h, 55, 4, 64 + i * 4, 70, 90)
+                if i >= 4: nen(B, 'trom', q, h, 43, 4, 62 + i * 5, 60 + (i - 4) * 12, 75 + (i - 4) * 14)
+            elif vong == 1: B.giai('ken', q, M2[i], 102); B.giai('ken', q, M2[i], 92, -12); nen(B, 'trom', q, h, 43, 4, 80); B.not_('tuba', q, 3.8, goc(h, 28), 88); nen(B, 'day2', q, h, 58, 4, 74); nen(B, 'u', q, h, 55, 4, 70)
+            else:
+                M = M3 if cao else M2; k = 0 if cao else 12
+                B.giai('hop', q, M[i], 112, k); B.giai('hop', q, M[i], 104, k - 12); nen(B, 'hop', q, h, 55, 4, 88); B.giai('ken', q, M[i], 108, k - 12); B.giai('tru', q, M[i], 100 if vong != 5 else 108, k); B.giai('run', q, M[i], 92, k); B.giai('vi', q, M[i], 88, k + 12) if vong == 5 or vong == 2 else 0
+                [B.not_('trom', q + x, d, x2, 104) for x, d in ((0, 1.4), (1.5, .9), (2.5, 1.4)) for x2 in am(h, 43)]; B.not_('tuba', q, 3.8, goc(h, 26), 100); trongq(B, q, '9.4494.496949696' if i % 4 == 3 else '9..4..4.9..4..4.', 38, 64)
+                if vong == 5: [B.not_('dong', q + x, .45, k2, 96) for x in (0, 1.5, 2.5) for k2 in am(h, 57)]; B.not_('chuong', q, 4, goc(h, 60), 78) if i % 2 == 0 else 0
+        t += 32
+    for i in range(16): B.not_('trong', t - 4 + i / 4, .3, 38, 44 + i * 4)
+    return B, t
 def thang():
     B = Ban(112, dict(tru=(1.1, .15, .8), ken=(1.1, -.2, .9), trom=(1, .2, .7), day2=(.8, -.1, .8), hop=(.8, 0, 1), tim=(1, 0, .7), trong=(.6, 0, .8), tuba=(.7, 0, .5), chuong=(.4, .3, 1)))
     for t, d, h, k in [(0, .5, 'D', 'A4'), (.5, .25, 'D', 'A4'), (.75, .25, 'D', 'A4'), (1, 1, 'Bb', 'D5'), (2, 1, 'C', 'E5'), (3, 4.5, 'D', 'F#5')]:
@@ -165,6 +198,6 @@ def thua():
     for i, (h, k) in enumerate([('Dm', 'F4:1.5 E4:.5'), ('Gm', 'D4:1.5 Bb3:.5'), ('Dm', 'A3:3')]):
         q = i * 2; d = 2 if i < 2 else 3; nen(B, 'day2', q, h, 50, d, 84, 110, 50 if i == 2 else 90); [B.not_('hop', q, d, x, 76) for x in am(h, 55)]; B.not_('bass', q, d, goc(h, 26), 90); B.giai('ken', q, k, 88); B.giai('cello', q, k, 90, -12); B.not_('tim', q, 1, 38, 90)
     B.mau(TRM, 0, .35); return B, 7
-BAN = dict(ban=(ban, 1), tran=(tran, 1), gap=(gap, 1), trum=(trum, 1), thang=(thang, 0), thua=(thua, 0))
+BAN = dict(ban=(ban, 1), tran=(tran, 1), gap=(gap, 1), trum=(trum, 1), dau=(dau, 1), thang=(thang, 0), thua=(thua, 0))
 for ten in sys.argv[4:] or BAN:
     f, lap = BAN[ten]; B, tong = f(); y = thu(B, tong, lap); ghi('nhac-' + ten, y); print(ten, 'vòng', round(tong * B.b, 4), 'giây, tệp', os.path.getsize(f'{RA}/nhac-{ten}.mp3') // 1024, 'KB, đỉnh', round(float(np.abs(y).max()), 2))

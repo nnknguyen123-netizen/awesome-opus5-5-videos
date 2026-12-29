@@ -124,6 +124,9 @@ Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. 
 
 - `web/dauluat.js`: luật, chỉ dùng số nguyên và không có may rủi, nên hai máy luôn tính ra cùng kết quả. Kèm phần máy tự đánh ba mức
 - `web/dausan.js`: sân đấu và phần diễn cảnh, dùng lại tướng, chiêu thức, tiếng của game chính
+- `web/dauthanh.js`: đại đấu trường (khán đài, cổng, tượng tướng, mặt sân, bầu trời, lửa, khán giả). Khúc khán đài nằm giữa sân và máy quay tự ẩn
+- `dung/daitruong.py`: dựng đấu trường bằng Blender và nướng ánh sáng vào ảnh, ba việc `dai`, `san`, `troi`. Sau đó `dung/daitruong_anh.py` khử hạt và ghi `web/dau-*.webp`, chép `vat-dau.json`, `vat-dau.bin` vào `web` rồi chạy `node dung/nen.mjs`. Tượng lấy từ mô hình tướng đang đứng, ghi ra tệp `{P, F}` (đỉnh, tam giác)
+- Nhạc nền `web/nhac-dau.mp3` soạn trong `dau()` của `dung/amthanh/nhac.py`, tiếng khán giả `web/am-t-reo.mp3`
 - `web/dautuyet.js`: hình tuyệt kỹ 5 sao riêng của từng tướng trong Đấu Trường. Tướng trong sân dùng hình 5 sao, `LINH` ghi tướng nào phải tải thêm rồng hay sư tử
 - `web/dau.js`: giao diện và ba kiểu đấu
 - `web/daucam.js`: luật cấm chọn. Mỗi bên cấm một tướng, chọn theo thứ tự 1 2 2 2 1, xếp hàng, ván sau đổi người đi trước. Màn chọn nằm ở cuối `dau.js`

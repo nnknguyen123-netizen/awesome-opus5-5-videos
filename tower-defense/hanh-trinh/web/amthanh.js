@@ -4,7 +4,7 @@ import { DAI } from './amds.js';
 const KEY = 'td-am-v1', kep = (x, a, b) => Math.min(b, Math.max(a, x)), chon = L => L[Math.random() * L.length | 0];
 const M = { on: true, nhac: .7, tieng: .9, troi: .6 }; try { const x = JSON.parse(localStorage.getItem(KEY)); if (x) { M.on = x.on !== false; for (const k of ['nhac', 'tieng', 'troi']) if (x[k] >= 0 && x[k] <= 1) M[k] = +x[k]; } } catch { }
 let C = null, out, ra2, nz, on = M.on, tam = false, kenh = {}, lnhac, giam, dang = 0, an = false; const kho = {}, tai = {}, lan = {}, VIT = {}; for (const f in DAI) for (const k in DAI[f]) VIT[k] = f;
-const NEN = { ban: 73.8462, tran: 60.9524, gap: 51.8919, trum: 61.5385 }, DU = .15, TROIL = 16; // độ dài vòng lặp, hai đầu tệp có phần dư nên mối nối không nghe thấy
+const NEN = { ban: 73.8462, tran: 60.9524, gap: 51.8919, trum: 61.5385, dau: 115.2 }, DU = .15, TROIL = 16; // độ dài vòng lặp, hai đầu tệp có phần dư nên mối nối không nghe thấy
 const luu = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch { } };
 const doi = (p, v, T = .4) => { if (!C) return; const t = C.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, T / 3); };
 const muc = () => { if (!C) return; doi(out.gain, on && !tam ? 1.1 : 0, .06); doi(kenh.nhac.gain, M.nhac ** 1.6 * .85, .1); doi(kenh.tieng.gain, M.tieng ** 1.6, .1); doi(kenh.troi.gain, M.troi ** 1.6 * .9, .1); };
@@ -37,6 +37,14 @@ function tinh(s) {
   const w = co && { mua: 'mua', suong: 'suong', trang: 'dem', nang: 'den' }[s.troi]; lap('troi', co && s.bao ? 'am-t-gio' : w ? 'am-t-' + w : null, TROIL, co && s.bao ? 1.4 : .75, 2, s.troi === 'nang' && !s.bao ? 1.4 : 1);
   if (w && s.troi === 'mua' && t > setT) { if (t - setT < 20) phat('chimloi', { g: .3 + Math.random() * .25, r: .75, le: .15, x: Math.random() * 20 - 10 || 1, uu: 1 }); setT = t + 6 + Math.random() * 9; }
 }
+// trang Đấu Trường: ở sảnh nghe nhạc bản đồ, từ lúc cấm chọn tới hết trận nghe bản sử thi riêng. dau: đang cấm chọn hoặc đánh, nghi: đang tải hoặc mở bảng, xong: 1 thắng, -1 thua
+function tinhDau(s) {
+  if (!C || !on || C.state !== 'running') return; const t = C.currentTime; if (t - cuoi < .24) return; cuoi = t;
+  if (s.xong) { if (!xongCu) { xongCu = 1; for (const k in vong) lap(k, null, 0, 0, .5); nap(s.xong > 0 ? 'nhac-thang' : 'nhac-thua').then(b => { if (!xongCu) return; const q = C.createBufferSource(); q.buffer = b; q.connect(kenh.nhac); q.start(); }, () => { }); hetT = t + (s.xong > 0 ? 5 : 6.4); } if (t < hetT) return; } else xongCu = 0;
+  const d = s.dau && !s.xong; lap('nhac', d ? 'nhac-dau' : 'nhac-ban', d ? NEN.dau : NEN.ban, d ? 1 : .55, d ? .5 : 1.4); doi(lnhac.frequency, d && s.nghi ? 1400 : 16000, 1);
+}
+// khán giả reo: k to nhỏ, T kéo dài mấy giây
+function reo(k = .5, T = 2.2) { k *= .4; if (!C || !on || tam || an || C.state !== 'running') return; const t = C.currentTime; if (t - (lan.reo ?? -9) < .5) return; lan.reo = t; nap('am-t-reo').then(b => { const s = C.createBufferSource(), v = C.createGain(), q = C.currentTime; s.buffer = b; s.playbackRate.value = .94 + Math.random() * .12; v.gain.setValueAtTime(0, q); v.gain.linearRampToValueAtTime(k, q + .22); v.gain.setValueAtTime(k, q + T * .5); v.gain.linearRampToValueAtTime(0, q + T); s.connect(v); v.connect(kenh.tieng); s.start(q, Math.random() * Math.max(0, b.duration - T - .1), T + .1); s.onended = () => v.disconnect(); }, () => { }); }
 // ---------- tiếng theo sự kiện trận ----------
 const RA = { ignar: 'riu', morwen: 'toi', volkar: 'set', seraphine: 'sang', kaelis: 'gio', yselda: 'bangt', vesna: 'vut', raiden: 'vut', torvald: 'riu', borin: 'sung', freya: 'riu', elara: 'cung', roland: 'vut', gideon: 'no', finn: 'vut', mira: 'vut', tobin: 'no', lyra: 'dan' }, SO = { kiem: 4, giap: 3, thit: 3, da: 3, vut: 3, riu: 2, cung: 2, no: 2, sung: 2, set: 2, bangt: 2, luat: 2, toi: 2, sang: 2, gio: 2, dan: 3, binh: 2, cong: 3 };
 const CHAM = { ignar: ['kiem', 'luat'], vesna: ['kiem'], raiden: ['kiem', 'set'], torvald: ['kiem', 'thit'], freya: ['kiem', 'bangt'], roland: ['kiem', 'giap'], finn: ['kiem', 'thit'], gideon: ['no', 'thit'], elara: ['thit'], tobin: ['thit'], mira: ['binh'], yselda: ['bangt'], morwen: ['toi'], volkar: ['set'], borin: ['luat'], seraphine: ['sang'], kaelis: ['gio'], lyra: ['sang'] }, THEP = { ignar: 1, vesna: 1, raiden: 1, torvald: 1, freya: 1, roland: 1, finn: 1, elara: 1, tobin: 1, gideon: 1 };
@@ -69,7 +77,7 @@ function nghe(e, { G, foe, vt, after }) { // vt(tướng) trả về vị trí n
 const TR = { chua: 1, golem: 1, moc: 1, tuky: 1, quy: 1, bang: 1, rong: 1 };
 export const Snd = {
   nhuong: null, // hàm báo hình đang tải, tiếng chờ cho hình tải trước
-  M, phat, nghe, tinh, get dang() { return { C, kho: Object.keys(kho), vong, soTieng: dang, dem, thieu: Object.keys(dem).filter(k => !VIT[k]), out: ra2 }; },
+  M, phat, nghe, tinh, tinhDau, reo, get dang() { return { C, kho: Object.keys(kho), vong, soTieng: dang, dem, thieu: Object.keys(dem).filter(k => !VIT[k]), out: ra2 }; },
   start() {
     if (C) { if (C.state !== 'running' && !an) C.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { C = new A({ sampleRate: 32000 }); } catch { C = new A(); }
     out = C.createGain(); out.gain.value = 0; const k = C.createDynamicsCompressor(); k.threshold.value = -12; k.ratio.value = 6; k.attack.value = .003; k.release.value = .18; out.connect(k); const h = C.createGain(), w = C.createWaveShaper(), W = new Float32Array(2049); h.gain.value = .62; for (let i = 0; i < 2049; i++) { const v = (i / 1024 - 1), a = Math.abs(v); W[i] = Math.sign(v) * (a < .6 ? a : .6 + .35 * Math.tanh((a - .6) / .35)); } w.curve = W; k.connect(h); h.connect(w); w.connect(C.destination); ra2 = w; // nén rồi uốn đỉnh để nhiều tiếng dồn lại không vỡ

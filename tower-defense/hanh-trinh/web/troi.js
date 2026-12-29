@@ -16,7 +16,8 @@ const LOP = [
   [{ n: 190, co: .42, roi: .06, gio: .05, lac: .9, xoay: 1.6, dang: 0, mau: ['#ffc23a', '#c8d84a', '#f07a34'] }],
   [{ n: 230, co: .44, roi: .075, gio: .035, lac: 1.1, xoay: 1.4, dang: 0, mau: ['#f0a838', '#9ade5a', '#e86a30'] }],
   [{ n: 1300, co: .25, roi: .11, gio: .035, lac: .5, xoay: .7, dang: 1, mau: ['#ffffff', '#cfe2ff', '#ffffff'] }],
-  [{ n: 320, co: .34, roi: .05, gio: .03, lac: .8, xoay: 1.2, dang: 2, mau: ['#b8b0b0', '#6a6266', '#dcd4d0'] }, { n: 460, co: .17, roi: -.1, gio: .045, lac: .8, xoay: 0, dang: 3, mau: ['#ff7a20', '#ffb040', '#ff4a10'] }]
+  [{ n: 320, co: .34, roi: .05, gio: .03, lac: .8, xoay: 1.2, dang: 2, mau: ['#b8b0b0', '#6a6266', '#dcd4d0'] }, { n: 460, co: .17, roi: -.1, gio: .045, lac: .8, xoay: 0, dang: 3, mau: ['#ff7a20', '#ffb040', '#ff4a10'] }],
+  [{ n: 300, co: .15, roi: -.08, gio: .03, lac: .8, xoay: 0, dang: 3, mau: ['#ff8a30', '#ffc060', '#ff5a18'] }, { n: 110, co: .26, roi: .05, gio: .025, lac: 1, xoay: 1.5, dang: 0, mau: ['#e8485a', '#ffb0a0', '#f0c060'] }]
 ];
 function lop(o) {
   const n = Math.round(o.n * (N < 1 ? .6 : 1) * (calm ? .4 : 1)), g = new T.InstancedBufferGeometry(), a = new Float32Array(n * 3), b = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) { a[i] = Math.random(); b[i] = Math.random(); }
