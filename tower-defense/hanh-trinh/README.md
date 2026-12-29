@@ -118,7 +118,7 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - `toRe` trong `web/nhe.js` sửa vài đoạn tô màu chung của three.js cho rẻ hơn. Nâng cấp three.js thì xem lại các đoạn này
 - Đo bằng `node muot.js <số ải>`. Xem số khung thật trên máy: chạm ô đợt, hoặc nút trong bảng loa
 
-## Đấu Trường (đấu 4 với 4 theo lượt, bản thử 8 tướng)
+## Đấu Trường (đấu 4 với 4 theo lượt, đủ 18 tướng)
 
 Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. Ba kiểu đấu: với máy, hai người chung máy, qua mạng bằng mã phòng.
 
@@ -133,6 +133,8 @@ Góc nhìn ngang, đội mình bên trái. Kéo một ngón để xoay, chụm h
 
 Phá thế, tuyệt kỹ và đòn hùa nằm trong `dauluat.js`: trường `the`, `pha`, `no` của từng tướng và `hua` của từng đội. Nước tuyệt kỹ là `{ a: 'n', so, t }`, đi được cả khi đang lượt bên kia. Hai bên gửi cùng lúc thì máy chủ chỉ nhận nước đến trước, bên kia tự chọn lại.
 
+Bốn thứ có thể kéo theo sau một nước, theo đúng thứ tự này: bẫy của Tobin sập (`sap`), sói của Freya cắn theo (`soi`), tháp của Gideon bắn trả (`thap`), đòn hùa (`hua`). Mỗi sự kiện mở đầu một đoạn, `dausan.js` diễn từng đoạn một. Trường `quan` là số phát còn lại của sói hoặc tháp, `bay` là số hiệu người đặt bẫy cộng 1, `doc` là số lượt độc.
+
 Mỗi phòng là một tài liệu, chỉ lưu đội hình và danh sách nước đi. Mỗi nước kèm dấu vân tay của thế trận, hai máy tính ra khác nhau thì hủy trận. Mỗi lượt 30 giây, quá giờ thì tự đánh thường. Người kia rớt mạng thì sau khoảng 46 giây máy còn lại đi hộ, ba lượt liền như vậy là thua.
 
 Kiểm tra:
@@ -140,6 +142,7 @@ Kiểm tra:
 ```
 node --test dauluat.test.mjs
 node candau.mjs 800 1          # máy đấu máy, xem tỉ lệ thắng từng tướng
+DOI=finn,gideon,freya,borin,raiden,roland,tobin,elara node dau.js 744 757   # chọn tám tướng để thử
 node dau.js 744 757            # đánh trọn một trận với máy bằng cách bấm thật
 node daugoc.js 744 757         # góc nhìn: kéo xoay, chụm phóng, đủ tám tướng trong màn
 node dauphong.js <thư mục có firebase-tools và fs.jar> tran   # tran, luat hoặc gio

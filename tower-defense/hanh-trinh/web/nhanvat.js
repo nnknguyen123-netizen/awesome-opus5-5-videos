@@ -61,7 +61,7 @@ export function physics(h, dt, t) {
 }
 
 const iron = new T.MeshStandardMaterial({ color: '#8b9096', metalness: .9, roughness: .4 }), wood = new T.MeshStandardMaterial({ color: '#7a5230', roughness: .8 }), iceM = new T.MeshStandardMaterial({ color: '#a8dcff', emissive: '#1c5a90', emissiveIntensity: .5, roughness: .12, metalness: .1, transparent: true, opacity: .82, envMapIntensity: 1.6 });
-const chest = f => V(f.x, FOE[f.k].bay ? (f.st === 'fly' ? 4 : 2) : f.k === 'bay' ? 2.1 : GIUA[f.k] ? GIUA[f.k] : f.k === 'tuong' ? 1.7 : f.k === 'soi' ? .95 : 1.25, f.z), gr = (p, y = 0) => V(p.x, y, p.z);
+const chest = f => V(f.x, FOE[f.k].bay ? (f.st === 'fly' ? 4 : 2) : f.k === 'bay' ? 2.1 : GIUA[f.k] ? GIUA[f.k] : f.k === 'tuong' ? 1.7 : f.k === 'soi' ? .95 : 1.25, f.z), SAN = globalThis.NEN_DAU || 0, gr = (p, y = 0) => V(p.x, y + SAN, p.z);
 // vật bay đúng thời gian T do luật định, để hình trúng đúng lúc trừ máu
 function fly(o, a, b, T0, arc, hit, trail) { add(o); let last = a.clone(); o.position.copy(a); tick(Math.max(.05, T0), k => { const p = a.clone().lerp(b, k); p.y += arc * 4 * k * (1 - k); if (p.distanceTo(last) > .001) o.lookAt(p.clone().multiplyScalar(2).sub(last)); o.position.copy(p); trail && trail(p, k); last = p; }, () => { drop(o); hit && hit(b); }); }
 const ORB = (c, r = .1) => new T.Mesh(new T.SphereGeometry(r, 14, 10), glowMat(c));
@@ -154,7 +154,7 @@ const CAST = {
     snap: (h, e) => { const t = h.trap?.[e.key]; if (!t) return; delete h.trap[e.key]; const p = t.g.position; tick(.1, k => t.A.forEach(({ w, s }) => w.rotation.x = -s * 1.25 * k)); burst(p.clone().setY(.4), 10, 3, { c: '#ffd890', k: .1, T: .5, g: 6, o: 1 }); flashL(p.clone().setY(.7), '#ffd090', 16, 8); after(2.4, () => tick(.3, k => t.g.scale.setScalar(1 - k * .99), () => drop(t.g))); },
     untrap: (h, e) => { const t = h.trap?.[e.key]; if (t) { drop(t.g); delete h.trap[e.key]; } } }
 };
-const X = taoSao({ KH, T, V, rv, ss, tx, emit, burst, flat, pillar, bolt, flashL, tick, after, add, drop, glowMat, slashT, runeT, slash, rung: k => FXQ.shake = Math.max(FXQ.shake, k), lite: () => FXQ.lite });
+export const X = taoSao({ KH, T, V, rv, ss, tx, emit, burst, flat, pillar, bolt, flashL, tick, after, add, drop, glowMat, slashT, runeT, slash, rung: k => FXQ.shake = Math.max(FXQ.shake, k), lite: () => FXQ.lite });
 const rungM = new T.MeshStandardMaterial({ color: '#3f7a2a', emissive: '#1f5a10', emissiveIntensity: .8, roughness: .7 }), bangM = new T.MeshStandardMaterial({ color: '#b8e4ff', emissive: '#2a78c0', emissiveIntensity: .7, roughness: .1, transparent: true, opacity: .88 }), cong = () => { const q = at(GATE); return V(q.x, 0, q.z); };
 // phần thêm vào cho 3 sao và 5 sao, chạy sau hình gốc cùng sự kiện. b là số sao, 3 tới 5
 const THEM = {
@@ -181,7 +181,7 @@ const THEM = {
 };
 let clipP; const clipsOf = () => clipP ??= Promise.all(['general', 'combat-melee', 'combat-ranged', 'movement-basic'].map(n => taiMo('rig-medium-' + n + '.bin').then(b => new GLTFLoader().parseAsync(b, '')))).then(L => { const C = {}; for (const g of L) for (const a of g.animations) { a.tracks = a.tracks.filter(t => t.name.endsWith('.quaternion') || t.name === 'hips.position'); C[a.name] = a; } return C; });
 export const mauChieu = () => { for (const m of [bangM, rungM]) X.gai(V(), .1, 2, .1, m.clone(), .4); };
-export const QUAN = taoQuan({ T, S, V, rv, ss, tick, after, emit, burst, flat, dust, flashL, slash, fly, shaft, add, drop, glowMat, pillar, runeT, X, PADY, at, load3D, texs, clipsOf: () => clipsOf(), chest, bangM, rung: k => FXQ.shake = Math.max(FXQ.shake, k) });
+export const QUAN = taoQuan({ T, S, V, rv, ss, tick, after, emit, burst, flat, dust, flashL, slash, fly, shaft, add, drop, glowMat, pillar, runeT, X, PADY, at, load3D, texs, clipsOf: () => clipsOf(), chest, bangM, SAN, rung: k => FXQ.shake = Math.max(FXQ.shake, k) });
 // ba dạng theo sao: 1 và 2 sao đồ thường, 3 và 4 sao đổi vũ khí thức tỉnh (<tên>3), 5 sao đổi cả giáp trụ (<tên>5)
 export const dangSao = n => n >= 5 ? 5 : n >= 3 ? 3 : 1;
 const cache = {}; export const loadHero = (id, get, sao = 1, ban = '') => { const d = dangSao(sao), k = id + d + ban; return cache[k] ??= build(id, get, d, ban).catch(e => { delete cache[k]; if (d > 1) return loadHero(id, get, 1, ban).then(h => (h.xin = d, h)); throw e; }); };  // thiếu tệp đồ thức tỉnh thì mặc đồ thường, không chặn trận
@@ -194,7 +194,7 @@ const LINH = { ignar: 'rong', morwen: 'rong', finn: 'rong', volkar: 'rong', rola
 // ban: tên bản sao, dùng khi hai đội cùng có một tướng (Đấu Trường). Bản sao có vật liệu riêng nên chớp trắng, tan biến không lây sang nhau
 async function build(id, get, dang, ban) {
   const tep = dang === 5 ? id + '5' : id;
-  const [m, bin, raw] = await Promise.all([get(tep + '.json', 'json'), get(tep + '.bin', 'arrayBuffer'), clipsOf()]), M = MOVE[id], cao = KIEU[id]?.cao || 1; if (dang === 3) await doiVuKhi(id, m, get); await Promise.all((LUA[id] || []).map(l => KH.nap(get, l).catch(() => {}))); await Promise.all((GOI[id] || []).map(l => QUAN.nap(get, l).catch(() => {}))); if (dang === 5 && LINH[id]) await X.nap(get, LINH[id]).catch(() => {});
+  const [m, bin, raw] = await Promise.all([get(tep + '.json', 'json'), get(tep + '.bin', 'arrayBuffer'), clipsOf()]), M = MOVE[id], cao = KIEU[id]?.cao || 1; if (dang === 3) await doiVuKhi(id, m, get); await Promise.all((LUA[id] || []).map(l => KH.nap(get, l).catch(() => {}))); await Promise.all((GOI[id] || []).map(l => QUAN.nap(get, l).catch(() => {}))); if (dang === 5 && LINH[id] && !ban) await X.nap(get, LINH[id]).catch(() => {});
   const MV = ban ? { flash: { value: 0 }, dis: { value: 0 }, disC: { value: new T.Color('#b06cff') } } : undefined, { grp, body, bones } = await load3D(tep, m, bin, MV), N = {}; bones.forEach(b => N[b.name] = b); const mix = new T.AnimationMixer(body), clips = {}; grp.scale.setScalar(SC * cao); grp.visible = false; S.add(grp);
   const clip = n => clips[n] ??= (() => { const c = raw[n].clone(); for (const t of c.tracks) if (t.name === 'hips.position') { t.values = Float32Array.from(t.values); for (let i = 0; i < t.values.length; i++) t.values[i] *= m.hr; } return c; })();
   const ch = N.cape1 ? ['cape1', 'cape2', 'cape3'].map((n, i, L) => { const r = i < 2 ? N[L[i + 1]].position.clone() : V(0, -.3, -.04); return { b: N[n], len: r.length() * SC * cao, dir: r.clone().normalize(), p: null, o: null, col: .13 + i * .035 }; }) : [];
