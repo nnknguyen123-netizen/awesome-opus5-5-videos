@@ -7,6 +7,8 @@ export const VUNG = [
   { id: 'lua', ten: 'Hẻm Dung Nham', mau: '#e0542a', ta: 'Đất dưới bệ có thể phun lửa. Bệ rực đỏ thì cho tướng nhảy ngay, quái đứng gần cũng cháy.' }
 ];
 export const LOAI = { cao: { ten: 'Đài cao', ta: 'tầm xa hơn 30%, thấy quái tàng hình', mau: '#8fd0ff' }, phep: { ten: 'Trận pháp', ta: 'chiêu hồi nhanh hơn 70%', mau: '#c99bff' }, chien: { ten: 'Chiến đài', ta: 'sát thương tăng 40%', mau: '#ff9a5a' } };
+// công tắc gợi ý chọn đội: dấu ✓ và !, dòng Ải này nên có, dòng nhắc đội còn thiếu, tên tướng nên mang khi thua. Đổi thành true là hiện lại hết
+export const GOI_Y = false;
 // thử thách riêng của từng ải, làm được thì có thêm một sao. [kiểu, số, lời tả]
 export const THU = [['som', 1, 'Gọi sớm 1 đợt để lấy vàng thưởng'], ['nhay', 1, 'Nhảy bệ không quá 1 lần'], ['pha', 1, 'Phá chiêu tụ lực của trùm 1 lần'], ['duyen', 1, 'Kết thúc trận với một cặp kết duyên đứng gần nhau'], ['pha', 1, 'Phá chiêu tụ lực của trùm 1 lần'], ['doi', 3, 'Chỉ gọi 3 tướng vào trận'], ['som', 2, 'Gọi sớm 2 đợt để lấy vàng thưởng'], ['bac', 0, 'Không gọi tướng bậc SS và SSS'], ['pha', 1, 'Phá chiêu tụ lực của trùm 1 lần'], ['cong', 0, 'Cổng không mất máu nào'], ['duyen', 1, 'Kết thúc trận với một cặp kết duyên đứng gần nhau'], ['bac', 0, 'Không gọi tướng bậc SS và SSS']];
 export const AI = [

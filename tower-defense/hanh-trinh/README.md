@@ -84,3 +84,4 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Vàng: nghỉ 20 giây giữa hai đợt, gọi sớm được thưởng vàng theo số giây hoặc số quái còn sống (`thuongSom`)
 - Trùm tụ lực ở 65% và 30% máu, số liệu ở `TU`. Chiêu đủ mạnh hoặc đóng băng thì phá được, không kịp thì cả đội choáng
 - Ba sao: giữ được thành, cổng còn từ `SAOC` máu, làm được thử thách riêng của ải ở `THU` trong `web/ban.js`
+- Gợi ý chọn đội đang tắt. Muốn có lại thì đổi `GOI_Y` trong `web/ban.js` thành `true`
