@@ -85,3 +85,9 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Trùm tụ lực ở 65% và 30% máu, số liệu ở `TU`. Chiêu đủ mạnh hoặc đóng băng thì phá được, không kịp thì cả đội choáng
 - Ba sao: giữ được thành, cổng còn từ `SAOC` máu, làm được thử thách riêng của ải ở `THU` trong `web/ban.js`
 - Gợi ý chọn đội đang tắt. Muốn có lại thì đổi `GOI_Y` trong `web/ban.js` thành `true`
+
+## Âm thanh
+- `web/amthanh.js` lo hết: nhạc nền đổi theo tình hình (bản đồ, trận hùng hồn ở hai vùng đầu, dồn dập ở vùng băng và dung nham, nhạc trùm, khúc thắng, khúc thua), tiếng thời tiết theo vùng và theo đợt, tiếng vũ khí theo tướng và theo giáp của quái, tiếng từng loại quái, tiếng chiêu của 18 tướng (`tên` lúc ra chiêu, `tên-2`, `tên-3` lúc chiêu chạm)
+- Mức to nhỏ của ba phần nằm ở bảng Âm thanh, lưu riêng trong `td-am-v1`
+- Làm lại tiếng bằng `dung/amthanh/tieng.py`, làm lại nhạc bằng `dung/amthanh/nhac.py` (cần FluidSynth), nguồn và giấy phép ghi ở `dung/amthanh/NGUON.md`
+- Kiểm bằng `node nghethu.js`
