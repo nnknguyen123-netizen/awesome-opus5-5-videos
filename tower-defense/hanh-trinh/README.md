@@ -126,6 +126,7 @@ Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. 
 - `web/dausan.js`: sân đấu và phần diễn cảnh, dùng lại tướng, chiêu thức, tiếng của game chính
 - `web/dautuyet.js`: hình tuyệt kỹ 5 sao riêng của từng tướng trong Đấu Trường. Tướng trong sân dùng hình 5 sao, `LINH` ghi tướng nào phải tải thêm rồng hay sư tử
 - `web/dau.js`: giao diện và ba kiểu đấu
+- `web/daucam.js`: luật cấm chọn. Mỗi bên cấm một tướng, chọn theo thứ tự 1 2 2 2 1, xếp hàng, ván sau đổi người đi trước. Màn chọn nằm ở cuối `dau.js`
 - `web/daumang.js`, `web/fb.js`: phòng qua mạng. `fb.js` là thư viện Firebase đóng gói sẵn, chỉ tải khi tạo hoặc vào phòng
 - `web/daucauhinh.js`: cấu hình Firebase, để `null` thì phần qua mạng tự khóa
 - `firestore.rules`: luật bảo vệ phòng, dán vào mục Rules của Firestore
@@ -136,6 +137,8 @@ Phá thế, tuyệt kỹ và đòn hùa nằm trong `dauluat.js`: trường `the
 
 Bốn thứ có thể kéo theo sau một nước, theo đúng thứ tự này: bẫy của Tobin sập (`sap`), sói của Freya cắn theo (`soi`), tháp của Gideon bắn trả (`thap`), đòn hùa (`hua`). Mỗi sự kiện mở đầu một đoạn, `dausan.js` diễn từng đoạn một. Trường `quan` là số phát còn lại của sói hoặc tháp, `bay` là số hiệu người đặt bẫy cộng 1, `doc` là số lượt độc.
 
+Phòng cấm chọn mang số bản `BAN_CAM`, đội hình lưu tạm là `DAU`, 12 dòng đầu của danh sách nước là các bước cấm chọn, sau đó mới tới nước đánh. Nhờ vậy `firestore.rules` không phải đổi.
+
 Mỗi phòng là một tài liệu, chỉ lưu đội hình và danh sách nước đi. Mỗi nước kèm dấu vân tay của thế trận, hai máy tính ra khác nhau thì hủy trận. Mỗi lượt 30 giây, quá giờ thì tự đánh thường. Người kia rớt mạng thì sau khoảng 46 giây máy còn lại đi hộ, ba lượt liền như vậy là thua.
 
 Kiểm tra:
@@ -145,6 +148,8 @@ node --test dauluat.test.mjs
 node candau.mjs 800 1          # máy đấu máy, xem tỉ lệ thắng từng tướng
 DOI=finn,gideon,freya,borin,raiden,roland,tobin,elara node dau.js 744 757   # chọn tám tướng để thử
 node dau.js 744 757            # đánh trọn một trận với máy bằng cách bấm thật
+CAM=may node dau.js 744 757    # vào trận bằng cấm chọn, CAM=chung để thử hai người chung máy
+node candaucam.mjs 1200 1      # máy cấm chọn rồi đánh, xem bên chọn trước có lợi không
 node daugoc.js 744 757         # góc nhìn: kéo xoay, chụm phóng, đủ tám tướng trong màn
-node dauphong.js <thư mục có firebase-tools và fs.jar> tran   # tran, luat hoặc gio
+node dauphong.js <thư mục có firebase-tools và fs.jar> tran   # tran, luat, gio, cam hoặc camgio
 ```

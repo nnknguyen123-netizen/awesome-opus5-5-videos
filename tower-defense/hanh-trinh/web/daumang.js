@@ -1,13 +1,14 @@
 // Phòng đấu qua mạng: một tài liệu Firestore cho mỗi phòng, chỉ ghi các nước đi, mỗi máy tự tính lại cả trận bằng cùng một bộ luật
 import { CAUHINH } from './daucauhinh.js';
-export const BAN = 3, thu = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('gialap'), sanSang = !!CAUHINH || thu;
+export const BAN = 3, BAN_CAM = 4, thu = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('gialap'), sanSang = !!CAUHINH || thu;
 let F, db, au, uid; const PH = ma => F.doc(db, 'phong', ma), CHU = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const toi = () => uid, chuan = s => (s || '').toUpperCase().replace(/[^A-Z2-9]/g, '').slice(0, 6);
 // thư viện chỉ tải khi thật sự cần nối mạng
 let noiP; export const noi = () => noiP ??= (async () => {
   F = await import('./fb.js'); const app = F.initializeApp(thu ? { apiKey: 'thu', projectId: 'demo-dau', appId: '1' } : CAUHINH); au = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence, F.inMemoryPersistence] }); db = F.initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
   if (thu) { F.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); } await au.authStateReady(); if (!au.currentUser) await F.signInAnonymously(au); uid = au.currentUser.uid; })().catch(e => { noiP = null; throw e; });
-export async function taoPhong(ten, doi) { await noi(); for (let i = 0; i < 4; i++) { const q = crypto.getRandomValues(new Uint8Array(6)), ma = [...q].map(x => CHU[x % CHU.length]).join(''); try { await F.setDoc(PH(ma), { v: BAN, a: uid, b: '', na: ten, nb: '', van: 0, ta: doi, tb: [], di: [], cu: [], t: F.serverTimestamp() }); return ma; } catch (e) { if (e.code !== 'permission-denied' || i === 3) throw e; } } }
+// phòng cấm chọn mang số bản riêng để máy còn bản cũ tự báo phải tải lại
+export async function taoPhong(ten, doi, v = BAN) { await noi(); for (let i = 0; i < 4; i++) { const q = crypto.getRandomValues(new Uint8Array(6)), ma = [...q].map(x => CHU[x % CHU.length]).join(''); try { await F.setDoc(PH(ma), { v, a: uid, b: '', na: ten, nb: '', van: 0, ta: doi, tb: [], di: [], cu: [], t: F.serverTimestamp() }); return ma; } catch (e) { if (e.code !== 'permission-denied' || i === 3) throw e; } } }
 export async function xem(ma) { await noi(); const d = await F.getDoc(PH(ma)); return d.exists() ? d.data() : null; }
 const sua = (ma, o) => F.updateDoc(PH(ma), { ...o, t: F.serverTimestamp() });
 export const vao = (ma, ten, doi) => sua(ma, { b: uid, nb: ten, tb: doi });
