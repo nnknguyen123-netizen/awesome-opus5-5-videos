@@ -92,6 +92,9 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Làm lại tiếng bằng `dung/amthanh/tieng.py`, làm lại nhạc bằng `dung/amthanh/nhac.py` (cần FluidSynth), nguồn và giấy phép ghi ở `dung/amthanh/NGUON.md`
 - Kiểm bằng `node nghethu.js`
 
+## Khóa màn hình
+- Nút ổ khóa cạnh nút góc nhìn giữ nguyên khung đang xem, chặn phóng, kéo và nút bỏ trận, nhớ trong `td-khoa-v1`. Thử bằng `node khoa.js`
+
 ## Nhiệm vụ hằng ngày
 - Luật, danh sách việc và mức thưởng nằm trong `web/nhiemvu.js`. Mỗi ngày ba việc (nhẹ, thắng trận, khó), mở sau khi qua ải 1, đổi lúc nửa đêm theo giờ máy, quên nhận thì hôm sau tự cộng
 - Thử bằng `node nhiemvu.js`
