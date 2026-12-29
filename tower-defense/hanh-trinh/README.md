@@ -131,6 +131,8 @@ Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. 
 
 Góc nhìn ngang, đội mình bên trái. Kéo một ngón để xoay, chụm hai ngón để xa gần, máy tự lùi cho đủ tám tướng ở mọi góc và nhớ góc đã chọn. Lúc ra chiêu máy quay cận mặt tướng, bật giảm chuyển động thì bỏ phần này.
 
+Phá thế, tuyệt kỹ và đòn hùa nằm trong `dauluat.js`: trường `the`, `pha`, `no` của từng tướng và `hua` của từng đội. Nước tuyệt kỹ là `{ a: 'n', so, t }`, đi được cả khi đang lượt bên kia. Hai bên gửi cùng lúc thì máy chủ chỉ nhận nước đến trước, bên kia tự chọn lại.
+
 Mỗi phòng là một tài liệu, chỉ lưu đội hình và danh sách nước đi. Mỗi nước kèm dấu vân tay của thế trận, hai máy tính ra khác nhau thì hủy trận. Mỗi lượt 30 giây, quá giờ thì tự đánh thường. Người kia rớt mạng thì sau khoảng 46 giây máy còn lại đi hộ, ba lượt liền như vậy là thua.
 
 Kiểm tra:
