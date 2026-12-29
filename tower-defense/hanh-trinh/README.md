@@ -117,3 +117,25 @@ three.js (MIT), xương và chuyển động KayKit (CC0), ảnh vẽ bằng Z-I
 - Người chơi chọn Tự chỉnh, Đẹp nhất hoặc Mượt nhất trong bảng loa. Tự chỉnh giảm dần bốn mức khi dưới 56 khung một giây, mượt lâu thì nâng lại, nhớ mức ba ngày trong `td-hinh-v1`. Nét không xuống dưới 1.25
 - `toRe` trong `web/nhe.js` sửa vài đoạn tô màu chung của three.js cho rẻ hơn. Nâng cấp three.js thì xem lại các đoạn này
 - Đo bằng `node muot.js <số ải>`. Xem số khung thật trên máy: chạm ô đợt, hoặc nút trong bảng loa
+
+## Đấu Trường (đấu 4 với 4 theo lượt, bản thử 8 tướng)
+
+Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. Ba kiểu đấu: với máy, hai người chung máy, qua mạng bằng mã phòng.
+
+- `web/dauluat.js`: luật, chỉ dùng số nguyên và không có may rủi, nên hai máy luôn tính ra cùng kết quả. Kèm phần máy tự đánh ba mức
+- `web/dausan.js`: sân đấu và phần diễn cảnh, dùng lại tướng, chiêu thức, tiếng của game chính
+- `web/dau.js`: giao diện và ba kiểu đấu
+- `web/daumang.js`, `web/fb.js`: phòng qua mạng. `fb.js` là thư viện Firebase đóng gói sẵn, chỉ tải khi tạo hoặc vào phòng
+- `web/daucauhinh.js`: cấu hình Firebase, để `null` thì phần qua mạng tự khóa
+- `firestore.rules`: luật bảo vệ phòng, dán vào mục Rules của Firestore
+
+Mỗi phòng là một tài liệu, chỉ lưu đội hình và danh sách nước đi. Mỗi nước kèm dấu vân tay của thế trận, hai máy tính ra khác nhau thì hủy trận. Mỗi lượt 30 giây, quá giờ thì tự đánh thường. Người kia rớt mạng thì sau khoảng 46 giây máy còn lại đi hộ, ba lượt liền như vậy là thua.
+
+Kiểm tra:
+
+```
+node --test dauluat.test.mjs
+node candau.mjs 800 1          # máy đấu máy, xem tỉ lệ thắng từng tướng
+node dau.js 744 757            # đánh trọn một trận với máy bằng cách bấm thật
+node dauphong.js <thư mục có firebase-tools và fs.jar> tran   # tran, luat hoặc gio
+```
