@@ -45,7 +45,12 @@ def mat(t,mau,noi,pbr,sang,em,gain,al=False,ao=False,met=None,ro=None):
     if pbr: p=tx(pbr,'Non-Color'); s=N.new('ShaderNodeSeparateColor'); L.new(p.outputs[0],s.inputs[0]); L.new(s.outputs[1],b.inputs['Roughness']); L.new(s.outputs[2],b.inputs['Metallic'])
     else: b.inputs['Metallic'].default_value=met; b.inputs['Roughness'].default_value=ro
     e=tx(sang,'sRGB'); L.new(e.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=em; return a
-P=dang(WEB_,ten,RIG,clip,giay,hat,them); day=min(p[:,1].min() for t,p,f,u in P if t=='than'); cao=0; HET=[]
+# MAT=<nâng>,<bề rộng>,<ngang>,<xoay>: ảnh cận mặt vuông. Đứng yên, bỏ vũ khí, quay mặt về máy ảnh, mặt nằm giữa khung
+MAT=[float(x) for x in os.environ['MAT'].split(',')] if 'MAT' in os.environ else None
+if MAT: clip,giay,hat='Idle_A',.3,(0,0,0)
+P=dang(WEB_,ten,RIG,clip,giay,hat,them);
+if MAT: P=[x for x in P if x[0] in('than','choang')]; goc=-dang.dau[1]+MAT[3]
+day=min(p[:,1].min() for t,p,f,u in P if t=='than'); cao=0; HET=[]
 for t,p,f,u in P:
     p=p-[0,day,0]
     if t=='than': cao=p[:,1].max(); q=pre
@@ -69,7 +74,10 @@ H_=np.concatenate(HET)[::7]; f=62/36*2; xa=9.
 for _ in range(6):   # tiến lại gần nhất mà cả người lẫn vũ khí còn nằm trọn trong khung
     u=H_[:,0]/(xa+H_[:,1]); w_=H_[:,2]/(xa+H_[:,1]); xg=(u.min()+u.max())/2*xa; zc=(w_.max()*xa+0)/2-.02; xa=max(cao*2.12,(np.abs(H_[:,0]-xg)*f*HT/WD/.95-H_[:,1]).max(),(np.abs(H_[:,2]-zc)*f/.93-H_[:,1]).max())
 tg=Vector((xg,0,zc)); loc=Vector((xg,-xa,zc-cao*.10)); cam.location=loc; cam.rotation_euler=(tg-loc).to_track_quat('-Z','Y').to_euler()
-sc.render.engine='CYCLES'; sc.cycles.samples=SM; sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.render.film_transparent=True; sc.render.resolution_x=WD; sc.render.resolution_y=HT; sc.view_settings.view_transform='Khronos PBR Neutral'; sc.view_settings.exposure=.2; sc.render.image_settings.color_mode='RGBA'; tam=os.path.abspath(OUT)[:-4]+'_nguoi.png'; sc.render.filepath=tam; bpy.ops.render.render(write_still=True)
+if MAT:   # máy ảnh ngang tầm mắt, ống kính dài để mặt không bị méo
+    p=dang.dau[0]-[0,day,0]; g=math.radians(goc); q=B(np.array([p]))[0]; tg=Vector((q[0]*math.cos(g)-q[1]*math.sin(g)+MAT[2],q[0]*math.sin(g)+q[1]*math.cos(g),q[2]+MAT[0])); cd.lens=36*3/MAT[1]; cam.location=tg+Vector((0,-3,.0)); cam.rotation_euler=(math.pi/2,0,0)
+    den((-.5,-1.6,tg.z+.35),tg,5,.8,[.6+.4*a for a in DC])
+sc.render.engine='CYCLES'; sc.cycles.samples=SM; sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.render.film_transparent=True; sc.render.resolution_x=WD; sc.render.resolution_y=HT; sc.view_settings.view_transform='Khronos PBR Neutral'; sc.view_settings.exposure=-.25 if MAT else .2; sc.render.image_settings.color_mode='RGBA'; tam=os.path.abspath(OUT)[:-4]+'_nguoi.png'; sc.render.filepath=tam; bpy.ops.render.render(write_still=True)
 # ghép: nền làm mờ nhẹ theo chiều sâu, quầng sáng sau lưng, hạt trước và sau, tối góc
 F=cv2.imread(tam,-1).astype('f4')/255; A=F[...,3:]; bg=cv2.imread(f'{NEN}/n_{ten.rstrip('35')}.png').astype('f4')/255; h0,w0=bg.shape[:2]; s=max(WD/w0,HT/h0); bg=cv2.resize(bg,(round(w0*s),round(h0*s)),interpolation=cv2.INTER_CUBIC); y0=(bg.shape[0]-HT)//2; x0=(bg.shape[1]-WD)//2; bg=bg[y0:y0+HT,x0:x0+WD].clip(0,1); bg=cv2.GaussianBlur(bg,(0,0),WD/420)
 Y,X=np.mgrid[:HT,:WD].astype('f4'); r=np.hypot((X-WD/2)/(WD*.5),(Y-HT*.42)/(HT*.46)); vt=np.array(VT[::-1],'f4'); bg=bg*(.86+.0*r[...,None])+vt*(np.exp(-r**2*2.2)*.16)[...,None]
@@ -82,5 +90,5 @@ def hatve(n,lon,mo):
         elif k=='la': cv2.ellipse(L,(int(x),int(y)),(max(1,int(z*1.7)),max(1,int(z*.7))),rng.random()*180,0,360,(c*a*[1,.6+.8*rng.random(),1]).tolist(),-1,cv2.LINE_AA)
         else: cv2.circle(L,(int(x),int(y)),max(1,int(z)),(c*a*.8).tolist(),-1,cv2.LINE_AA)
     return cv2.GaussianBlur(L,(0,0),mo)+.5*cv2.GaussianBlur(L,(0,0),mo*4)
-C=bg+hatve(150,2.0,WD/900)*.8; C=C*(1-A)+F[...,:3]*A; C=C+hatve(26,4.2,WD/330)*.7; q=np.clip(C-.62,0,1); C=C+.55*cv2.GaussianBlur(q,(0,0),WD/60)+.35*cv2.GaussianBlur(q,(0,0),WD/18)
+C=bg+hatve(30 if MAT else 150,2.0,WD/900)*.8; C=C*(1-A)+F[...,:3]*A; C=C+hatve(5 if MAT else 26,4.2,WD/330)*.7; q=np.clip(C-.62,0,1); C=C+(.25 if MAT else .55)*cv2.GaussianBlur(q,(0,0),WD/60)+.35*cv2.GaussianBlur(q,(0,0),WD/18)
 C=C*(1-.42*np.clip(np.hypot((X/WD-.5)/.62,(Y/HT-.47)/.62)-.62,0,1)[...,None]**1.3); cv2.imwrite(OUT,(C.clip(0,1)*255).astype('u1')); os.remove(tam); print('xong',ten,flush=True)

@@ -138,6 +138,10 @@ Trang riêng `web/dau.html`, vào từ nút Đấu Trường trên bản đồ. 
 
 Góc nhìn ngang, đội mình bên trái. Kéo một ngón để xoay, chụm hai ngón để xa gần, máy tự lùi cho đủ tám tướng ở mọi góc và nhớ góc đã chọn. Lúc ra chiêu máy quay cận mặt tướng, bật giảm chuyển động thì bỏ phần này.
 
+Chống khóa liên tục: `KHANG` là số lượt được kháng khống chế sau khi mất lượt, `LUI` là mức đẩy lùi cộng dồn nhiều nhất giữa hai lượt. Đo bằng `node khoa-tran.mjs`, in ra người bị cả đội dồn khống chế được đi mấy lần và phải chờ lâu nhất bao nhiêu lượt.
+
+Ảnh mặt trong Đấu Trường là `web/can-<tên>.jpg`, dựng cận cảnh riêng bằng `prototype-heroes/blender/canmat.sh`, khác với `mat-<tên>.jpg` nửa người của thủ thành.
+
 Phá thế, tuyệt kỹ và đòn hùa nằm trong `dauluat.js`: trường `the`, `pha`, `no` của từng tướng và `hua` của từng đội. Nước tuyệt kỹ là `{ a: 'n', so, t }`, đi được cả khi đang lượt bên kia. Hai bên gửi cùng lúc thì máy chủ chỉ nhận nước đến trước, bên kia tự chọn lại.
 
 Bốn thứ có thể kéo theo sau một nước, theo đúng thứ tự này: bẫy của Tobin sập (`sap`), sói của Freya cắn theo (`soi`), tháp của Gideon bắn trả (`thap`), đòn hùa (`hua`). Mỗi sự kiện mở đầu một đoạn, `dausan.js` diễn từng đoạn một. Trường `quan` là số phát còn lại của sói hoặc tháp, `bay` là số hiệu người đặt bẫy cộng 1, `doc` là số lượt độc.

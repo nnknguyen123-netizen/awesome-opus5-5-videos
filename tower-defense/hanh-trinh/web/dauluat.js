@@ -5,7 +5,7 @@ export { HE };
 // gan: đánh gần, chỉ với tới hàng trước khi hàng trước còn người. gia: năng lượng của chiêu. nham: chiêu chọn mục tiêu kiểu gì
 export const TUONG = {
   ignar: { ten: 'Ignar', vai: 'Đấu sĩ', the: 12, tuyet: 'Hỏa Long Thiêu Thành', mau: 950, cong: 109, nhanh: 94, giap: 10, gan: 1, gia: 4, nham: 'dich', chieu: 'Long Hỏa Trảm', ta: 'Chém một địch và người đứng ngay sau lưng, cả hai cháy 2 lượt. Với được cả hàng sau.' },
-  yselda: { ten: 'Yselda', vai: 'Khống chế', the: 10, tuyet: 'Vĩnh Hằng Băng Giá', mau: 890, cong: 118, nhanh: 102, giap: 0, gia: 3, nham: 'dich', chieu: 'Kỷ Băng Hà', ta: 'Đóng băng một địch, mất lượt kế tiếp. Ai đánh vào khối băng thì đau hơn 50% nhưng băng vỡ.' },
+  yselda: { ten: 'Yselda', vai: 'Khống chế', the: 10, tuyet: 'Vĩnh Hằng Băng Giá', mau: 890, cong: 118, nhanh: 102, giap: 0, gia: 3, nham: 'dich', chieu: 'Kỷ Băng Hà', ta: 'Đóng băng một địch, mất lượt kế tiếp. Ai đánh vào khối băng thì đau hơn 50% nhưng băng vỡ. Vừa mất lượt xong thì kháng khống chế trong 2 lượt.' },
   volkar: { ten: 'Volkar', vai: 'Pháp sư', the: 10, tuyet: 'Lôi Thần Phán Quyết', mau: 830, cong: 122, nhanh: 103, giap: 0, gia: 5, nham: 'het', chieu: 'Thiên Lôi Giáng Thế', ta: 'Sét đánh cả đội địch và đẩy lùi lượt của họ một chút.' },
   seraphine: { ten: 'Seraphine', vai: 'Hồi máu', the: 10, tuyet: 'Thánh Quang Cứu Thế', mau: 860, cong: 84, nhanh: 98, giap: 5, gia: 4, nham: 'doi', chieu: 'Đôi Cánh Thánh Quang', ta: 'Hồi 165 máu cho cả đội, xóa cháy, độc, băng, vỡ giáp và bẫy.' },
   vesna: { ten: 'Vesna', vai: 'Sát thủ', the: 10, tuyet: 'Vạn Ảnh Đoạt Mệnh', mau: 830, cong: 121, nhanh: 110, giap: 8, gan: 1, gia: 4, nham: 'dich', chieu: 'Ảnh Vũ', ta: 'Hiện ra sau lưng bất kỳ ai chém 3 nhát. Địch còn dưới 20% máu thì bị hạ luôn. Hạ được người thì được 2 năng lượng.' },
@@ -30,10 +30,10 @@ export const TUONG = {
 export const IDS = Object.keys(TUONG), heCua = id => HET[id];
 const KHAC = { lua: 'rung', rung: 'set', set: 'bang', bang: 'lua' }; // hệ này thắng hệ kia
 export const khac = (a, b) => KHAC[a] === b || a === 'sang' && b === 'dem' || a === 'dem' && b === 'sang' ? 1 : KHAC[b] === a ? -1 : 0;
-export const NL = { dau: 2, sau: 2, toi: 10, danh: 2, thu: 2 }, GIAY = 30, NO = 100, MANH = 130, HUA = 8, THEO = 60, BAY = 175, CUOP = 420, NIET = 20, NONG = 28, HETL = 120, BO = 3;
+export const NL = { dau: 2, sau: 2, toi: 10, danh: 2, thu: 2 }, GIAY = 30, NO = 100, MANH = 130, HUA = 8, THEO = 60, BAY = 175, CUOP = 420, NIET = 20, LUI = 600, KHANG = 2, NONG = 28, HETL = 120, BO = 3;
 const VONG = 100000, tron = Math.floor, song = u => u.mau > 0;
 export function tao(d0, d1) {
-  const U = [...d0.map((id, i) => [id, 0, i]), ...d1.map((id, i) => [id, 1, i])].map(([id, p, o], so) => { const D = TUONG[id]; return { so, id, p, o, mau: D.mau, max: D.mau, cho: tron(VONG / D.nhanh), chay: 0, bang: 0, vo: 0, cong: 0, khien: 0, kl: 0, thu: 0, giu: 0, the: D.the, pha: 0, no: 0, tiep: 0, doc: 0, bay: 0, quan: 0, keu: 0, cam: 0 }; });
+  const U = [...d0.map((id, i) => [id, 0, i]), ...d1.map((id, i) => [id, 1, i])].map(([id, p, o], so) => { const D = TUONG[id]; return { so, id, p, o, mau: D.mau, max: D.mau, cho: tron(VONG / D.nhanh), chay: 0, bang: 0, vo: 0, cong: 0, khien: 0, kl: 0, thu: 0, giu: 0, the: D.the, pha: 0, no: 0, tiep: 0, doc: 0, bay: 0, quan: 0, keu: 0, cam: 0, lui: 0, khang: 0 }; });
   const S = { U, nl: [NL.dau, NL.dau], luot: 0, ai: -1, cuoi: 1, thang: -1, bo: [0, 0], hua: [0, 0], niet: [0, 0], ly: '' }; S.dau = []; sang(S, S.dau); S.nl[1 - S.U[S.ai].p] = NL.sau; return S;
 }
 export const chep = S => ({ ...S, U: S.U.map(u => ({ ...u })), nl: [...S.nl], bo: [...S.bo], hua: [...S.hua], niet: [...S.niet], dau: null });
@@ -46,27 +46,32 @@ export function tinhDon(S, u, v, pt, x) {
   if (!D.gan && !D.xa && v.o > 1 && truoc(S, v.p)) d = tron(d * 75 / 100); d = tron(d * (100 + nongLen(S)) / 100); return Math.max(1, tron(d / 100));
 }
 const themNo = (u, n) => { if (song(u)) u.no = Math.min(NO, u.no + n); };
-const giet = (S, E, v) => { v.mau = 0; Object.assign(v, { chay: 0, bang: 0, vo: 0, cong: 0, khien: 0, kl: 0, thu: 0, giu: 0, pha: 0, no: 0, tiep: 0, doc: 0, bay: 0, quan: 0, keu: 0, cam: 0 }); E.push({ e: 'guc', so: v.so });
+const giet = (S, E, v) => { v.mau = 0; Object.assign(v, { chay: 0, bang: 0, vo: 0, cong: 0, khien: 0, kl: 0, thu: 0, giu: 0, pha: 0, no: 0, tiep: 0, doc: 0, bay: 0, quan: 0, keu: 0, cam: 0, khang: 0 }); E.push({ e: 'guc', so: v.so });
   // Niết Bàn của Pyrra: đồng đội đầu tiên gục khi Pyrra còn đứng thì sống lại, mỗi trận một lần
   const P = !S.niet[v.p] && S.U.find(w => w.id === 'pyrra' && w.p === v.p && w !== v && song(w)); if (P) { S.niet[v.p] = 1; v.mau = tron(v.max * NIET / 100); v.the = TUONG[v.id].the; E.push({ e: 'niet', so: v.so, tu: P.so, mau: v.mau }); } };
+// chống khóa liên tục. Ai vừa mất lượt thì kháng khống chế hết KHANG lượt kế tiếp, vừa hết khóa chiêu thì kháng một lượt. Từ lượt này tới lượt sau bị lùi tổng cộng không quá LUI, đã đóng băng thì không cộng thêm phần lùi
+const day = (v, n) => { n = v.khang || v.bang ? 0 : Math.min(n, LUI - v.lui); v.lui += n; v.cho += n; return n; };
+const can = (E, v) => v.khang ? (E.push({ e: 'dinh', so: v.so, k: 'khang' }), false) : true;
+const dong = (E, v) => { if (!can(E, v)) return; v.bang = 1; v.cho = Math.max(0, v.cho - v.lui); v.lui = 0; E.push({ e: 'dinh', so: v.so, k: 'bang' }); };
+const matLuot = (E, u) => { u.bang = 0; giam(u); u.khang = KHANG; E.push({ e: 'mat', so: u.so, khang: KHANG }); };
 function trung(S, E, u, v, pt, o = {}) { if (!song(v)) return; let d = o.d || tinhDon(S, u, v, pt, o.xuyen); const goc = d, k = khac(HET[u.id], HET[v.id]), vb = v.bang; if (vb) { v.bang = 0; } let ch = 0; if (v.khien && !o.xuyen) { ch = Math.min(v.khien, d); v.khien -= ch; d -= ch; if (!v.khien) v.kl = 0; }
   v.mau = Math.max(0, v.mau - d); const kl = o.ket && v.mau > 0 && v.mau * 100 < v.max * o.ket; if (kl) v.mau = 0; E.push({ e: 'trung', so: v.so, tu: u.so, d, goc, ch, khac: k, vb, kl, mau: v.mau, khien: v.khien, i: o.i || 0 }); if (!v.mau) { giet(S, E, v); if (!o.tn) themNo(u, 15); return; } themNo(v, tron(d * 70 / v.max));
   // phá thế: đánh trúng thì hao thế, khắc hệ hao gấp đôi, sét đánh cả đội chỉ hao một nửa. Cạn thì choáng: lùi lượt và chịu đau hơn tới lượt kế tiếp
-  if (!v.pha && !o.i) { v.the = Math.max(0, v.the - Math.max(1, (k > 0 ? 4 : k < 0 ? 1 : 2) >> (o.nua ? 1 : 0) << (o.vang ? 1 : 0))); const n = E.at(-1); n.the = v.the; if (!v.the) { v.pha = 1; v.cho += 300; E.push({ e: 'pha', so: v.so }); } } }
+  if (!v.pha && !o.i) { v.the = Math.max(0, v.the - Math.max(1, (k > 0 ? 4 : k < 0 ? 1 : 2) >> (o.nua ? 1 : 0) << (o.vang ? 1 : 0))); const n = E.at(-1); n.the = v.the; if (!v.the) { v.pha = 1; day(v, 300); E.push({ e: 'pha', so: v.so }); } } }
 function xet(S, E) { const a = doi(S, 0).length, b = doi(S, 1).length; if (a && b) return; S.thang = a ? 0 : b ? 1 : S.U[S.ai]?.p ?? 0; S.ly = 'ha'; E.push({ e: 'het', thang: S.thang }); }
 // chọn người đi tiếp: ai chờ ít nhất thì đi, bằng nhau thì nhường phe vừa không đi, rồi tới chỗ đứng nhỏ hơn
 const keTiep = S => { let b = null; for (const u of S.U) if (song(u) && (!b || u.cho < b.cho || u.cho === b.cho && (u.p !== b.p ? u.p !== S.cuoi : u.o < b.o))) b = u; return b; };
 function sang(S, E) {
   for (let g = 0; g < 40 && S.thang < 0; g++) {
     if (S.luot >= HETL) { const t = p => doi(S, p).reduce((a, u) => a + tron(u.mau * 1000 / u.max), 0); S.thang = t(0) >= t(1) ? 0 : 1; S.ly = 'gio'; E.push({ e: 'het', thang: S.thang }); return; }
-    const u = keTiep(S), c = u.cho; for (const v of S.U) if (song(v)) v.cho -= c; u.cho = u.giu || tron(VONG / TUONG[u.id].nhanh); u.giu = 0; S.ai = u.so; S.cuoi = u.p; S.luot++; u.thu = 0; if (u.pha) { u.pha = 0; u.the = TUONG[u.id].the; E.push({ e: 'lay', so: u.so }); } const tiep = u.tiep; u.tiep = 0;
+    const u = keTiep(S), c = u.cho; for (const v of S.U) if (song(v)) v.cho -= c; u.cho = u.giu || tron(VONG / TUONG[u.id].nhanh); u.giu = u.lui = 0; S.ai = u.so; S.cuoi = u.p; S.luot++; u.thu = 0; if (u.pha) { u.pha = 0; u.the = TUONG[u.id].the; E.push({ e: 'lay', so: u.so }); } const tiep = u.tiep; u.tiep = 0;
     if (u.chay && !tiep) { const d = Math.min(u.mau, tron(u.max * 6 / 100)); u.chay--; u.mau -= d; E.push({ e: 'chay', so: u.so, d, mau: u.mau }); if (!u.mau) { giet(S, E, u); xet(S, E); continue; } }
     if (u.doc && !tiep) { const d = Math.min(u.mau, tron(u.max * 5 / 100)); u.doc--; u.mau -= d; E.push({ e: 'doc', so: u.so, d, mau: u.mau }); if (!u.mau) { giet(S, E, u); xet(S, E); continue; } }
-    if (u.bang) { u.bang = 0; E.push({ e: 'mat', so: u.so }); giam(u); continue; }
+    if (u.bang) { matLuot(E, u); continue; }
     E.push({ e: 'luot', so: u.so }); return;
   }
 }
-const giam = u => { if (u.vo) u.vo--; if (u.keu) u.keu--; if (u.cam) u.cam--; if (u.kl && !--u.kl) u.khien = 0; };
+const giam = u => { if (u.vo) u.vo--; if (u.keu) u.keu--; if (u.khang) u.khang--; if (u.cam && !--u.cam) u.khang = Math.max(u.khang, 1); if (u.kl && !--u.kl) u.khien = 0; };
 // những mục tiêu hợp lệ. a: d đánh thường, c chiêu, t thủ
 // ai đang khiêu khích đội kia. Bị đóng băng hoặc phá thế thì hết kéo được
 export const keuCua = (S, p) => doi(S, p).find(v => v.keu && !v.bang && !v.pha);
@@ -97,8 +102,8 @@ export function di(S, m) {
   else if (m.a === 'd') { nl(u.id === 'finn' ? 3 : NL.danh); trung(S, E, u, v, 100); }
   else { if (!N) nl(-D.gia); const V = vung(S, m.a, m.t, u); switch (u.id) {
     case 'ignar': for (const [w, pt] of V) { trung(S, E, u, w, pt, o); if (song(w)) { w.chay = 2; E.push({ e: 'dinh', so: w.so, k: 'chay' }); } } break;
-    case 'yselda': trung(S, E, u, v, V[0][1], o); if (song(v)) { v.bang = 1; E.push({ e: 'dinh', so: v.so, k: 'bang' }); } break;
-    case 'volkar': for (const [w, pt, d] of V.map(([w, pt]) => [w, pt, tinhDon(S, u, w, pt)])) { trung(S, E, u, w, pt, { ...o, nua: 1, d }); if (song(w)) { w.cho += 120; E.push({ e: 'dinh', so: w.so, k: 'lui' }); } } break;
+    case 'yselda': trung(S, E, u, v, V[0][1], o); if (song(v)) dong(E, v); break;
+    case 'volkar': for (const [w, pt, d] of V.map(([w, pt]) => [w, pt, tinhDon(S, u, w, pt)])) { trung(S, E, u, w, pt, { ...o, nua: 1, d }); if (song(w)) { day(w, 120); E.push({ e: 'dinh', so: w.so, k: 'lui' }); } } break;
     case 'seraphine': for (const w of doi(S, u.p)) hoi(E, w, h(165), 1); break;
     case 'vesna': for (let i = 0; i < 3; i++) trung(S, E, u, v, h(55), { ...o, i, ket: i === 2 ? 20 : 0 }); if (!song(v)) nl(2); break;
     case 'roland': for (const w of doi(S, u.p)) { w.khien = h(130); w.kl = 2; E.push({ e: 'khien', so: w.so, d: w.khien }); } break;
@@ -113,10 +118,10 @@ export function di(S, m) {
     case 'mira': for (const [w, pt, d] of V.map(([w, pt]) => [w, pt, tinhDon(S, u, w, pt)])) { trung(S, E, u, w, pt, { ...o, nua: 1, d }); if (song(w)) { w.doc = 3; E.push({ e: 'dinh', so: w.so, k: 'doc' }); } } break;
     case 'morwen': { const m0 = v.mau; trung(S, E, u, v, V[0][1], o); hoi(E, yeuNhat(S, u.p)[0], m0 - v.mau); } break;
     case 'pyrra': { for (const [w, pt, d] of V.map(([w, pt]) => [w, pt, tinhDon(S, u, w, pt)])) { trung(S, E, u, w, pt, { ...o, nua: 1, d }); if (song(w)) { w.chay = Math.max(w.chay, N ? 2 : 1); E.push({ e: 'dinh', so: w.so, k: 'chay' }); } } hoi(E, yeuNhat(S, u.p)[0], h(110)); } break;
-    case 'zaira': trung(S, E, u, v, V[0][1], o); if (song(v)) { v.cho += h(CUOP); E.push({ e: 'dinh', so: v.so, k: 'lui', n: 2 }); } { const w = doi(S, u.p).filter(w => w !== u && w !== A).sort((a, b) => b.cho - a.cho || a.o - b.o)[0]; if (w) { w.cho = Math.max(0, w.cho - h(CUOP)); E.push({ e: 'dinh', so: w.so, k: 'nhanh' }); } } break;
-    case 'malrik': { const m0 = v.mau; trung(S, E, u, v, V[0][1], o); hoi(E, u, tron((m0 - v.mau) / 2)); if (song(v)) { v.cam = 1; E.push({ e: 'dinh', so: v.so, k: 'cam' }); } } break;
+    case 'zaira': trung(S, E, u, v, V[0][1], o); if (song(v) && can(E, v)) { day(v, h(CUOP)); E.push({ e: 'dinh', so: v.so, k: 'lui', n: 2 }); } { const w = doi(S, u.p).filter(w => w !== u && w !== A).sort((a, b) => b.cho - a.cho || a.o - b.o)[0]; if (w) { w.cho = Math.max(0, w.cho - h(CUOP)); E.push({ e: 'dinh', so: w.so, k: 'nhanh' }); } } break;
+    case 'malrik': { const m0 = v.mau; trung(S, E, u, v, V[0][1], o); hoi(E, u, tron((m0 - v.mau) / 2)); if (song(v) && can(E, v)) { v.cam = 1; E.push({ e: 'dinh', so: v.so, k: 'cam' }); } } break;
     case 'halvar': u.khien = h(190); u.kl = u.keu = 2; E.push({ e: 'khien', so: u.so, d: u.khien }, { e: 'dinh', so: u.so, k: 'keu' }); break;
-    case 'kaelis': trung(S, E, u, v, V[0][1], o); if (song(v)) { v.cho += 600; E.push({ e: 'dinh', so: v.so, k: 'lui', n: 1 }); } S.nl[1 - u.p] = Math.max(0, S.nl[1 - u.p] - 2); } }
+    case 'kaelis': trung(S, E, u, v, V[0][1], o); if (song(v) && can(E, v)) { day(v, 600); E.push({ e: 'dinh', so: v.so, k: 'lui', n: 1 }); } S.nl[1 - u.p] = Math.max(0, S.nl[1 - u.p] - 2); } }
   if (cg) u.cong = 0; const gap = () => doi(S, 1 - u.p).length > 0 && song(u);
   // bẫy của Tobin: đánh hoặc tung chiêu thì sập, chịu thủ thì gỡ
   if (!N && u.bay) { const T = S.U[u.bay - 1]; if (m.a === 't') { u.bay = 0; E.push({ e: 'go', so: u.so }); } else if (gap()) { u.bay = 0; E.push({ e: 'sap', so: T.so, t: u.so }); trung(S, E, T, u, BAY, { tn: 1 }); } }
@@ -129,16 +134,16 @@ export function di(S, m) {
   if (ngay && !song(ngay)) ngay = null; if (!N) { if (ngay) { ngay.giu = Math.max(1, ngay.cho); for (const w of S.U) w.cho = w === ngay ? 0 : w.cho + 1; } sang(S, E); return E; }
   // tuyệt kỹ không tốn lượt: người đang tới lượt đi tiếp, trừ khi vừa bị hạ, đóng băng hoặc phá thế
   if (ngay) { ngay.giu = Math.max(1, ngay.cho); if (ngay === A) { for (const w of S.U) w.cho = w === A ? 0 : w.cho + 1; } else { A.giu = Math.max(1, A.cho); A.tiep = 1; for (const w of S.U) w.cho = w === ngay ? 0 : w === A ? 1 : w.cho + 2; sang(S, E); return E; } }
-  if (!song(A)) sang(S, E); else if (A.bang || A.pha) { A.bang = 0; E.push({ e: 'mat', so: A.so }); giam(A); sang(S, E); } else E.push({ e: 'luot', so: A.so }); return E;
+  if (!song(A)) sang(S, E); else if (A.bang || A.pha) { matLuot(E, A); sang(S, E); } else E.push({ e: 'luot', so: A.so }); return E;
 }
 // thứ tự n lượt sắp tới nếu không ai làm gì đặc biệt, kể cả lượt đang đi
 export function sapToi(S, n = 8) { if (S.thang >= 0) return []; const Q = { ...S, U: S.U.map(u => ({ ...u })) }, L = [S.ai]; while (L.length < n) { const u = keTiep(Q), c = u.cho; for (const v of Q.U) if (song(v)) v.cho -= c; u.cho = u.giu || tron(VONG / TUONG[u.id].nhanh); u.giu = 0; Q.cuoi = u.p; if (u.bang) { u.bang = 0; continue; } L.push(u.so); } return L; }
 // dấu vân tay của thế trận, hai máy so với nhau từng nước
-export const dau = S => { let h = 2166136261; for (const x of [S.ai, S.luot, ...S.nl, ...S.bo, ...S.U.flatMap(u => [u.mau, u.cho, u.chay, u.bang, u.vo, u.cong, u.khien, u.kl, u.thu, u.giu, u.the, u.pha, u.no, u.tiep, u.doc, u.bay, u.quan, u.keu, u.cam]), ...S.hua, ...S.niet]) h = Math.imul(h ^ x, 16777619) >>> 0; return h; };
+export const dau = S => { let h = 2166136261; for (const x of [S.ai, S.luot, ...S.nl, ...S.bo, ...S.U.flatMap(u => [u.mau, u.cho, u.chay, u.bang, u.vo, u.cong, u.khien, u.kl, u.thu, u.giu, u.the, u.pha, u.no, u.tiep, u.doc, u.bay, u.quan, u.keu, u.cam, u.lui, u.khang]), ...S.hua, ...S.niet]) h = Math.imul(h ^ x, 16777619) >>> 0; return h; };
 export const doiHop = d => Array.isArray(d) && d.length === 4 && new Set(d).size === 4 && d.every(x => Object.hasOwn(TUONG, x));
 // ---------- máy ----------
 const GIA = { seraphine: 60, lyra: 50, volkar: 40, yselda: 30, vesna: 40, mira: 30, elara: 30, raiden: 40, kaelis: 30, morwen: 30, pyrra: 40, zaira: 30, malrik: 30 };
-export function diem(S, p) { if (S.thang >= 0) return S.thang === p ? 1e6 : -1e6; let t = 0; for (const u of S.U) { const g = song(u) ? 320 + (GIA[u.id] || 0) + tron(u.mau * 700 / u.max) + tron(u.khien / 2) - (u.bang ? 110 : 0) - u.chay * 45 - u.vo * 40 - u.doc * 38 - (u.bay ? 110 : 0) + u.quan * 45 + (u.cong ? 45 : 0) + (u.thu ? 35 : 0) - tron(u.cho / 25) + u.no + tron(u.the * 50 / TUONG[u.id].the) - u.pha * 40 - u.cam * 80 + u.keu * 40 + (u.id === 'pyrra' && !S.niet[u.p] ? 90 : 0) : 0; t += u.p === p ? g : -g; } return t + (S.nl[p] - S.nl[1 - p]) * 24; }
+export function diem(S, p) { if (S.thang >= 0) return S.thang === p ? 1e6 : -1e6; let t = 0; for (const u of S.U) { const g = song(u) ? 320 + (GIA[u.id] || 0) + tron(u.mau * 700 / u.max) + tron(u.khien / 2) - (u.bang ? 110 : 0) - u.chay * 45 - u.vo * 40 - u.doc * 38 - (u.bay ? 110 : 0) + u.quan * 45 + (u.cong ? 45 : 0) + (u.thu ? 35 : 0) - tron(u.cho / 25) + u.no + tron(u.the * 50 / TUONG[u.id].the) - u.pha * 40 - u.cam * 80 + u.khang * 20 + u.keu * 40 + (u.id === 'pyrra' && !S.niet[u.p] ? 90 : 0) : 0; t += u.p === p ? g : -g; } return t + (S.nl[p] - S.nl[1 - p]) * 24; }
 function tim(S, p, sau, al, be) { if (!sau || S.thang >= 0) return diem(S, p); const ta = S.U[S.ai].p === p; let b = ta ? -1e9 : 1e9; const L = nuoc(S).map(m => { const Q = chep(S); di(Q, m); return [Q, diem(Q, p)]; }).sort((x, y) => ta ? y[1] - x[1] : x[1] - y[1]).slice(0, 6); for (const [Q] of L) { const d = tim(Q, p, sau - 1, al, be); if (ta) { b = Math.max(b, d); al = Math.max(al, d); } else { b = Math.min(b, d); be = Math.min(be, d); } if (al >= be) break; } return b; }
 // muc 0 dễ, 1 vừa, 2 khó. rnd chỉ để máy dễ hay đi lạc, nước đi được ghi lại nên không ảnh hưởng luật
 export function may(S, muc = 1, rnd = Math.random) { const p = S.U[S.ai].p, L = nuoc(S).map(m => { const Q = chep(S); di(Q, m); return [m, tim(Q, p, muc === 2 ? 3 : muc === 1 ? 1 : 0, -1e9, 1e9)]; }).sort((a, b) => b[1] - a[1]); return L[muc === 0 && rnd() < .55 ? Math.min(L.length - 1, rnd() * 4 | 0) : 0][0]; }

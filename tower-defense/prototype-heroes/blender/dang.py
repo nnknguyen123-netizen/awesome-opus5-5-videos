@@ -50,6 +50,7 @@ def dang(d,ten,rig,clip,t,choang=(0,0,0),them={}):
         c=M[ix['chest']][:3,:3]; f=c@[0,0,1]; y=np.arctan2(f[0],f[2]); Y=np.array([[np.cos(y),0,np.sin(y)],[0,1,0],[-np.sin(y),0,np.cos(y)]])
         for k,g in zip(('cape1','cape2','cape3'),choang):
             i=ix[k]; pa=M[B[i]['parent']]; m4=np.eye(4); m4[:3,3]=pa[:3,:3]@np.array(B[i]['t'],float)+pa[:3,3] if k=='cape1' else pa[:3,:3]@np.array(B[i]['t'],float)+pa[:3,3]; a=np.radians(g); m4[:3,:3]=Y@np.array([[1,0,0],[0,np.cos(a),-np.sin(a)],[0,np.sin(a),np.cos(a)]]); M[i]=m4
+    h=ix['head']; hx=(M[h]@np.linalg.inv(R0[h]))[:3,:3]@[0,0,1]; dang.dau=(M[h][:3,3],np.degrees(np.arctan2(hx[0],hx[2])))   # gốc đầu và hướng mặt
     S=np.stack([M[i]@np.linalg.inv(R0[i]) for i in range(len(B))]); out=[]
     for q in m['parts']:
         p=np.frombuffer(b,'<f4',q['p'][1],q['p'][0]).reshape(-1,3).astype(float); I=np.frombuffer(b,'u1',q['i'][1],q['i'][0]).reshape(-1,4); W=np.frombuffer(b,'u1',q['w'][1],q['w'][0]).reshape(-1,4)/255.; X=np.einsum('nk,nkij->nij',W,S[I]); out.append((q['ten'],np.einsum('nij,nj->ni',X[:,:3,:3],p)+X[:,:3,3],np.frombuffer(b,'<u4',q['f'][1],q['f'][0]).reshape(-1,3),np.frombuffer(b,'<u2',q['u'][1],q['u'][0]).reshape(-1,2)/65535. if 'u' in q else None))
