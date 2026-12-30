@@ -140,7 +140,7 @@ Góc nhìn ngang, đội mình bên trái. Kéo một ngón để xoay, chụm h
 
 Chống khóa liên tục: `KHANG` là số lượt được kháng khống chế sau khi mất lượt, `LUI` là mức đẩy lùi cộng dồn nhiều nhất giữa hai lượt. Đo bằng `node khoa-tran.mjs`, in ra người bị cả đội dồn khống chế được đi mấy lần và phải chờ lâu nhất bao nhiêu lượt.
 
-Ảnh mặt trong Đấu Trường là `web/can-<tên>.jpg`, dựng cận cảnh riêng bằng `prototype-heroes/blender/canmat.sh`, khác với `mat-<tên>.jpg` nửa người của thủ thành.
+Ảnh mặt tướng ở cả thủ thành và Đấu Trường là `web/can-<tên>.jpg` (bộ đồ 5 sao) và `web/can-<tên>-goc.jpg` (dưới 5 sao), dựng cận cảnh bằng `prototype-heroes/blender/canmat.sh`. Đấu Trường luôn dùng ảnh 5 sao.
 
 Phá thế, tuyệt kỹ và đòn hùa nằm trong `dauluat.js`: trường `the`, `pha`, `no` của từng tướng và `hua` của từng đội. Nước tuyệt kỹ là `{ a: 'n', so, t }`, đi được cả khi đang lượt bên kia. Hai bên gửi cùng lúc thì máy chủ chỉ nhận nước đến trước, bên kia tự chọn lại.
 

@@ -1,27 +1,49 @@
-# canmat.sh <python có bpy> <thư mục nền> <thư mục ra> [tên...] : dựng ảnh cận mặt 5 sao cho Đấu Trường, rồi nén thành web/can-<tên>.jpg
+# canmat.sh <python có bpy> <thư mục nền> <thư mục ra> [tên...] : dựng ảnh cận mặt cho thẻ tướng. Tên có số 5 là bộ đồ 5 sao, nén thành web/can-<tên>.jpg, tên trơn là bộ đồ gốc, nén thành web/can-<tên>-goc.jpg
 # Thông số từng tướng: nâng, bề rộng khung (mét), dịch ngang, góc xoay. Chỉnh sao cho mũi nằm giữa ảnh
 B=$1 NEN=$2 RA=$3; shift 3; D=$(cd "$(dirname "$0")" && pwd); export NEN WEB=$D/../web RIG=$D/../web; mkdir -p "$RA"
-while IFS== read -r k v; do [ $# -gt 0 ] && [[ " $* " != *" $k "* ]] && continue; MAT=$v $B $D/anhtuong.py ${k}5 320 320 40 $RA/$k.png; done <<'X'
+while IFS== read -r k v; do [ $# -gt 0 ] && [[ " $* " != *" $k "* ]] && continue; MAT=$v $B $D/anhtuong.py $k 320 320 40 $RA/$k.png </dev/null; done <<'X'
+ignar5=.103,.39,.027,10
+morwen5=.125,.39,.034,10
+volkar5=.115,.39,.011,10
+seraphine5=.135,.39,.018,10
+kaelis5=.135,.39,.023,10
+pyrra5=.135,.39,.027,10
+yselda5=.105,.39,.034,10
+vesna5=.145,.39,.023,10
+raiden5=.105,.39,.034,10
+zaira5=.135,.39,.027,10
+torvald5=.08,.41,.023,10
+borin5=.09,.43,.05,10
+freya5=.115,.39,.03,10
+malrik5=.105,.39,0,10
+elara5=.125,.39,.016,10
+roland5=.105,.39,.023,10
+gideon5=.115,.39,.023,10
+halvar5=.08,.41,.055,10
+finn5=.09,.39,.034,10
+mira5=.135,.39,.045,10
+tobin5=.09,.41,.023,10
+lyra5=.135,.39,.027,10
 ignar=.103,.39,.027,10
 morwen=.125,.39,.034,10
 volkar=.115,.39,.011,10
-seraphine=.135,.39,.018,10
+seraphine=.125,.39,.03,10
 kaelis=.135,.39,.023,10
-pyrra=.135,.39,.027,10
+pyrra=.125,.39,.034,10
 yselda=.105,.39,.034,10
-vesna=.145,.39,.023,10
-raiden=.105,.39,.034,10
-zaira=.135,.39,.027,10
-torvald=.08,.41,.023,10
-borin=.09,.43,.05,10
+vesna=.13,.39,.023,10
+raiden=.1,.39,.018,10
+zaira=.125,.4,.03,10
+torvald=.1,.41,.018,10
+borin=.135,.56,.06,10
 freya=.115,.39,.03,10
 malrik=.105,.39,0,10
-elara=.125,.39,.016,10
+elara=.12,.39,.028,10
 roland=.105,.39,.023,10
-gideon=.115,.39,.023,10
-halvar=.08,.41,.055,10
-finn=.09,.39,.034,10
+gideon=.105,.4,.023,10
+halvar=.1,.41,.025,10
+finn=.085,.39,.018,10
 mira=.135,.39,.045,10
-tobin=.09,.41,.023,10
-lyra=.135,.39,.027,10
+tobin=.09,.41,.008,10
+lyra=.125,.42,.02,10
 X
